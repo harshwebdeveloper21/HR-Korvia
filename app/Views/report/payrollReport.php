@@ -265,6 +265,7 @@
         let rowsHtml = '';
         data.forEach(row => {
             const fullName = ((row.firstname || '') + ' ' + (row.lastname || '')).trim() || 'N/A';
+            const isMasked = row.salary_amount === '******' || row.net_salary === '******';
             const baseSalary = parseFloat(row.salary_amount) || 0;
             const bonuses = parseFloat(row.bonuses) || 0;
             const totalDeductions = (parseFloat(row.tax_deduction) || 0) + (parseFloat(row.salary_deduction) || 0);
@@ -275,10 +276,10 @@
                     <td class="capitalize-text">${fullName}</td>
                     <td class="capitalize-text">${row.department_name || 'N/A'}</td>
                     <td class="capitalize-text">${row.payment_date || row.month_year || 'N/A'}</td>
-                    <td>₹${baseSalary.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-                    <td>₹${bonuses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-                    <td>₹${totalDeductions.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-                    <td class="fw-bold text-success">₹${netSalary.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${isMasked ? '******' : '₹' + baseSalary.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${isMasked ? '******' : '₹' + bonuses.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${isMasked ? '******' : '₹' + totalDeductions.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="fw-bold text-success">${isMasked ? '******' : '₹' + netSalary.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 </tr>
             `;
         });

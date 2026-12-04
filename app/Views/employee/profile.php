@@ -900,13 +900,21 @@
                         setText('#user_info-working_location', user.working_location);
                         setText('#user_info-role', user.role);
 
-                        currentEmployeeSalary = parseFloat(user.salary || 0);
+                        const isSalaryMasked = (user.salary === '******' || user.salary === null || user.salary === undefined);
+                        currentEmployeeSalary = isSalaryMasked ? 0 : parseFloat(user.salary || 0);
                         currentEmployeeUserId = user.user_id;
                         currentEmployeeName = fullName;
                         currentEmployeeStatus = empStatus;
 
-                        setText('#user_info-salary', '₹ ' + currentEmployeeSalary.toLocaleString('en-IN'));
-                        $('#prof-current-salary').html('&#8377; ' + currentEmployeeSalary.toLocaleString('en-IN'));
+                        if (isSalaryMasked) {
+                            setText('#user_info-salary', '******');
+                            $('#prof-current-salary').text('******');
+                            $('#job-salary').attr('type', 'text').val('******').prop('readonly', true).prop('disabled', true);
+                            $('#btnOpenAddIncrementModal, #btnOpenAddHistoryModal').hide();
+                        } else {
+                            setText('#user_info-salary', '₹ ' + currentEmployeeSalary.toLocaleString('en-IN'));
+                            $('#prof-current-salary').html('&#8377; ' + currentEmployeeSalary.toLocaleString('en-IN'));
+                        }
 
                         setText('#acc_number', user.acc_number);
                         setText('#bank_name', user.bank_name);

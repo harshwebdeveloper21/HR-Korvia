@@ -10,6 +10,10 @@ class PayrollReportController extends Controller
 {
     public function create()
     {
+        if (!can_view_salary()) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: You do not have permission to view payroll reports.');
+        }
+
         $departmentModel = new DepartmentModel();
         $departments = $departmentModel->findAll();
 
@@ -21,6 +25,10 @@ class PayrollReportController extends Controller
     }
 public function fetchPayrollReport()
     {
+        if (!can_view_salary()) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Forbidden: You do not have permission to view salary reports.']);
+        }
+
         if ($this->request->isAJAX()) {
             $departmentId = $this->request->getVar('department_id');
             $employeeId   = $this->request->getVar('employee_id');

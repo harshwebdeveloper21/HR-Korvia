@@ -293,7 +293,8 @@
                     $("#employeePhoto").attr("src", profileImg);
 
                     // Salary Details
-                    $("#salary_amount").text(`₹${parseFloat(d.salary_amount || 0).toFixed(2)}`);
+                    const fmtAmt = (val, prefix = '₹') => (val === '******' ? '******' : `${prefix}${parseFloat(val || 0).toFixed(2)}`);
+                    $("#salary_amount").text(fmtAmt(d.salary_amount));
                     $("#month_year").text(d.month_year ?? 'N/A');
                     $("#total_leaves").text(d.total_leaves ?? '0');
                     $("#total_paid_leaves").text(d.total_paid_leaves ?? '0');
@@ -305,16 +306,16 @@
                     $("#working_days").text(d.working_days ?? 'N/A'); 
                     $("#worked_hours").text((d.worked_hours && d.worked_hours > 0) ? d.worked_hours + ' hours' : 'N/A');
                     $("#overtime_hours").text(d.total_overtime_hours ? d.total_overtime_hours + ' hours' : 'N/A');
-                    $("#overtime_pay").text(d.overtime_pay ? `+₹${parseFloat(d.overtime_pay).toFixed(2)}` : 'N/A');
-                    $("#bonuses").text(d.bonuses ? `+₹${parseFloat(d.bonuses).toFixed(2)}` : 'N/A');
+                    $("#overtime_pay").text(d.overtime_pay === '******' ? '******' : (d.overtime_pay ? `+₹${parseFloat(d.overtime_pay).toFixed(2)}` : 'N/A'));
+                    $("#bonuses").text(d.bonuses === '******' ? '******' : (d.bonuses ? `+₹${parseFloat(d.bonuses).toFixed(2)}` : 'N/A'));
 
                     let taxDeduction = d.tax_deduction || 0;
-                    $("#tax_deduction").text(taxDeduction ? `-₹${parseFloat(taxDeduction).toFixed(2)}` : 'N/A');
-                    $("#salary_deduction").text(d.salary_deduction ? `-₹${parseFloat(d.salary_deduction).toFixed(2)}` : 'N/A');
+                    $("#tax_deduction").text(taxDeduction === '******' ? '******' : (taxDeduction ? `-₹${parseFloat(taxDeduction).toFixed(2)}` : 'N/A'));
+                    $("#salary_deduction").text(d.salary_deduction === '******' ? '******' : (d.salary_deduction ? `-₹${parseFloat(d.salary_deduction).toFixed(2)}` : 'N/A'));
                     // $("#tax_deduction").text(d.tax_deduction ? `-₹${parseFloat(d.tax_deduction).toFixed(2)}` : 'N/A');
                     $("#payment_status").text(d.payment_status ?? 'Pending');
                     $("#payment_date").text(d.payment_date ?? 'N/A');
-                    $("#net_salary").text(`₹${parseFloat(d.net_salary || 0).toFixed(2)}`);
+                    $("#net_salary").text(fmtAmt(d.net_salary));
 
                     // Show deduction breakdown button and store ids for same calculation as group/single
                     if (d.user_id && d.month_year) {

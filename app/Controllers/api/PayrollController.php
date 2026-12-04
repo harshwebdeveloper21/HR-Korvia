@@ -43,6 +43,10 @@ class PayrollController extends ResourceController
 
     public function page()
     {
+        if (!can_view_salary()) {
+            return $this->response->setStatusCode(403)->setBody('Access denied: You do not have permission to view or add payroll.');
+        }
+
         $userModel = new \App\Models\UserModel();
         $role = session()->get("role");
 
@@ -83,7 +87,13 @@ class PayrollController extends ResourceController
     // GET: List payroll details for all users
     public function index()
     {
+        $user = $this->authService->check();
         $payroll = $this->payrollModel->findAll();
+        $salaryKeys = ['salary_amount', 'net_salary', 'tax_deduction', 'salary_deduction', 'overtime_pay', 'bonuses', 'incentive_amount', 'pf_employee', 'pf_employer', 'esic_employee', 'esic_employer', 'professional_tax', 'adjustment_amount'];
+        foreach ($payroll as &$rec) {
+            $rec = mask_salary_fields($rec, $salaryKeys, (int) ($rec['user_id'] ?? 0), $user);
+        }
+        unset($rec);
         return $this->response->setJSON([
             "status" => "success",
             "data" => $payroll,
@@ -93,6 +103,9 @@ class PayrollController extends ResourceController
     public function getSalary()
     {
         $userId = $this->request->getGet("user_id");
+        if (!can_view_salary($userId ? (int) $userId : null)) {
+            return $this->failForbidden("Forbidden: You do not have permission to view salary.");
+        }
         $monthYear = $this->request->getGet("month_year"); // format: YYYY-MM
 
         $userModel = new UserInfoModel();
@@ -172,7 +185,7 @@ class PayrollController extends ResourceController
             );
         }
 
-        if (!in_array($user->role, ["admin", "hr"])) {
+        if (!in_array($user->role, ["admin", "hr"]) || !can_view_salary(null, $user)) {
             return $this->failForbidden(
                 "Forbidden: You do not have access to this resource",
             );
@@ -424,6 +437,12 @@ class PayrollController extends ResourceController
             return $this->failForbidden("Forbidden: Unauthorized role");
         }
 
+        $salaryKeys = ['salary_amount', 'net_salary', 'tax_deduction', 'salary_deduction', 'overtime_pay', 'bonuses', 'incentive_amount'];
+        foreach ($records as &$rec) {
+            $rec = mask_salary_fields($rec, $salaryKeys, (int) ($rec['employee_id'] ?? 0), $user);
+        }
+        unset($rec);
+
         return $this->respond(["status" => "success", "data" => $records]);
     }
     // Get Payroll Records for a Specific Employee (Employee-Specific Access)
@@ -444,6 +463,12 @@ class PayrollController extends ResourceController
         }
 
         $records = $this->payrollModel->where("id", $employeeId)->findAll();
+        $salaryKeys = ['salary_amount', 'net_salary', 'tax_deduction', 'salary_deduction', 'overtime_pay', 'bonuses', 'incentive_amount'];
+        foreach ($records as &$rec) {
+            $rec = mask_salary_fields($rec, $salaryKeys, (int) ($rec['employee_id'] ?? 0), $user);
+        }
+        unset($rec);
+
         return $this->respond(["status" => "success", "data" => $records]);
     }
 
@@ -457,7 +482,7 @@ class PayrollController extends ResourceController
             );
         }
 
-        if (!in_array($user->role, ["admin", "hr"])) {
+        if (!in_array($user->role, ["admin", "hr"]) || !can_view_salary(null, $user)) {
             return $this->failForbidden(
                 "Forbidden: You do not have access to this resource",
             );
@@ -573,7 +598,7 @@ class PayrollController extends ResourceController
             );
         }
 
-        if (!in_array($user->role, ["admin", "hr"])) {
+        if (!in_array($user->role, ["admin", "hr"]) || !can_view_salary(null, $user)) {
             return $this->failForbidden(
                 "Forbidden: Only Admin and HR can delete payroll records",
             );
@@ -629,6 +654,10 @@ class PayrollController extends ResourceController
 
         if (!$record) {
             return $this->failNotFound("Payroll record not found");
+        }
+
+        if (!can_view_salary((int) ($record['user_id'] ?? 0), $user)) {
+            $record = mask_salary_fields($record, ['salary_amount', 'net_salary', 'tax_deduction', 'salary_deduction', 'overtime_pay', 'bonuses', 'incentive_amount', 'adjustment_amount'], (int) ($record['user_id'] ?? 0), $user);
         }
 
         $workingDays = 'N/A';
@@ -833,6 +862,10 @@ class PayrollController extends ResourceController
     public function calculatePayroll()
     {
         $userId = $this->request->getPost("user_id");
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary((int) $userId, $authUser)) {
+            return $this->failForbidden("Forbidden: You do not have permission to view salary details.");
+        }
         $month = (int) $this->request->getPost("month");
         $year = (int) $this->request->getPost("year");
         $payrollType = $this->request->getPost("payroll_type");
@@ -1405,7 +1438,7 @@ class PayrollController extends ResourceController
 
         // Check if user is admin or hr
         $role = session()->get("role");
-        if (!in_array($role, ["admin", "hr"])) {
+        if (!in_array($role, ["admin", "hr"]) || !can_view_salary(null, $user)) {
             return $this->failForbidden(
                 "Only admin and hr can download multiple slips",
             );
@@ -1657,8 +1690,8 @@ class PayrollController extends ResourceController
         }
 
         $role = session()->get("role");
-        if (!in_array($role, ["admin", "hr"])) {
-            return $this->failForbidden("Only admin and hr can download multiple slips");
+        if (!in_array($role, ["admin", "hr"]) || !can_view_salary(null, $user)) {
+            return $this->failForbidden("Forbidden: You do not have permission to download multiple salary slips");
         }
 
         $input = $this->request->getJSON();
@@ -1700,6 +1733,10 @@ class PayrollController extends ResourceController
             throw new \CodeIgniter\Exceptions\PageNotFoundException(
                 "Payroll record not found",
             );
+        }
+
+        if (!can_view_salary((int) ($payroll["user_id"] ?? 0))) {
+            return $this->response->setStatusCode(403)->setBody("Forbidden: You do not have permission to download this payslip.");
         }
 
         // Get user info (employee details)
@@ -1971,6 +2008,9 @@ class PayrollController extends ResourceController
 
     public function salaryDetails()
     {
+        if (!can_view_salary()) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: You do not have permission to view salary details.');
+        }
         $month = $this->request->getGet("month"); // format: YYYY-MM
         if (!$month) {
             // Default to last month
@@ -2478,6 +2518,10 @@ class PayrollController extends ResourceController
 
     public function saveAll()
     {
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary(null, $authUser)) {
+            return $this->failForbidden("Forbidden: You do not have permission to manage payroll salaries.");
+        }
         $request = $this->request;
 
         $employeeIds = $request->getPost("employee_id");
@@ -2586,6 +2630,10 @@ class PayrollController extends ResourceController
     {
         $userId = $this->request->getPost("user_id") ?: $this->request->getGet("user_id");
         $month = $this->request->getPost("month") ?: $this->request->getGet("month");
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary((int) $userId, $authUser)) {
+            return $this->failForbidden("Forbidden: You do not have permission to view salary details.");
+        }
         if (!$userId || !$month) {
             return $this->response->setJSON([
                 "status" => "error",
@@ -2912,6 +2960,10 @@ class PayrollController extends ResourceController
     {
         $userId = $this->request->getPost('user_id') ?: $this->request->getGet('user_id');
         $month  = $this->request->getPost('month')   ?: $this->request->getGet('month');
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary((int) $userId, $authUser)) {
+            return $this->failForbidden('Forbidden: You do not have permission to view salary details.');
+        }
 
         if (!$userId || !$month) {
             return $this->response->setJSON([
@@ -3060,6 +3112,10 @@ class PayrollController extends ResourceController
     {
         $userId = $this->request->getPost("user_id");
         $monthYear = $this->request->getPost("month"); // This is the current month being processed
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary((int) $userId, $authUser)) {
+            return $this->failForbidden("Forbidden: You do not have permission to view salary details.");
+        }
 
         if (!$userId || !$monthYear) {
             return $this->response->setJSON([
@@ -3089,6 +3145,10 @@ class PayrollController extends ResourceController
 
     public function savedata()
     {
+        $authUser = $this->authService->check();
+        if (!$authUser || !can_view_salary(null, $authUser)) {
+            return $this->failForbidden("Forbidden: You do not have permission to manage payroll salaries.");
+        }
         $userId = $this->request->getPost("employee_id");
         $month = $this->request->getPost("month");
         $salary = $this->request->getPost("salary");
@@ -3465,6 +3525,9 @@ class PayrollController extends ResourceController
 
         $input = $this->request->getJSON();
         $userId = $input->user_id ?? null;
+        if (!can_view_salary((int) $userId, $userAuth)) {
+            return $this->failForbidden('Forbidden: You do not have permission to download salary slips.');
+        }
         $year = $input->year ?? null;
         $startMonth = $input->start_month ?? '01';
         $endMonth = $input->end_month ?? '12';
@@ -3600,6 +3663,7 @@ class PayrollController extends ResourceController
         $rowNum = 2;
         $sno = 1;
         foreach ($records as $item) {
+            $canSeeRowSal = can_view_salary((int)($item['user_id'] ?? 0), $user);
             $fullName = trim(($item['firstname'] ?? '') . ' ' . ($item['lastname'] ?? '')) ?: 'N/A';
             $baseSalary = (float)($item['salary_amount'] ?? 0);
             $otPay = (float)($item['overtime_pay'] ?? 0);
@@ -3614,17 +3678,17 @@ class PayrollController extends ResourceController
             $sheet->setCellValue('C' . $rowNum, $item['department_name'] ?? '-');
             $sheet->setCellValue('D' . $rowNum, $item['designation_name'] ?? '-');
             $sheet->setCellValue('E' . $rowNum, $item['month_year'] ?? '-');
-            $sheet->setCellValue('F' . $rowNum, $baseSalary);
+            $sheet->setCellValue('F' . $rowNum, $canSeeRowSal ? $baseSalary : '******');
             $sheet->setCellValue('G' . $rowNum, $item['total_leaves'] ?? 0);
             $sheet->setCellValue('H' . $rowNum, $item['total_half_day'] ?? 0);
             $sheet->setCellValue('I' . $rowNum, $item['total_overtime_hours'] ?? 0);
-            $sheet->setCellValue('J' . $rowNum, $otPay);
-            $sheet->setCellValue('K' . $rowNum, $bonuses);
-            $sheet->setCellValue('L' . $rowNum, $taxDeduct);
-            $sheet->setCellValue('M' . $rowNum, $salDeduct);
-            $sheet->setCellValue('N' . $rowNum, $adjAmount);
+            $sheet->setCellValue('J' . $rowNum, $canSeeRowSal ? $otPay : '******');
+            $sheet->setCellValue('K' . $rowNum, $canSeeRowSal ? $bonuses : '******');
+            $sheet->setCellValue('L' . $rowNum, $canSeeRowSal ? $taxDeduct : '******');
+            $sheet->setCellValue('M' . $rowNum, $canSeeRowSal ? $salDeduct : '******');
+            $sheet->setCellValue('N' . $rowNum, $canSeeRowSal ? $adjAmount : '******');
             $sheet->setCellValue('O' . $rowNum, $item['adjustment_remark'] ?? '-');
-            $sheet->setCellValue('P' . $rowNum, $netSalary);
+            $sheet->setCellValue('P' . $rowNum, $canSeeRowSal ? $netSalary : '******');
             $sheet->setCellValue('Q' . $rowNum, ucfirst($item['payment_status'] ?? 'Pending'));
             $sheet->setCellValue('R' . $rowNum, !empty($item['payment_date']) ? date('Y-m-d', strtotime($item['payment_date'])) : '-');
             $sheet->setCellValue('S' . $rowNum, $item['bank_name'] ?? '-');
@@ -3632,13 +3696,15 @@ class PayrollController extends ResourceController
             $sheet->setCellValue('U' . $rowNum, $item['ifsc_code'] ?? '-');
 
             // Format Currency columns
-            $sheet->getStyle('F' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('J' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('K' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('L' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('M' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('N' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('P' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+            if ($canSeeRowSal) {
+                $sheet->getStyle('F' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('J' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('K' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('L' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('M' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('N' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('P' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+            }
 
             $rowNum++;
         }

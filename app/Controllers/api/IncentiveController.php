@@ -39,14 +39,14 @@ class IncentiveController extends ResourceController
     private function checkPageAccess()
     {
         $role = strtolower((string) (session()->get('role') ?? ''));
-        if (!in_array($role, ['admin', 'hr'], true)) {
-            return redirect()->to('/')->with('error', 'Access denied. Only Admin and HR can access incentives.');
+        if (!in_array($role, ['admin', 'hr'], true) || !can_view_salary()) {
+            return $this->response->setStatusCode(403)->setBody('Access denied. You do not have permission to view salary or incentives.');
         }
         return null;
     }
 
     /**
-     * Ensure current API user (JWT or session) has payroll access (admin or hr).
+     * Ensure current API user (JWT or session) has payroll access (admin or hr) and salary.view permission.
      */
     private function checkApiAccess()
     {
@@ -54,8 +54,8 @@ class IncentiveController extends ResourceController
         if (!$user) {
             return [null, $this->failUnauthorized('Unauthorized: Token missing or invalid')];
         }
-        if (!in_array(strtolower((string) ($user->role ?? '')), ['admin', 'hr'], true)) {
-            return [null, $this->failForbidden('Forbidden: Only Admin and HR can manage incentives.')];
+        if (!in_array(strtolower((string) ($user->role ?? '')), ['admin', 'hr'], true) || !can_view_salary(null, $user)) {
+            return [null, $this->failForbidden('Forbidden: You do not have permission to view or manage salary/incentives.')];
         }
         return [$user, null];
     }
@@ -538,6 +538,9 @@ class IncentiveController extends ResourceController
             if ($error) {
                 return $error;
             }
+        }
+        if (!can_view_salary()) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: You do not have permission to export incentives.');
         }
 
         $rows = $this->buildFilteredListQuery()->get()->getResultArray();

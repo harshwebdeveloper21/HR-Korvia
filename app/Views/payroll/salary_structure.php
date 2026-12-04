@@ -1,0 +1,556 @@
+<?= $this->extend("layout") ?>
+<?= $this->section("content") ?>
+<?php $b = $defaultBreakdown; ?>
+<style>
+    .ss-section-header {
+        background-color: #0f4a33;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 0.3px;
+    }
+    .ss-highlight-row {
+        background-color: #eaf5ef !important;
+        font-weight: 700;
+        color: #0f4a33;
+    }
+    .ss-ctc-row {
+        background-color: #0f4a33 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+    }
+    .ss-ctc-row td {
+        color: #ffffff !important;
+        background-color: #0f4a33 !important;
+    }
+    .ss-amount {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+    .ss-formula-box {
+        background-color: #f8faf9;
+        border: 1px solid #dce8e1;
+        border-radius: 8px;
+        padding: 14px 18px;
+        font-size: 13px;
+    }
+    .ss-formula-box li {
+        margin-bottom: 4px;
+        color: #3a4252;
+    }
+</style>
+
+<div class="row">
+    <div class="col-12 grid-margin">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                    <div>
+                        <h4 class="card-title mb-1">Korvia Smart – Salary Structure (PF &amp; ESIC)</h4>
+                        <small class="text-muted">Indian Statutory PF, ESIC, Professional Tax &amp; Company CTC Calculator</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="exportStructureBtn" class="btn hr-btnbg">
+                            <i class="mdi mdi-file-excel me-1"></i> Export
+                        </button>
+                        <button type="button" id="saveStructureBtn" class="btn hr-btnbg">
+                            <i class="mdi mdi-content-save me-1"></i> Save to Employee
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_employee_id" class="form-label fw-semibold">Employee (Optional)</label>
+                        <select id="ss_employee_id" class="form-select">
+                            <option value="">-- Calculator Only --</option>
+                            <?php foreach ($employees as $emp): ?>
+                                <?php
+                                $fullName = trim(($emp['firstname'] ?? '') . ' ' . ($emp['lastname'] ?? '')) ?: ($emp['username'] ?? '');
+                                $empCode  = !empty($emp['emp_code']) ? $emp['emp_code'] : ('K-' . str_pad((string) $emp['id'], 4, '0', STR_PAD_LEFT));
+                                ?>
+                                <option value="<?= (int) $emp['id'] ?>" data-salary="<?= esc($emp['salary'] ?? 0) ?>">
+                                    <?= esc($empCode . ' - ' . $fullName) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_gross_salary" class="form-label fw-semibold">Gross Salary (Input) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" id="ss_gross_salary" class="form-control fw-bold" min="0" step="0.01"
+                                   value="<?= esc(number_format((float) $b['gross_salary'], 2, '.', '')) ?>">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_formula_mode" class="form-label fw-semibold">Earnings Formula</label>
+                        <select id="ss_formula_mode" class="form-select">
+                            <option value="korvia_statutory" selected>Korvia Statutory (8.33% Bonus + HRA)</option>
+                            <option value="standard_40_10">Standard (40% HRA + 10% Bonus + Other)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_esic_mode" class="form-label fw-semibold">ESIC Wage Basis</label>
+                        <select id="ss_esic_mode" class="form-select">
+                            <option value="basic_21000" selected>Basic/PF Wage &le; ₹21,000 (Korvia)</option>
+                            <option value="gross_21000">Gross Salary &le; ₹21,000 (Standard)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 col-lg-3">
+                        <label for="ss_pt" class="form-label fw-semibold">Professional Tax (₹/Month)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" id="ss_pt" class="form-control" min="0" step="1"
+                                   value="<?= esc(number_format((float) $b['professional_tax'], 2, '.', '')) ?>">
+                        </div>
+                    </div>
+
+                    <div class="col-md-8 col-lg-9 d-flex flex-wrap align-items-end gap-4 pb-1">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ss_pf_enabled" checked>
+                            <label class="form-check-label fw-semibold" for="ss_pf_enabled">Enable PF (12% Emp / 13% Er, Max ₹15,000)</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ss_esic_enabled" checked>
+                            <label class="form-check-label fw-semibold" for="ss_esic_enabled">Enable ESIC (0.75% Emp / 3.25% Er)</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ss_sync_salary" checked>
+                            <label class="form-check-label fw-semibold" for="ss_sync_salary">Sync Gross to Employee Profile</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown Table -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="table-responsive border rounded">
+                            <table class="table table-bordered mb-0">
+                                <thead>
+                                    <tr class="ss-section-header">
+                                        <th>EARNINGS</th>
+                                        <th class="text-end">AMOUNT (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Basic Salary</td>
+                                        <td class="ss-amount" id="out_basic">₹<?= number_format($b['basic_salary'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>HRA</td>
+                                        <td class="ss-amount" id="out_hra">₹<?= number_format($b['hra'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Statutory Bonus</td>
+                                        <td class="ss-amount" id="out_bonus">₹<?= number_format($b['statutory_bonus'], 2) ?></td>
+                                    </tr>
+                                    <tr id="row_other_allowance" style="<?= ($b['other_allowance'] ?? 0) > 0 ? '' : 'display:none;' ?>">
+                                        <td>Other Allowance</td>
+                                        <td class="ss-amount" id="out_other">₹<?= number_format($b['other_allowance'], 2) ?></td>
+                                    </tr>
+                                    <tr class="ss-highlight-row">
+                                        <td>Gross Salary</td>
+                                        <td class="ss-amount" id="out_gross">₹<?= number_format($b['gross_salary'], 2) ?></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="table-responsive border rounded">
+                            <table class="table table-bordered mb-0">
+                                <thead>
+                                    <tr class="ss-section-header">
+                                        <th>DEDUCTIONS / EMPLOYER COST</th>
+                                        <th class="text-end">AMOUNT (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Employee PF (12%)</td>
+                                        <td class="ss-amount" id="out_pf_emp">₹<?= number_format($b['pf_employee'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Employee ESIC (0.75%)</td>
+                                        <td class="ss-amount" id="out_esic_emp">₹<?= number_format($b['esic_employee'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Professional Tax</td>
+                                        <td class="ss-amount" id="out_pt">₹<?= number_format($b['professional_tax'], 2) ?></td>
+                                    </tr>
+                                    <tr class="table-light fw-semibold">
+                                        <td>Total Employee Deductions</td>
+                                        <td class="ss-amount text-danger" id="out_total_ded">₹<?= number_format($b['total_employee_deductions'], 2) ?></td>
+                                    </tr>
+                                    <tr class="ss-highlight-row">
+                                        <td>NET Salary (In-Hand)</td>
+                                        <td class="ss-amount" id="out_net">₹<?= number_format($b['net_salary'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Employer PF (13%)</td>
+                                        <td class="ss-amount" id="out_pf_er">₹<?= number_format($b['pf_employer'], 2) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Employer ESIC (3.25%)</td>
+                                        <td class="ss-amount" id="out_esic_er">₹<?= number_format($b['esic_employer'], 2) ?></td>
+                                    </tr>
+                                    <tr class="table-light fw-semibold">
+                                        <td>Total Employer Contributions</td>
+                                        <td class="ss-amount" id="out_total_er">₹<?= number_format($b['total_employer_contributions'], 2) ?></td>
+                                    </tr>
+                                    <tr class="ss-ctc-row">
+                                        <td>Company CTC (Monthly)</td>
+                                        <td class="ss-amount" id="out_ctc">₹<?= number_format($b['company_ctc'], 2) ?></td>
+                                    </tr>
+                                    <tr class="ss-highlight-row">
+                                        <td>Annual Company CTC</td>
+                                        <td class="ss-amount" id="out_annual_ctc">₹<?= number_format($b['annual_company_ctc'], 2) ?></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formula & Assumptions -->
+                <div class="ss-formula-box mb-4">
+                    <h6 class="fw-bold mb-2 text-dark"><i class="mdi mdi-information-outline me-1"></i> Formula &amp; Statutory Assumptions</h6>
+                    <ol class="mb-0 ps-3">
+                        <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code> (capped at Gross if Gross &lt; ₹15,000).</li>
+                        <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
+                        <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+                        <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) when eligible wage &le; ₹21,000.</li>
+                        <li><strong>Professional Tax:</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
+                        <li><strong>NET Salary:</strong> Gross Salary minus (Employee PF + Employee ESIC + Professional Tax).</li>
+                        <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
+                    </ol>
+                </div>
+
+                <!-- Saved Employee Salary Structures -->
+                <h5 class="mb-3 fw-semibold">Saved Employee Salary Structures</h5>
+                <div class="table-responsive">
+                    <table id="savedStructuresTable" class="table table-hover align-middle w-100">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Department</th>
+                                <th>Gross</th>
+                                <th>Basic</th>
+                                <th>Emp PF</th>
+                                <th>Emp ESIC</th>
+                                <th>PT</th>
+                                <th>Net Salary</th>
+                                <th>Company CTC</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function () {
+    const token = localStorage.getItem('token') || '';
+    let savedTable = null;
+    let ptManuallyEdited = false;
+
+    function formatINR(num) {
+        return '₹' + Number(num || 0).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function escapeHtml(text) {
+        return $('<div>').text(text ?? '').html();
+    }
+
+    function computeAndRender() {
+        const gross = Math.max(parseFloat($('#ss_gross_salary').val()) || 0, 0);
+        const formulaMode = $('#ss_formula_mode').val();
+        const esicMode = $('#ss_esic_mode').val();
+        const pfEnabled = $('#ss_pf_enabled').is(':checked');
+        const esicEnabled = $('#ss_esic_enabled').is(':checked');
+
+        if (!ptManuallyEdited) {
+            $('#ss_pt').val((gross >= 12000 ? 200 : 0).toFixed(2));
+        }
+        const pt = Math.max(parseFloat($('#ss_pt').val()) || 0, 0);
+
+        const basic = gross > 0 ? Math.min(gross, Math.max(gross * 0.5, 15000)) : 0;
+
+        let hra = 0;
+        let bonus = 0;
+        let other = 0;
+
+        if (formulaMode === 'standard_40_10') {
+            hra = +(basic * 0.40).toFixed(2);
+            bonus = +(basic * 0.10).toFixed(2);
+            const used = basic + hra + bonus;
+            if (used > gross && gross > 0) {
+                const rem = Math.max(gross - basic, 0);
+                const ratio = (hra + bonus) > 0 ? (rem / (hra + bonus)) : 0;
+                hra = +(hra * ratio).toFixed(2);
+                bonus = +(rem - hra).toFixed(2);
+            } else {
+                other = +Math.max(gross - used, 0).toFixed(2);
+            }
+        } else {
+            const bonusWage = Math.min(basic, 15000);
+            bonus = +(bonusWage * 0.0833).toFixed(2);
+            if (basic + bonus > gross) {
+                bonus = +Math.max(gross - basic, 0).toFixed(2);
+            }
+            hra = +Math.max(gross - basic - bonus, 0).toFixed(2);
+        }
+
+        const pfWage = pfEnabled ? Math.min(basic, 15000) : 0;
+        const pfEmp = pfEnabled ? +(pfWage * 0.12).toFixed(2) : 0;
+        const pfEr = pfEnabled ? +(pfWage * 0.13).toFixed(2) : 0;
+
+        let esicEmp = 0;
+        let esicEr = 0;
+        if (esicEnabled && gross > 0) {
+            if (esicMode === 'gross_21000') {
+                if (gross <= 21000) {
+                    esicEmp = Math.ceil(gross * 0.0075);
+                    esicEr = Math.ceil(gross * 0.0325);
+                }
+            } else {
+                if (basic <= 21000) {
+                    esicEmp = Math.ceil(basic * 0.0075);
+                    esicEr = Math.ceil(basic * 0.0325);
+                }
+            }
+        }
+
+        const totalDed = +(pfEmp + esicEmp + pt).toFixed(2);
+        const net = +Math.max(gross - totalDed, 0).toFixed(2);
+        const totalEr = +(pfEr + esicEr).toFixed(2);
+        const ctc = +(gross + totalEr).toFixed(2);
+        const annualCtc = +(ctc * 12).toFixed(2);
+
+        $('#out_basic').text(formatINR(basic));
+        $('#out_hra').text(formatINR(hra));
+        $('#out_bonus').text(formatINR(bonus));
+        $('#out_other').text(formatINR(other));
+        $('#row_other_allowance').toggle(other > 0);
+        $('#out_gross').text(formatINR(gross));
+
+        $('#out_pf_emp').text(formatINR(pfEmp));
+        $('#out_esic_emp').text(formatINR(esicEmp));
+        $('#out_pt').text(formatINR(pt));
+        $('#out_total_ded').text(formatINR(totalDed));
+        $('#out_net').text(formatINR(net));
+
+        $('#out_pf_er').text(formatINR(pfEr));
+        $('#out_esic_er').text(formatINR(esicEr));
+        $('#out_total_er').text(formatINR(totalEr));
+        $('#out_ctc').text(formatINR(ctc));
+        $('#out_annual_ctc').text(formatINR(annualCtc));
+    }
+
+    function loadSavedStructures() {
+        $.ajax({
+            url: '<?= base_url("api/salary-structure/list") ?>',
+            type: 'GET',
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                if (savedTable) savedTable.destroy();
+                const $tbody = $('#savedStructuresTable tbody');
+                $tbody.empty();
+
+                const rows = (res.status && Array.isArray(res.data)) ? res.data : [];
+                rows.forEach(function (item) {
+                    const name = `${item.firstname || ''} ${item.lastname || ''}`.trim() || 'N/A';
+                    const code = item.emp_code || ('K-' + String(item.employee_id).padStart(4, '0'));
+                    $tbody.append(`
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">${escapeHtml(name)}</div>
+                                <small class="text-muted">${escapeHtml(code)}</small>
+                            </td>
+                            <td>${escapeHtml(item.department_name || 'N/A')}</td>
+                            <td>${formatINR(item.gross_salary)}</td>
+                            <td>${formatINR(item.basic_salary)}</td>
+                            <td>${formatINR(item.pf_employee)}</td>
+                            <td>${formatINR(item.esic_employee)}</td>
+                            <td>${formatINR(item.professional_tax)}</td>
+                            <td class="fw-bold text-success">${formatINR(item.net_salary)}</td>
+                            <td class="fw-bold">${formatINR(item.company_ctc)}</td>
+                            <td class="text-center text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1 btn-load-structure" data-emp-id="${item.employee_id}" title="Load into Calculator">
+                                    <i class="mdi mdi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-delete-structure" data-id="${item.id}" title="Delete">
+                                    <i class="mdi mdi-delete"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                savedTable = $('#savedStructuresTable').DataTable({
+                    pageLength: 10,
+                    ordering: false,
+                    responsive: true,
+                    language: { emptyTable: 'No saved salary structures yet.' }
+                });
+            }
+        });
+    }
+
+    function loadEmployeeStructure(empId) {
+        if (!empId) return;
+        $.ajax({
+            url: `<?= base_url("api/salary-structure/employee") ?>/${empId}`,
+            type: 'GET',
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                if (!res.status || !res.structure) return;
+                const s = res.structure;
+                ptManuallyEdited = !!res.is_saved;
+                $('#ss_gross_salary').val(Number(s.gross_salary || 0).toFixed(2));
+                $('#ss_formula_mode').val(s.formula_mode || 'korvia_statutory');
+                $('#ss_esic_mode').val(s.esic_mode || 'basic_21000');
+                $('#ss_pf_enabled').prop('checked', Number(s.pf_enabled ?? 1) === 1);
+                $('#ss_esic_enabled').prop('checked', Number(s.esic_enabled ?? 1) === 1);
+                $('#ss_pt').val(Number(s.professional_tax || 0).toFixed(2));
+                computeAndRender();
+            }
+        });
+    }
+
+    $('#ss_employee_id').on('change', function () {
+        ptManuallyEdited = false;
+        const empId = $(this).val();
+        if (empId) {
+            loadEmployeeStructure(empId);
+        }
+    });
+
+    $('#ss_gross_salary').on('input change', function () {
+        ptManuallyEdited = false;
+        computeAndRender();
+    });
+
+    $('#ss_formula_mode, #ss_esic_mode, #ss_pf_enabled, #ss_esic_enabled').on('change', function () {
+        computeAndRender();
+    });
+
+    $('#ss_pt').on('input change', function () {
+        ptManuallyEdited = true;
+        computeAndRender();
+    });
+
+    $('#saveStructureBtn').on('click', function () {
+        const empId = $('#ss_employee_id').val();
+        const gross = parseFloat($('#ss_gross_salary').val()) || 0;
+        if (!empId) {
+            Swal.fire({ icon: 'warning', title: 'Select Employee', text: 'Please select an employee to save the salary structure.' });
+            return;
+        }
+        if (gross <= 0) {
+            Swal.fire({ icon: 'warning', title: 'Invalid Gross Salary', text: 'Gross salary must be greater than 0.' });
+            return;
+        }
+
+        const $btn = $(this);
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: '<?= base_url("api/salary-structure/save") ?>',
+            type: 'POST',
+            data: {
+                employee_id: empId,
+                gross_salary: gross,
+                formula_mode: $('#ss_formula_mode').val(),
+                esic_mode: $('#ss_esic_mode').val(),
+                pf_enabled: $('#ss_pf_enabled').is(':checked') ? 1 : 0,
+                esic_enabled: $('#ss_esic_enabled').is(':checked') ? 1 : 0,
+                professional_tax: $('#ss_pt').val(),
+                sync_user_salary: $('#ss_sync_salary').is(':checked') ? 1 : 0
+            },
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                $btn.prop('disabled', false);
+                if (res.status) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Saved',
+                        text: res.message || 'Salary structure saved.',
+                        confirmButtonText: 'OK',
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'btn hr-btnbg' }
+                    });
+                    loadSavedStructures();
+                }
+            },
+            error: function (xhr) {
+                $btn.prop('disabled', false);
+                const resp = xhr.responseJSON || {};
+                Swal.fire({ icon: 'error', title: 'Error', text: resp.message || 'Failed to save salary structure.' });
+            }
+        });
+    });
+
+    $('#exportStructureBtn').on('click', function () {
+        const q = $.param({
+            gross_salary: $('#ss_gross_salary').val(),
+            formula_mode: $('#ss_formula_mode').val(),
+            esic_mode: $('#ss_esic_mode').val(),
+            pf_enabled: $('#ss_pf_enabled').is(':checked') ? 1 : 0,
+            esic_enabled: $('#ss_esic_enabled').is(':checked') ? 1 : 0,
+            professional_tax: $('#ss_pt').val()
+        });
+        window.location.href = `<?= base_url("api/salary-structure/export") ?>?${q}`;
+    });
+
+    $(document).on('click', '.btn-load-structure', function () {
+        const empId = $(this).data('emp-id');
+        $('#ss_employee_id').val(empId).trigger('change');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    $(document).on('click', '.btn-delete-structure', function () {
+        const id = $(this).data('id');
+        Swal.fire({
+            title: 'Delete Salary Structure?',
+            text: 'Are you sure you want to remove this saved salary structure?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete',
+            cancelButtonText: 'Cancel'
+        }).then(function (result) {
+            if (!result.isConfirmed) return;
+            $.ajax({
+                url: `<?= base_url("api/salary-structure/delete") ?>/${id}`,
+                type: 'DELETE',
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                success: function (res) {
+                    if (res.status) {
+                        loadSavedStructures();
+                    }
+                }
+            });
+        });
+    });
+
+    computeAndRender();
+    loadSavedStructures();
+});
+</script>
+<?= $this->endSection() ?>

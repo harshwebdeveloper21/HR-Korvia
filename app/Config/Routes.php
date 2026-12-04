@@ -19,6 +19,8 @@ $routes->get('/branches',                    'api\BranchController::index',   ['
 $routes->get('/branches/create',             'api\BranchController::create',  ['filter' => 'admin_only']);
 $routes->get('/branches/edit/(:num)',        'api\BranchController::edit/$1', ['filter' => 'admin_only']);
 $routes->get('/branches/assign-hr/(:num)',   'api\BranchController::assignHrPage/$1', ['filter' => 'admin_only']);
+$routes->get('/branch-managers',             'api\BranchController::managersPage');
+$routes->get('api/branch-managers',          'api\BranchController::getBranchManagers');
 
 $routes->get('api/branches',                'api\BranchController::list',    ['filter' => 'admin_only']);
 $routes->get('api/branches/list-all',       'api\BranchController::listAll');
@@ -292,6 +294,13 @@ $routes->get("/manageIncentive", "api\IncentiveController::managePage");
 $routes->get("/editIncentive/(:num)", 'api\IncentiveController::editPage/$1');
 $routes->get("api/incentives/export", "api\IncentiveController::exportExcel");
 
+// Salary Structure (PF & ESIC)
+$routes->get("/salaryStructure", "api\SalaryStructureController::index");
+$routes->get("api/salary-structure/export", "api\SalaryStructureController::exportExcel");
+
+// Salary View Permissions (Super Admin only)
+$routes->get("/salary-permissions", "api\SalaryPermissionController::index");
+
 $routes->get("/city", "api\CityController::creates");
 $routes->get("/cityview", "api\CityController::display");
 
@@ -303,6 +312,8 @@ $routes->get("/designationview", "api\DesignationController::display");
 
 $routes->get("/department", "api\DepartmentController::creates");
 $routes->get("/departmentview", "api\DepartmentController::display");
+$routes->get("/department-managers", "api\DepartmentController::managersPage");
+$routes->get("api/department-managers", "api\DepartmentController::getDepartmentManagers");
 
 //job location
 $routes->get("/joblocation", "api\JoblocationController::creates");
@@ -1069,6 +1080,17 @@ $routes->group(
         $routes->post("incentives/create", "IncentiveController::create");
         $routes->post("incentives/update/(:num)", 'IncentiveController::update/$1');
         $routes->delete("incentives/delete/(:num)", 'IncentiveController::delete/$1');
+
+        // Salary Structure (PF & ESIC) API
+        $routes->post("salary-structure/calculate", "SalaryStructureController::calculate");
+        $routes->get("salary-structure/employee/(:num)", 'SalaryStructureController::getEmployeeStructure/$1');
+        $routes->post("salary-structure/save", "SalaryStructureController::save");
+        $routes->get("salary-structure/list", "SalaryStructureController::list");
+        $routes->delete("salary-structure/delete/(:num)", 'SalaryStructureController::delete/$1');
+
+        // Salary View Permissions API (Super Admin only)
+        $routes->post("salary-permissions/role", "SalaryPermissionController::updateRole");
+        $routes->post("salary-permissions/user", "SalaryPermissionController::updateUser");
     
         //calculate salary
         $routes->post(
@@ -1258,3 +1280,16 @@ $routes->post('/api/resignation/fnf/mark-paid/(:num)',       'ResignationControl
 
 // Detail API
 $routes->get('/api/resignation/(:num)', 'ResignationController::apiDetail/$1');
+
+// ── Expense Module ────────────────────────────────────────────────────────────
+$routes->get('/expenses',                                'ExpenseController::index');
+$routes->get('/expenses/create',                         'ExpenseController::create');
+$routes->post('/expenses/store',                         'ExpenseController::store');
+$routes->get('/expenses/edit/(:num)',                    'ExpenseController::edit/$1');
+$routes->post('/expenses/update/(:num)',                 'ExpenseController::update/$1');
+$routes->match(['get', 'post'], '/expenses/delete/(:num)',  'ExpenseController::delete/$1');
+$routes->match(['get', 'post'], '/expenses/approve/(:num)', 'ExpenseController::approve/$1');
+$routes->match(['get', 'post'], '/expenses/reject/(:num)',  'ExpenseController::reject/$1');
+$routes->get('/expenses/categories',                     'ExpenseController::categories');
+$routes->post('/expenses/categories/store',              'ExpenseController::storeCategory');
+$routes->match(['get', 'post'], '/expenses/categories/delete/(:num)', 'ExpenseController::deleteCategory/$1');

@@ -198,16 +198,17 @@ if (!empty($payroll['month_year'])) {
         for ($i = 0; $i < $maxRows; $i++) {
             echo "<tr>";
             
+            $slipUid = (int) ($payroll['user_id'] ?? 0);
             if (isset($incomes[$i])) {
                 echo "<td class='bold'>" . esc($incomes[$i]['label']) . "</td>";
-                echo "<td class='right'>" . number_format($incomes[$i]['amount'], 2) . "</td>";
+                echo "<td class='right'>" . format_salary($incomes[$i]['amount'], $slipUid, '') . "</td>";
             } else {
                 echo "<td></td><td></td>";
             }
 
             if (isset($deductions[$i])) {
                 echo "<td class='bold'>" . esc($deductions[$i]['label']) . "</td>";
-                echo "<td class='right'>" . number_format($deductions[$i]['amount'], 2) . "</td>";
+                echo "<td class='right'>" . format_salary($deductions[$i]['amount'], $slipUid, '') . "</td>";
             } else {
                 echo "<td></td><td></td>";
             }
@@ -219,7 +220,7 @@ if (!empty($payroll['month_year'])) {
         <!-- Gross Earnings -->
         <tr>
             <td class="orange-bg">Gross Earnings</td>
-            <td class="right bold"><?= number_format($calculatedData['total_earnings'], 2) ?></td>
+            <td class="right bold"><?= format_salary($calculatedData['total_earnings'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
             <td></td>
             <td></td>
         </tr>
@@ -235,11 +236,11 @@ if (!empty($payroll['month_year'])) {
         <!-- Totals -->
         <tr>
             <td colspan="3" class="orange-bg right">Total</td>
-            <td class="right bold"><?= number_format($payroll['net_salary'], 2) ?></td>
+            <td class="right bold"><?= format_salary($payroll['net_salary'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
         </tr>
         <tr>
             <td colspan="3" class="orange-bg right">Net Pay</td>
-            <td class="right bold"><?= number_format($payroll['net_salary'], 2) ?></td>
+            <td class="right bold"><?= format_salary($payroll['net_salary'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
         </tr>
     </table>
 

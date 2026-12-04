@@ -301,7 +301,8 @@
           <?php if ($fnf): ?><span class="status-badge s-<?= $fnf['status'] ?>"><?= ucfirst(str_replace('_',' ',$fnf['status'])) ?></span><?php endif; ?>
         </div>
 
-        <?php if ($resignation['status'] === 'fnf' && in_array($user->role, ['admin','hr'])): ?>
+        <?php $canViewFnfSalary = $canViewSalary ?? can_view_salary((int)($resignation['employee_id'] ?? 0), $user ?? null); ?>
+        <?php if ($resignation['status'] === 'fnf' && in_array($user->role, ['admin','hr']) && $canViewFnfSalary): ?>
         <!-- F&F Preparation Form -->
         <?php if (!$fnf || $fnf['status'] !== 'paid'): ?>
         <form action="<?= base_url('/resignation/hr/fnf/prepare/'.$resignation['id']) ?>" method="POST">
@@ -375,14 +376,14 @@
               <tr>
                 <td><span class="badge <?= $item['type']==='earning'?'bg-success':'bg-danger' ?>"><?= ucfirst($item['type']) ?></span></td>
                 <td><?= esc($item['title']) ?></td>
-                <td class="text-end"><?= number_format($item['amount'],2) ?></td>
+                <td class="text-end"><?= $canViewFnfSalary ? number_format((float)$item['amount'],2) : '******' ?></td>
               </tr>
               <?php endforeach; ?>
             </tbody>
             <tfoot>
-              <tr><td colspan="2" class="text-end text-success">Total Earnings</td><td class="text-end text-success">₹<?= number_format($fnf['total_earnings'],2) ?></td></tr>
-              <tr><td colspan="2" class="text-end text-danger">Total Deductions</td><td class="text-end text-danger">₹<?= number_format($fnf['total_deductions'],2) ?></td></tr>
-              <tr style="background:#E66136;color:#fff;"><td colspan="2" class="text-end">Net Payable</td><td class="text-end">₹<?= number_format($fnf['net_payable'],2) ?></td></tr>
+              <tr><td colspan="2" class="text-end text-success">Total Earnings</td><td class="text-end text-success"><?= $canViewFnfSalary ? '₹' . number_format((float)$fnf['total_earnings'],2) : '******' ?></td></tr>
+              <tr><td colspan="2" class="text-end text-danger">Total Deductions</td><td class="text-end text-danger"><?= $canViewFnfSalary ? '₹' . number_format((float)$fnf['total_deductions'],2) : '******' ?></td></tr>
+              <tr style="background:#E66136;color:#fff;"><td colspan="2" class="text-end">Net Payable</td><td class="text-end"><?= $canViewFnfSalary ? '₹' . number_format((float)$fnf['net_payable'],2) : '******' ?></td></tr>
             </tfoot>
           </table>
         </div>

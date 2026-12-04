@@ -792,9 +792,9 @@
                                                     </div>
                                                     <div class="detail-actions">
                                                         <a href="#" data-id="${employee.user.id}" data-name="${empName}" data-status="${empStatus}" data-reason="${empReason}" data-lastday="${empLastDay}" class="btn btn-sm btn-info open-status-modal" title="Change Status"><i class="mdi mdi-account-cog"></i> Status</a>
-                                                        ${!isInactive ? `<a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" class="btn btn-sm btn-success open-increment-modal" title="Add Increment"><i class="mdi mdi-cash-plus"></i> Increment</a>` : ''}
-                                                        <a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" data-history-only="1" class="btn btn-sm btn-outline-primary open-increment-modal" title="Add History Record"><i class="mdi mdi-history"></i> Add History</a>
-                                                        <a href="#" data-id="${employee.user.id}" data-name="${empName}" class="btn btn-sm btn-outline-secondary open-increment-history" title="Increment History"><i class="mdi mdi-history"></i> Inc. History</a>
+                                                        ${<?= can_view_salary() ? 'true' : 'false' ?> && !isInactive ? `<a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" class="btn btn-sm btn-success open-increment-modal" title="Add Increment"><i class="mdi mdi-cash-plus"></i> Increment</a>` : ''}
+                                                        ${<?= can_view_salary() ? 'true' : 'false' ?> ? `<a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" data-history-only="1" class="btn btn-sm btn-outline-primary open-increment-modal" title="Add History Record"><i class="mdi mdi-history"></i> Add History</a>` : ''}
+                                                        ${<?= can_view_salary() ? 'true' : 'false' ?> ? `<a href="#" data-id="${employee.user.id}" data-name="${empName}" class="btn btn-sm btn-outline-secondary open-increment-history" title="Increment History"><i class="mdi mdi-history"></i> Inc. History</a>` : ''}
                                                         <a href="#" data-id="${employee.user.id}" data-name="${empName}" class="btn btn-sm btn-success open-leave-history" title="Leave History"><i class="mdi mdi-calendar-clock"></i> Leave History</a>
                                                         <a href="#" data-id="${employee.user.id}" data-pass="${employee.user.password}" class="btn btn-sm btn-secondary open-password-modal" title="Password"><i class="fa fa-key"></i> Password</a>
                                                         <a href="/employee/profile/${employee.user_info.id}" class="btn btn-sm btn-primary" title="View"><i class="mdi mdi-eye text-white"></i> View</a>
@@ -831,6 +831,7 @@
                                                                 <i class="mdi mdi-account-cog text-info me-2 fs-6"></i> Change Status
                                                             </a>
                                                         </li>
+                                                        <?php if (can_view_salary()): ?>
                                                         ${!isInactive ? `
                                                         <li>
                                                             <a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" class="dropdown-item py-2 open-increment-modal">
@@ -853,6 +854,7 @@
                                                                 <i class="mdi mdi-file-certificate-outline text-secondary me-2 fs-6"></i> Increment / Promotion Letter
                                                             </a>
                                                         </li>
+                                                        <?php endif; ?>
                                                         <li>
                                                             <a href="#" data-id="${employee.user.id}" data-name="${empName}" class="dropdown-item py-2 open-leave-history">
                                                                 <i class="mdi mdi-calendar-clock text-success me-2 fs-6"></i> Leave History
@@ -1605,19 +1607,25 @@
                         const parsed = new Date(d);
                         return isNaN(parsed) ? d : parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
                     };
-                    const fmtMoney = (v) => parseFloat(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    const diff = parseFloat(item.increment_amount || 0);
-                    const badge = diff > 0
-                        ? `<span class="badge" style="background:#d4edda;color:#155724;font-size:.85em;">+&#8377;${fmtMoney(diff)}</span>`
-                        : `<span class="badge bg-secondary">&#8377;${fmtMoney(diff)}</span>`;
+                    const fmtMoney = (v) => {
+                        if (v === '******') return '******';
+                        return '₹' + parseFloat(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    };
+                    const diffRaw = item.increment_amount;
+                    const diff = parseFloat(diffRaw || 0);
+                    const badge = diffRaw === '******'
+                        ? `<span class="badge bg-secondary">******</span>`
+                        : (diff > 0
+                            ? `<span class="badge" style="background:#d4edda;color:#155724;font-size:.85em;">+${fmtMoney(diff)}</span>`
+                            : `<span class="badge bg-secondary">${fmtMoney(diff)}</span>`);
 
                     rows += `
                         <tr>
                             <td class="ps-4 text-muted">${idx + 1}</td>
                             <td class="fw-semibold">${name}</td>
-                            <td>&#8377;${fmtMoney(item.previous_salary)}</td>
+                            <td>${fmtMoney(item.previous_salary)}</td>
                             <td>${badge}</td>
-                            <td class="fw-bold" style="color:#E66136;">&#8377;${fmtMoney(item.new_salary)}</td>
+                            <td class="fw-bold" style="color:#E66136;">${fmtMoney(item.new_salary)}</td>
                             <td>${fmtDate(item.effective_from_date)}</td>
                             <td class="text-muted">${fmtDate(item.created_at)}</td>
                             <td class="text-muted fst-italic">${item.is_promotion ? `<span class="badge bg-info text-dark">Promoted${item.new_designation ? ' to ' + item.new_designation : ''}</span>` : (item.remarks || '-')}</td>

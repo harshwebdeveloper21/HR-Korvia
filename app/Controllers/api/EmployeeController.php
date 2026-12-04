@@ -328,6 +328,10 @@ class EmployeeController extends ResourceController
             $rules[1]['email']['rules'] .= '|is_unique[users.email,id,' . $userId . ']';
         }
 
+        if (!can_view_salary(!empty($userId) ? (int)$userId : null, $this->authService->check())) {
+            unset($rules[3]['salary']);
+        }
+
         // Validate step
         if (!$validation->setRules($rules[$step])->withRequest($this->request)->run()) {
             return $this->response->setJSON([
@@ -513,7 +517,7 @@ class EmployeeController extends ResourceController
             'joining_date' => !empty($data['joining_date']) ? $data['joining_date'] : null,
             'working_location' => $data['working_location'] ?? '',
             'role' => $targetRole,
-            'salary' => $data['salary'] ?? '',
+            'salary' => can_view_salary(null, $user) ? ($data['salary'] ?? '') : 0,
         ];
 
         if (isset($profileImageName)) {
@@ -820,7 +824,7 @@ class EmployeeController extends ResourceController
 
 
         // Update the user_info table
-        $this->userInfoModel->where('user_id', $id)->set([
+        $updateInfoData = [
             'firstname' => $data['firstname'] ?? '',
             'lastname' => $data['lastname'] ?? '',
             'email' => $submittedEmail,
@@ -844,8 +848,11 @@ class EmployeeController extends ResourceController
             'last_working_day' => !empty($data['last_working_day']) ? $data['last_working_day'] : null,
             'profile_image' => $profileImageName, // Update profile image only if changed
             'face_photo' => $facePhotoName, // Update face photo for biometric attendance
-            'salary' => $data['salary'] ?? '',
-        ])->update();
+        ];
+        if (can_view_salary((int)$id, $user)) {
+            $updateInfoData['salary'] = $data['salary'] ?? '';
+        }
+        $this->userInfoModel->where('user_id', $id)->set($updateInfoData)->update();
 
         // Update employee leaves if provided
         if (isset($data['remaining_paid_leave']) || isset($data['remaining_sick_leave'])) {
@@ -995,12 +1002,12 @@ class EmployeeController extends ResourceController
                     'department_id' => $row['department_id'],
                     'department_name' => $row['department_name'],
                     'branch_name' => $row['branch_name'],
-                    'salary' => (float) ($row['salary'] ?? 0),
+                    'salary' => mask_salary_value((float) ($row['salary'] ?? 0), (int) $row['id'], $user),
                     'status' => $statusNormalized,
                     'status_reason' => $row['status_reason'] ?? '',
                     'last_working_day' => $lastWorkingDay,
                     'last_increment_date' => $row['last_increment_date'] ?? 'N/A',
-                    'last_increment_amount' => (float) ($row['last_increment_amount'] ?? 0),
+                    'last_increment_amount' => mask_salary_value((float) ($row['last_increment_amount'] ?? 0), (int) $row['id'], $user),
                     'profile_image_url' => getUserProfileImage($row['profile_image'] ?? null),
                 ],
                 'recruitment' => [
@@ -1064,6 +1071,7 @@ class EmployeeController extends ResourceController
             if (empty($userInfo['department_id']) && !empty($user['department_id'])) {
                 $userInfo['department_id'] = $user['department_id'];
             }
+            $userInfo = mask_salary_fields($userInfo, ['salary', 'last_increment_amount'], (int) $id, $this->authService->check());
         }
 
         return $this->respond([
@@ -1250,6 +1258,7 @@ class EmployeeController extends ResourceController
         $user['profile_image'] = !empty($user['profile_image'])
             ? base_url('upload/' . $user['profile_image'])
             : base_url('assets/images/default_avatar.png');
+        $user['salary'] = mask_salary_value($user['salary'] ?? 0, (int) ($user['user_id'] ?? 0));
 
         return $this->response->setJSON([
             'success' => true,
@@ -1601,6 +1610,8 @@ class EmployeeController extends ResourceController
     {
         $data = $this->request->getPost();
 
+        $targetUserId = (int) ($this->request->getPost('user_id') ?? 0);
+        $canEditSal   = can_view_salary($targetUserId ?: null, $this->authService->check());
         $rules = [
             'user_id' => 'required|integer',
             'employee_id' => 'required',
@@ -1609,9 +1620,11 @@ class EmployeeController extends ResourceController
             'joining_date' => 'permit_empty|valid_date',
             'working_location' => 'required',
             'postcode' => 'required',
-            'salary' => 'required|numeric',
             'role' => 'required|in_list[admin,employee,hr]'
         ];
+        if ($canEditSal) {
+            $rules['salary'] = 'required|numeric';
+        }
 
         if (!$this->validate($rules)) {
             return $this->response->setJSON([
@@ -1643,17 +1656,20 @@ class EmployeeController extends ResourceController
             }
         }
 
-        $model->where('user_id', $data['user_id'])->set([
+        $jobUpdate = [
             'employee_id' => $data['employee_id'],
             'department_id' => $data['department_id'],
             'designation_id' => $data['designation_id'],
             'joining_date' => !empty($data['joining_date']) ? $data['joining_date'] : null,
             'working_location' => $data['working_location'],
             'postcode' => $data['postcode'],
-            'salary' => $data['salary'],
             'role' => $data['role'],
             'updated_at' => date('Y-m-d H:i:s')
-        ])->update();
+        ];
+        if ($canEditSal && isset($data['salary'])) {
+            $jobUpdate['salary'] = $data['salary'];
+        }
+        $model->where('user_id', $data['user_id'])->set($jobUpdate)->update();
 
         return $this->response->setJSON([
             'success' => true,
@@ -1668,6 +1684,9 @@ class EmployeeController extends ResourceController
         }
 
         $userId          = $this->request->getPost('user_id');
+        if (!can_view_salary($userId ? (int) $userId : null, $user)) {
+            return $this->failForbidden('You do not have permission to view or modify employee salary.');
+        }
         $incrementAmount = $this->request->getPost('increment_amount');
         $incrementDate   = $this->request->getPost('increment_date');
         $isHistoryOnly   = filter_var($this->request->getPost('is_history_only'), FILTER_VALIDATE_BOOLEAN)
@@ -1913,9 +1932,16 @@ class EmployeeController extends ResourceController
             }
         }
 
+        $targetUid = (int) ($userInfo['user_id'] ?? 0);
+        if (!can_view_salary($targetUid, $authUser)) {
+            $records = array_map(static function ($r) {
+                return mask_salary_fields($r, ['increment_amount', 'previous_salary', 'new_salary'], 0);
+            }, $records);
+        }
+
         return $this->respond([
             'status'         => 'success',
-            'current_salary' => (float)($userInfo['salary'] ?? 0),
+            'current_salary' => mask_salary_value((float)($userInfo['salary'] ?? 0), $targetUid, $authUser),
             'history'        => $records
         ]);
     }
@@ -1981,9 +2007,15 @@ class EmployeeController extends ResourceController
             }
         }
 
+        if (!can_view_salary((int)$userId, $authUser)) {
+            $records = array_map(static function ($r) {
+                return mask_salary_fields($r, ['increment_amount', 'previous_salary', 'new_salary'], 0);
+            }, $records);
+        }
+
         return $this->respond([
             'status'         => 'success',
-            'current_salary' => (float)($userInfo['salary'] ?? 0),
+            'current_salary' => mask_salary_value((float)($userInfo['salary'] ?? 0), (int)$userId, $authUser),
             'employee_name'  => $empName,
             'history'        => $records
         ]);
@@ -2342,7 +2374,8 @@ class EmployeeController extends ResourceController
             $sheet->setCellValue('L' . $rowNum, $emp['status_reason'] ?? '');
             $sheet->setCellValue('M' . $rowNum, !empty($emp['joining_date']) && $emp['joining_date'] !== '0000-00-00' ? $emp['joining_date'] : '-');
             $sheet->setCellValue('N' . $rowNum, !empty($emp['last_working_day']) ? $emp['last_working_day'] : '-');
-            $sheet->setCellValue('O' . $rowNum, (float)($emp['salary'] ?? 0));
+            $canSeeRowSal = can_view_salary((int)($emp['user_table_id'] ?? 0), $user);
+            $sheet->setCellValue('O' . $rowNum, $canSeeRowSal ? (float)($emp['salary'] ?? 0) : '******');
             $sheet->setCellValue('P' . $rowNum, (float)($emp['paid_leave'] ?? 0));
             $sheet->setCellValue('Q' . $rowNum, (float)($emp['casual_leave'] ?? 0));
             $sheet->setCellValue('R' . $rowNum, ucfirst($emp['gender'] ?? ''));
@@ -2355,15 +2388,17 @@ class EmployeeController extends ResourceController
             $sheet->setCellValue('Y' . $rowNum, $emp['country_name'] ?? '');
             $sheet->setCellValue('Z' . $rowNum, $emp['postcode'] ?? '');
             $sheet->setCellValue('AA' . $rowNum, !empty($emp['last_increment_date']) ? $emp['last_increment_date'] : '-');
-            $sheet->setCellValue('AB' . $rowNum, (float)($emp['last_increment_amount'] ?? 0));
+            $sheet->setCellValue('AB' . $rowNum, $canSeeRowSal ? (float)($emp['last_increment_amount'] ?? 0) : '******');
             $sheet->setCellValue('AC' . $rowNum, $emp['bank_name'] ?? '-');
             $sheet->setCellValueExplicit('AD' . $rowNum, (string)($emp['acc_number'] ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
             $sheet->setCellValue('AE' . $rowNum, $emp['ifsc_code'] ?? '-');
             $sheet->setCellValue('AF' . $rowNum, $emp['branch_name'] ?? '-');
 
             // Format salary & increment as currency numbers
-            $sheet->getStyle('O' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle('AB' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+            if ($canSeeRowSal) {
+                $sheet->getStyle('O' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle('AB' . $rowNum)->getNumberFormat()->setFormatCode('#,##0.00');
+            }
 
             // Center align specific columns
             $sheet->getStyle('A' . $rowNum . ':B' . $rowNum)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
