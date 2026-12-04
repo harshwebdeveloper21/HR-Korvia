@@ -794,14 +794,19 @@
                             </div>
                             <div class="col-md-6 col-lg-4">
                                 <div class="form-group">
+                                    <?php $canViewEmpSalary = can_view_salary(!empty($user['id']) ? (int)$user['id'] : null); ?>
                                     <label>Salary <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text"><i
                                                     class="mdi mdi-currency-inr fs-5"></i></span>
                                         </div>
-                                        <input type="number" class="form-control" id="salary" name="salary"
-                                            placeholder="Enter your phone number" value="0" />
+                                        <?php if ($canViewEmpSalary): ?>
+                                            <input type="number" class="form-control" id="salary" name="salary"
+                                                placeholder="Enter salary" value="0" />
+                                        <?php else: ?>
+                                            <input type="text" class="form-control bg-light" value="******" readonly disabled />
+                                        <?php endif; ?>
                                     </div>
                                     <div class="error" id="salary-Error"></div>
                                 </div>
@@ -1408,7 +1413,9 @@
                         $('#working_location').val(userInfo.working_location);
                         $('#emp_type').val(userInfo.emp_type);
                         $('#role').val(userInfo.role || 'employee');
-                        $('#salary').val(userInfo.salary);
+                        if ($('#salary').length && userInfo.salary !== '******') {
+                            $('#salary').val(userInfo.salary);
+                        }
                         $('#remaining_paid_leave').val(userInfo.remaining_paid_leave);
                         $('#remaining_sick_leave').val(userInfo.remaining_sick_leave);
 

@@ -371,17 +371,29 @@ class ResignationController extends BaseController
         if (!$r) return redirect()->to('/resignation/hr')->with('error', 'Not found.');
 
         $fnf      = $this->fnfModel->getByResignation($id);
+        $fnfItems = $fnf ? $this->fnfItemModel->getByFnf((int)$fnf['id']) : [];
+        $canViewSalary = can_view_salary((int) ($r['employee_id'] ?? 0), $user);
+        if (!$canViewSalary) {
+            if ($fnf) {
+                $fnf = mask_salary_fields($fnf, ['total_earnings', 'total_deductions', 'net_payable'], (int) ($r['employee_id'] ?? 0), $user);
+            }
+            foreach ($fnfItems as &$item) {
+                $item = mask_salary_fields($item, ['amount'], (int) ($r['employee_id'] ?? 0), $user);
+            }
+            unset($item);
+        }
         $employees = $this->userModel->where('is_deleted', 0)->findAll();
 
         return view('resignation/hr/detail', [
-            'user'       => $user,
-            'resignation'=> $r,
-            'auditLogs'  => $this->auditModel->getByResignation($id),
-            'handover'   => $this->handoverModel->getByResignation($id),
-            'clearance'  => $this->clearanceModel->getByResignation($id),
-            'fnf'        => $fnf,
-            'fnfItems'   => $fnf ? $this->fnfItemModel->getByFnf((int)$fnf['id']) : [],
-            'employees'  => $employees,
+            'user'          => $user,
+            'resignation'   => $r,
+            'auditLogs'     => $this->auditModel->getByResignation($id),
+            'handover'      => $this->handoverModel->getByResignation($id),
+            'clearance'     => $this->clearanceModel->getByResignation($id),
+            'fnf'           => $fnf,
+            'fnfItems'      => $fnfItems,
+            'employees'     => $employees,
+            'canViewSalary' => $canViewSalary,
         ]);
     }
 
@@ -550,6 +562,9 @@ class ResignationController extends BaseController
         if (!$r || $r['status'] !== 'fnf') {
             return redirect()->to("/resignation/hr/detail/{$resignationId}")->with('error', 'Not in F&F stage.');
         }
+        if (!can_view_salary((int) ($r['employee_id'] ?? 0), $user)) {
+            return redirect()->to("/resignation/hr/detail/{$resignationId}")->with('error', 'Forbidden: You do not have permission to manage salary/F&F amounts.');
+        }
 
         $earnings    = $this->request->getPost('earnings')   ?? [];
         $deductions  = $this->request->getPost('deductions') ?? [];
@@ -603,6 +618,10 @@ class ResignationController extends BaseController
         if (!$fnf || $fnf['status'] !== 'hr_prepared') {
             return $this->json(['status' => 'error', 'message' => 'Cannot approve at this stage.'], 422);
         }
+        $r = $this->resignationModel->find((int)$fnf['resignation_id']);
+        if (!can_view_salary((int) ($r['employee_id'] ?? 0), $user)) {
+            return $this->json(['status' => 'error', 'message' => 'Forbidden: You do not have permission to manage salary/F&F amounts.'], 403);
+        }
 
         $this->fnfModel->update($fnfId, [
             'status'              => 'finance_approved',
@@ -623,6 +642,10 @@ class ResignationController extends BaseController
         $fnf = $this->fnfModel->find($fnfId);
         if (!$fnf || $fnf['status'] !== 'finance_approved') {
             return $this->json(['status' => 'error', 'message' => 'Cannot mark as paid at this stage.'], 422);
+        }
+        $r = $this->resignationModel->find((int)$fnf['resignation_id']);
+        if (!can_view_salary((int) ($r['employee_id'] ?? 0), $user)) {
+            return $this->json(['status' => 'error', 'message' => 'Forbidden: You do not have permission to manage salary/F&F amounts.'], 403);
         }
 
         $this->fnfModel->update($fnfId, [
@@ -659,6 +682,16 @@ class ResignationController extends BaseController
         if (!$r) return $this->json(['status' => 'error', 'message' => 'Not found'], 404);
 
         $fnf = $this->fnfModel->getByResignation($id);
+        $fnfItems = $fnf ? $this->fnfItemModel->getByFnf((int)$fnf['id']) : [];
+        if (!can_view_salary((int) ($r['employee_id'] ?? 0), $user)) {
+            if ($fnf) {
+                $fnf = mask_salary_fields($fnf, ['total_earnings', 'total_deductions', 'net_payable'], (int) ($r['employee_id'] ?? 0), $user);
+            }
+            foreach ($fnfItems as &$item) {
+                $item = mask_salary_fields($item, ['amount'], (int) ($r['employee_id'] ?? 0), $user);
+            }
+            unset($item);
+        }
         return $this->json([
             'status' => 'success',
             'data'   => [
@@ -667,7 +700,7 @@ class ResignationController extends BaseController
                 'handover'    => $this->handoverModel->getByResignation($id),
                 'clearance'   => $this->clearanceModel->getByResignation($id),
                 'fnf'         => $fnf,
-                'fnf_items'   => $fnf ? $this->fnfItemModel->getByFnf((int)$fnf['id']) : [],
+                'fnf_items'   => $fnfItems,
             ],
         ]);
     }

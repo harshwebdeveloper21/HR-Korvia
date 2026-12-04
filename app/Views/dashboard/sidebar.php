@@ -186,12 +186,16 @@ $isEmployee = ($role === 'employee');
 }
 
 /* Current page as a direct link (e.g. Staff Transfer, report items) */
-#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active {
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active,
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active:hover {
   background: var(--hr-primary, #e66136) !important;
   color: var(--hr-on-primary, #ffffff) !important;
   font-weight: 600 !important;
 }
-#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active i {
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active i,
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active .menu-title,
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active:hover i,
+#sidebar.erp-sidebar .erp-group-list > .nav-item > .nav-link:not([data-bs-toggle]).active:hover .menu-title {
   color: var(--hr-on-primary, #ffffff) !important;
 }
 
@@ -220,10 +224,17 @@ $isEmployee = ($role === 'employee');
 }
 
 /* Current page inside a sub-menu (e.g. Manage Employee) */
-#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active {
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active,
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active:hover {
   background: var(--hr-primary, #e66136) !important;
   color: var(--hr-on-primary, #ffffff) !important;
   font-weight: 600 !important;
+}
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active .menu-title,
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active:hover .menu-title,
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active i,
+#sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link.active:hover i {
+  color: var(--hr-on-primary, #ffffff) !important;
 }
 
 #sidebar.erp-sidebar .erp-geofence > .nav-link {
@@ -424,9 +435,14 @@ $isEmployee = ($role === 'employee');
               <div class="collapse" id="tabs">
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"> <a class="nav-link" href="/payrollview">Manage Payroll</a></li>
-                  <li class="nav-item"> <a class="nav-link" href="/payroll">Add Payroll</a></li>
+                  <?php if (can_view_salary()): ?>
+                    <li class="nav-item"> <a class="nav-link" href="/payroll">Add Payroll</a></li>
+                  <?php endif; ?>
                   <li class="nav-item"> <a class="nav-link" href="/account-detail-view">Manage Account Detail</a></li>
-                  <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
+                  <?php if (can_view_salary()): ?>
+                    <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
+                    <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
+                  <?php endif; ?>
                 </ul>
               </div>
             </li>
@@ -706,7 +722,9 @@ $isEmployee = ($role === 'employee');
           <ul class="nav flex-column erp-group-list">
             <li class="nav-item erp-entry"><a class="nav-link" href="/empReport"><i class="menu-icon mdi mdi-account"></i><span class="menu-title">Employee Report</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/leaveReport"><i class="menu-icon mdi mdi-calendar"></i><span class="menu-title">Leave Report</span></a></li>
-            <li class="nav-item erp-entry"><a class="nav-link" href="/salaryReport"><i class="menu-icon mdi mdi-currency-inr"></i><span class="menu-title">Payrolls Report</span></a></li>
+            <?php if (can_view_salary()): ?>
+              <li class="nav-item erp-entry"><a class="nav-link" href="/salaryReport"><i class="menu-icon mdi mdi-currency-inr"></i><span class="menu-title">Payrolls Report</span></a></li>
+            <?php endif; ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/attendanceReport"><i class="menu-icon mdi mdi-card-text-outline"></i><span class="menu-title">Attendance Report</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/performReport"><i class="menu-icon mdi mdi-gauge"></i><span class="menu-title">Performance Report</span></a></li>
           </ul>
@@ -729,6 +747,9 @@ $isEmployee = ($role === 'employee');
             <li class="nav-item erp-entry"><a class="nav-link" href="/notification-settings"><i class="menu-icon mdi mdi-bell-outline"></i><span class="menu-title">Push Notifications</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/offer-templates-view"><i class="menu-icon mdi mdi-file-document"></i><span class="menu-title">Templates</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/digital-signature"><i class="menu-icon mdi mdi-draw"></i><span class="menu-title">Digital Signature</span></a></li>
+            <?php if (strtolower((string) ($role ?? '')) === 'admin'): ?>
+              <li class="nav-item erp-entry"><a class="nav-link" href="/salary-permissions"><i class="menu-icon mdi mdi-shield-lock-outline"></i><span class="menu-title">Salary Permissions</span></a></li>
+            <?php endif; ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/theme-settings"><i class="menu-icon mdi mdi-palette-outline"></i><span class="menu-title">Theme Color</span></a></li>
           </ul>
         </div>

@@ -237,6 +237,7 @@
                             ?>
                             <input type="month" id="payrollMonthFilter" name="payrollMonth" class="form-control w-auto"
                                 value="<?= esc($_GET["month"] ?? $lastMonth) ?>" max="<?= $currentMonth ?>" />
+                            <?php if (can_view_salary()): ?>
                             <button type="button" id="downloadMultipleBtn" class="btn hr-btnbg attendenceall"
                                 style="white-space:nowrap;">
                                 <i class="mdi mdi-download iconfontsize"></i> Download Selected
@@ -254,6 +255,7 @@
                             <a href="/payroll" class="btn hr-btnbg attendenceall">
                                 <i class="mdi mdi-plus iconfontsize"></i> Add Payroll
                             </a>
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -429,7 +431,7 @@
                                                 <a href="/payroll/profile/${payroll.id}" class="text-decoration-none text-dark">
                                                     <span class="capitalize-text fw-bold">${payroll.username}</span>
                                                 </a>
-                                                <small class="text-muted" style="font-size: 13px;">₹${parseFloat(payroll.salary_amount || 0).toLocaleString()}</small>
+                                                <small class="text-muted" style="font-size: 13px;">${payroll.salary_amount === '******' ? '******' : '₹' + parseFloat(payroll.salary_amount || 0).toLocaleString()}</small>
                                             </div>
                                         </div>
                                         <div style="flex: 1;" class="align-self-center">
@@ -489,12 +491,13 @@
                                         </div>
                                     </td>
                                     <td class="desktop-only-col">
-                                        ₹${(parseFloat(payroll.salary_amount || 0) / 30).toFixed(2)}<br>
-                                        <small class="text-muted">₹${((parseFloat(payroll.salary_amount || 0) / 30) / 8).toFixed(2)}/hr</small>
+                                        ${payroll.salary_amount === '******'
+                                            ? '******'
+                                            : `₹${(parseFloat(payroll.salary_amount || 0) / 30).toFixed(2)}<br><small class="text-muted">₹${((parseFloat(payroll.salary_amount || 0) / 30) / 8).toFixed(2)}/hr</small>`}
                                     </td>
-                                    <td class="desktop-only-col text-center">${payroll.tax_deduction || '0'}</td>
-                                    <td class="desktop-only-col text-center text-danger">₹${parseFloat(payroll.salary_deduction || 0).toFixed(2)}</td>
-                                    <td class="desktop-only-col fw-bold">₹${parseFloat(payroll.net_salary || 0).toFixed(2)}</td>
+                                    <td class="desktop-only-col text-center">${payroll.tax_deduction === '******' ? '******' : (payroll.tax_deduction || '0')}</td>
+                                    <td class="desktop-only-col text-center text-danger">${payroll.salary_deduction === '******' ? '******' : '₹' + parseFloat(payroll.salary_deduction || 0).toFixed(2)}</td>
+                                    <td class="desktop-only-col fw-bold">${payroll.net_salary === '******' ? '******' : '₹' + parseFloat(payroll.net_salary || 0).toFixed(2)}</td>
                                     <td class="capitalize-text" style="display: none;">${payroll.created_at}</td>
                                     <td class="desktop-only-col" style="display: flex; align-items: center; gap: 8px;">
                                         ${actionButtons}

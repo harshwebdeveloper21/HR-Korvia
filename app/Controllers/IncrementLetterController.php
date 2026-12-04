@@ -292,6 +292,9 @@ class IncrementLetterController extends BaseController
     private function render($db, array $record, object $authUser)
     {
         $userId = (int) $record['employee_id'];
+        if (!can_view_salary($userId, $authUser)) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: You do not have permission to view salary increment letters.');
+        }
         $emp = $db->table('users u')
             ->select('u.id, u.branch_id, u.role, ui.firstname, ui.lastname, ui.employee_id, ui.designation_id, ui.department_id, ds.designation_name, d.department_name, d.manager_id')
             ->join('user_info ui', 'ui.user_id = u.id', 'left')
