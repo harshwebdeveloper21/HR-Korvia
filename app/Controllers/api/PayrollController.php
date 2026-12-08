@@ -276,9 +276,10 @@ class PayrollController extends ResourceController
         $monthlyIncentive = $this->getEmployeeMonthlyIncentive((int) $data["user_id"], (string) $data["month_year"]);
         if (!isset($data["incentive_amount"]) || $data["incentive_amount"] === "") {
             $data["incentive_amount"] = $monthlyIncentive;
-            $data["net_salary"] = round((float) $data["net_salary"] + $monthlyIncentive, 2);
+            $data["net_salary"] = roundSalary((float) $data["net_salary"] + $monthlyIncentive);
         } else {
             $data["incentive_amount"] = round((float) $data["incentive_amount"], 2);
+            $data["net_salary"] = roundSalary((float) $data["net_salary"]);
         }
 
         if ($this->payrollModel->insert($data)) {
@@ -403,8 +404,8 @@ class PayrollController extends ResourceController
             ->select(
                 "payroll.id, payroll.user_id as employee_id, payroll.salary_amount, payroll.month_year, payroll.net_salary, payroll.payment_date, payroll.created_at, payroll.total_leaves, payroll.total_half_day, payroll.used_paid_leaves, payroll.used_sick_leaves, payroll.tax_deduction, payroll.salary_deduction, payroll.remaining_paid_leaves, payroll.remaining_sick_leaves, payroll.overtime_pay, payroll.total_overtime_hours, user_info.profile_image, users.username, employee_leaves.casual_leave",
             )
-            ->join("users", "users.id = payroll.user_id")
-            ->join("user_info", "user_info.user_id = payroll.user_id")
+            ->join("users", "users.id = payroll.user_id", "left")
+            ->join("user_info", "user_info.user_id = payroll.user_id", "left")
             ->join("employee_leaves", "employee_leaves.employee_id = payroll.user_id", "left");
 
         // Apply month filter if provided
@@ -690,12 +691,44 @@ class PayrollController extends ResourceController
         $halfDaysCount = (float)(is_array($record) ? ($record["total_half_day"] ?? 0) : ($record->total_half_day ?? 0));
         $unpaidLeaves = max($totalLeaves + ($halfDaysCount * 0.5) - $usedPaidLeaves - $usedSickLeaves, 0);
 
+        $userIdForProfile = (int) (is_array($record) ? ($record['user_id'] ?? 0) : ($record->user_id ?? 0));
+        $salaryForProfile = (float) (is_array($record) ? ($record['salary_amount'] ?? 0) : ($record->salary_amount ?? 0));
+        $statutoryProfile = $userIdForProfile > 0
+            ? $this->resolveStatutoryForEmployee($userIdForProfile, $salaryForProfile)
+            : [];
+        $groupLabel = 'N/A';
+        if (!empty($statutoryProfile['salary_group_id'])) {
+            $grp = (new \App\Models\SalaryGroupModel())->find((int) $statutoryProfile['salary_group_id']);
+            if ($grp) {
+                $groupLabel = $grp['group_name'] ?? 'N/A';
+            }
+        }
+        $remainingLeaveBal = $userIdForProfile > 0
+            ? calculateRemainingLeaveBalance(DEFAULT_TOTAL_LEAVE_BALANCE, $totalLeaves)
+            : 'N/A';
+
         if (is_array($record)) {
-            $record['working_days'] = $workingDays;
-            $record['unpaid_leaves'] = $unpaidLeaves;
+            $record['working_days']            = $workingDays;
+            $record['unpaid_leaves']           = $unpaidLeaves;
+            $record['basic_salary']            = $record['basic_salary'] ?? ($statutoryProfile['basic_salary'] ?? 0);
+            $record['hra']                     = $record['hra'] ?? ($statutoryProfile['hra'] ?? 0);
+            $record['statutory_bonus']         = $record['statutory_bonus'] ?? ($statutoryProfile['statutory_bonus'] ?? 0);
+            $record['pf_employee']             = $record['pf_employee'] ?? ($statutoryProfile['pf_employee'] ?? 0);
+            $record['pf_employer']             = $record['pf_employer'] ?? ($statutoryProfile['pf_employer'] ?? 0);
+            $record['pt_amount']               = $record['pt_amount'] ?? ($statutoryProfile['pt_amount'] ?? 0);
+            $record['salary_group_name']       = $groupLabel;
+            $record['remaining_leave_balance'] = $remainingLeaveBal;
         } else {
-            $record->working_days = $workingDays;
-            $record->unpaid_leaves = $unpaidLeaves;
+            $record->working_days            = $workingDays;
+            $record->unpaid_leaves           = $unpaidLeaves;
+            $record->basic_salary            = $record->basic_salary ?? ($statutoryProfile['basic_salary'] ?? 0);
+            $record->hra                     = $record->hra ?? ($statutoryProfile['hra'] ?? 0);
+            $record->statutory_bonus         = $record->statutory_bonus ?? ($statutoryProfile['statutory_bonus'] ?? 0);
+            $record->pf_employee             = $record->pf_employee ?? ($statutoryProfile['pf_employee'] ?? 0);
+            $record->pf_employer             = $record->pf_employer ?? ($statutoryProfile['pf_employer'] ?? 0);
+            $record->pt_amount               = $record->pt_amount ?? ($statutoryProfile['pt_amount'] ?? 0);
+            $record->salary_group_name       = $groupLabel;
+            $record->remaining_leave_balance = $remainingLeaveBal;
         }
 
         return $this->respond([
@@ -1153,8 +1186,8 @@ class PayrollController extends ResourceController
             $baseSalary - $deduction - $taxDeduction - $pfEmployee - $esicEmployee + $incentiveAmount,
             0,
         );
-        // Salary Rounding rule: round up to next whole rupee (e.g. ₹1,049.20 -> ₹1,050)
-        $netSalary = (float) ceil(round($netSalaryRaw, 2));
+        // Salary Rounding rule: always round up to next whole number via shared helper
+        $netSalary = (float) roundSalary($netSalaryRaw);
 
         return $this->response->setJSON([
             "status" => "success",

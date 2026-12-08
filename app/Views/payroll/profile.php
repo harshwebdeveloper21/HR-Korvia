@@ -118,6 +118,18 @@
                                             <span id="salary_amount" class="fw-bold"></span>
                                         </div>
                                         <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-cash-multiple me-1"></i> Basic Salary</span>
+                                            <span id="basic_salary" class="fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-home-outline me-1"></i> HRA</span>
+                                            <span id="hra" class="fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-star-outline me-1"></i> Statutory Bonus</span>
+                                            <span id="statutory_bonus" class="fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
                                             <span class="text-muted"><i class="mdi mdi-cash-plus me-1"></i> Overtime Pay</span>
                                             <span id="overtime_pay" class="text-success fw-bold"></span>
                                         </div>
@@ -136,6 +148,22 @@
                                         <h6 class="mb-0 fw-bold" style="color: #F44336;"><i class="fas fa-hand-holding-usd me-2"></i> Deductions</h6>
                                     </div>
                                     <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-account-group-outline me-1"></i> Salary Group</span>
+                                            <span id="salary_group_name" class="fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-percent me-1"></i> Professional Tax (PT)</span>
+                                            <span id="pt_amount" class="text-danger fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-shield-account-outline me-1"></i> PF (Employee)</span>
+                                            <span id="pf_employee" class="text-danger fw-bold"></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                                            <span class="text-muted"><i class="mdi mdi-office-building me-1"></i> PF (Company Cost)</span>
+                                            <span id="pf_employer" class="text-muted fw-bold"></span>
+                                        </div>
                                         <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
                                             <span class="text-muted"><i class="mdi mdi-percent me-1"></i> Tax Deduction</span>
                                             <span id="tax_deduction" class="text-danger fw-bold"></span>
@@ -199,6 +227,10 @@
                                                 <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
                                                     <span class="text-muted small">Unpaid Leaves</span>
                                                     <span id="unpaid_leaves" class="fw-bold small text-danger"></span>
+                                                </div>
+                                                <div class="d-flex justify-content-between mb-2 pb-2">
+                                                    <span class="text-muted small"><?= esc(REMAINING_LEAVE_BALANCE_LABEL) ?></span>
+                                                    <span id="remaining_leave_balance" class="fw-bold small text-success"></span>
                                                 </div>
                                             </div>
                                         </div>
@@ -295,6 +327,14 @@
                     // Salary Details
                     const fmtAmt = (val, prefix = '₹') => (val === '******' ? '******' : `${prefix}${parseFloat(val || 0).toFixed(2)}`);
                     $("#salary_amount").text(fmtAmt(d.salary_amount));
+                    $("#basic_salary").text(fmtAmt(d.basic_salary));
+                    $("#hra").text(fmtAmt(d.hra));
+                    $("#statutory_bonus").text(fmtAmt(d.statutory_bonus));
+                    $("#salary_group_name").text(d.salary_group_name ?? 'N/A');
+                    $("#pt_amount").text(d.pt_amount > 0 ? `-₹${parseFloat(d.pt_amount).toFixed(2)}` : '₹0.00');
+                    $("#pf_employee").text(d.pf_employee > 0 ? `-₹${parseFloat(d.pf_employee).toFixed(2)}` : '₹0.00');
+                    $("#pf_employer").text(fmtAmt(d.pf_employer));
+                    $("#remaining_leave_balance").text(d.remaining_leave_balance !== undefined && d.remaining_leave_balance !== 'N/A' ? `${d.remaining_leave_balance} days` : 'N/A');
                     $("#month_year").text(d.month_year ?? 'N/A');
                     $("#total_leaves").text(d.total_leaves ?? '0');
                     $("#total_paid_leaves").text(d.total_paid_leaves ?? '0');

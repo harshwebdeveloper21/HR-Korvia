@@ -117,7 +117,7 @@ class DirectDailyPayrollController extends ResourceController
         }
 
         $calculatedAmount = round($dailyRate * $payableDays, 2);
-        $roundedTotal     = (float) ceil($calculatedAmount);
+        $roundedTotal     = (float) roundSalary($calculatedAmount);
         $monthYear        = date('Y-m', strtotime($paymentDate));
 
         $db = \Config\Database::connect();
