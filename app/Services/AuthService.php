@@ -118,8 +118,12 @@ class AuthService
             $db->table("remember_tokens")->where("token_hash", hash("sha256", $token))->delete();
         }
 
-        $secure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
+        $secure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
         setcookie("remember_me_token", "", time() - 3600, "/", "", $secure, true);
+        if ($secure) {
+            setcookie("remember_me_token", "", time() - 3600, "/", "", false, true);
+        }
     }
 
     private function getBearerToken()

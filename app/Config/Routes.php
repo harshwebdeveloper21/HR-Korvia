@@ -301,6 +301,10 @@ $routes->get("api/salary-structure/export", "api\SalaryStructureController::expo
 // Salary View Permissions (Super Admin only)
 $routes->get("/salary-permissions", "api\SalaryPermissionController::index");
 
+// Public session-safe logout routes (desktop & mobile)
+$routes->get("/logout", "api\AuthController::logout");
+$routes->post("/api/logout", "api\AuthController::logout");
+
 // Direct Daily Payroll & Monthly Comp-Off
 $routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
 $routes->get("/comp-off", "api\CompOffController::index");
