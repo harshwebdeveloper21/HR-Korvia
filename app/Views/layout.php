@@ -607,6 +607,22 @@
     <?= $this->include('dashboard/mobile_bottom_nav.php'); ?>
     <?= $this->include('dashboard/footer_link.php'); ?>
     <?= $this->renderSection('scripts'); ?>
+<?php
+    $appBasePath = rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/');
+    if ($appBasePath !== '' && $appBasePath !== '/') :
+?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var basePath = <?= json_encode($appBasePath) ?>;
+    document.querySelectorAll('a[href^="/"]').forEach(function(a) {
+        var href = a.getAttribute('href');
+        if (href && !href.startsWith('//') && !href.startsWith(basePath + '/') && href !== basePath) {
+            a.setAttribute('href', basePath + href);
+        }
+    });
+});
+</script>
+<?php endif; ?>
 </body>
 
 </html>

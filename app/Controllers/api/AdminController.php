@@ -1777,4 +1777,84 @@ class AdminController extends ResourceController
             'lunch_overdue_minutes' => (int)($latestRecord['lunch_overdue_minutes'] ?? 0)
         ];
     }
+
+    public function executiveOverviewCounts()
+    {
+        $db = \Config\Database::connect();
+        $today = date('Y-m-d');
+        $currentMonth = (int)date('m');
+        $currentYear = (int)date('Y');
+
+        $safeCount = function (string $sql, array $binds = []) use ($db): int {
+            try {
+                $row = $db->query($sql, $binds)->getRowArray();
+                return (int)($row['cnt'] ?? 0);
+            } catch (\Throwable $e) {
+                return 0;
+            }
+        };
+
+        $totalEmployees = $safeCount("SELECT COUNT(*) AS cnt FROM users WHERE is_deleted = 0 AND role != 'admin'");
+        $presentToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today]);
+        $lateInToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (is_late = 1 OR late_minutes > 0)", [$today]);
+        $fullDayLeaveToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM leaves WHERE LOWER(status) = 'approved' AND ? BETWEEN start_date AND end_date", [$today]);
+        $absentToday = max(0, $totalEmployees - $presentToday - $fullDayLeaveToday);
+
+        $holidayCount = $safeCount("SELECT COUNT(*) AS cnt FROM holiday_calendar WHERE MONTH(holiday_date) = ? AND YEAR(holiday_date) = ?", [$currentMonth, $currentYear]);
+        $allLeaveRequests = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending'");
+        $allLeavesCount = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?", [$currentMonth, $currentYear]);
+        $allAttendanceCount = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ?", [$currentMonth, $currentYear]);
+        $allTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task");
+        $pendingTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE LOWER(task_status) NOT IN ('completed', 'done')");
+        $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$today, $today]);
+        $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses");
+        $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$currentMonth, $currentYear]);
+        $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE LOWER(status) = 'pending'");
+        $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')");
+        $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
+        $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
+        $advanceExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(expense_type) = 'advance'", [$currentMonth, $currentYear]);
+        $openComplaints = $safeCount("SELECT COUNT(*) AS cnt FROM complaints WHERE LOWER(status) != 'resolved'");
+        $activeCandidates = $safeCount("SELECT COUNT(*) AS cnt FROM candidate WHERE LOWER(status) != 'rejected'");
+
+        $pct = function (int $num) use ($totalEmployees): string {
+            if ($totalEmployees <= 0) {
+                return '0.0%';
+            }
+            return number_format(($num / $totalEmployees) * 100, 1) . '%';
+        };
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'data' => [
+                'all_employees' => $totalEmployees,
+                'all_leaves' => $allLeavesCount,
+                'all_attendance' => $allAttendanceCount,
+                'all_tasks' => $allTasksCount,
+                'present' => $presentToday,
+                'present_pct' => $pct($presentToday),
+                'late_in' => $lateInToday,
+                'late_in_pct' => $pct($lateInToday),
+                'absent' => $absentToday,
+                'absent_pct' => $pct($absentToday),
+                'week_off' => 0,
+                'holiday' => $holidayCount,
+                'full_day_leave' => $fullDayLeaveToday,
+                'full_day_leave_pct' => $pct($fullDayLeaveToday),
+                'all_leave_requests' => $allLeaveRequests,
+                'missing_punch_out' => $missingPunchOut,
+                'pending_expenses' => $pendingExpenses,
+                'out_of_range' => $outOfRange,
+                'shift_change' => $shiftChange,
+                'short_leave' => $shortLeave,
+                'attendance_modification' => $attendanceMod,
+                'advance_salary' => $advanceSalary,
+                'advance_expenses' => $advanceExpenses,
+                'pending_tasks' => $pendingTasksCount,
+                'open_complaints' => $openComplaints,
+                'active_candidates' => $activeCandidates,
+                'month_label' => date('F-Y'),
+            ]
+        ]);
+    }
 }

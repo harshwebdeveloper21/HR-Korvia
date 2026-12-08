@@ -160,6 +160,7 @@ $routes->get(
 );
 
 $routes->get("/dashboard", "api\AdminController::index");
+$routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
     "/auto-leave-daily",
@@ -461,6 +462,7 @@ $routes->post(
 $routes->get("taskcontroller/getTasks", "api\TaskController::getTasks");
 
 $routes->get("/dashboard", "api\AdminController::index");
+$routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/profile", "api\AdminController::profile");
 
 // company logo
