@@ -89,6 +89,51 @@ class SalaryStructureController extends ResourceController
     ): array {
         $gross = max(round($grossSalary, 2), 0.0);
 
+        // Configurable rules mode (Section 7): Basic, HRA = Basic - Bonus, Bonus 8%, PF 0.75%/0.25%
+        if ($formulaMode === 'configurable_rules') {
+            $comp              = calculateSalaryComponents($gross);
+            $basic             = $comp['basic_salary'];
+            $hra               = $comp['hra'];
+            $statutoryBonus    = $comp['bonus'];
+            $otherAllowance    = 0.0;
+            $pfEmployee        = $pfEnabled ? $comp['pf_employee'] : 0.0;
+            $pfEmployer        = $pfEnabled ? $comp['pf_company'] : 0.0;
+            $esicEmployee      = 0.0;
+            $esicEmployer      = 0.0;
+            $settings          = getPayrollSettings();
+            $professionalTax   = $customPt !== null ? max(round($customPt, 2), 0.0) : (float) $settings['pt_amount'];
+            $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
+            $netSalaryRaw               = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
+            $netSalary                  = (float) roundSalary($netSalaryRaw);
+            $totalEmployerContributions = round($pfEmployer + $esicEmployer, 2);
+            $companyCtc                 = round($gross + $totalEmployerContributions, 2);
+            $annualCompanyCtc           = round($companyCtc * 12, 2);
+
+            return [
+                'formula_mode'                 => $formulaMode,
+                'esic_mode'                    => $esicMode,
+                'gross_salary'                 => $gross,
+                'basic_salary'                 => $basic,
+                'hra'                          => $hra,
+                'hra_negative_warning'         => $comp['hra_negative_warning'],
+                'statutory_bonus'              => $statutoryBonus,
+                'other_allowance'              => $otherAllowance,
+                'pf_enabled'                   => $pfEnabled ? 1 : 0,
+                'pf_employee'                  => $pfEmployee,
+                'pf_employer'                  => $pfEmployer,
+                'esic_enabled'                 => 0,
+                'esic_employee'                => 0.0,
+                'esic_employer'                => 0.0,
+                'professional_tax'             => $professionalTax,
+                'total_employee_deductions'    => $totalEmployeeDeductions,
+                'total_employer_contributions' => $totalEmployerContributions,
+                'net_salary_raw'               => $netSalaryRaw,
+                'net_salary'                   => $netSalary,
+                'company_ctc'                  => $companyCtc,
+                'annual_company_ctc'           => $annualCompanyCtc,
+            ];
+        }
+
         // 1. Basic = MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000
         $basic = $gross > 0 ? round(min($gross, max($gross * 0.50, 15000.0)), 2) : 0.0;
 
@@ -148,7 +193,7 @@ class SalaryStructureController extends ResourceController
         // 6. Totals & CTC (round payable Net Salary up to next whole rupee)
         $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
         $netSalaryRaw               = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
-        $netSalary                  = (float) ceil($netSalaryRaw);
+        $netSalary                  = (float) roundSalary($netSalaryRaw);
         $totalEmployerContributions = round($pfEmployer + $esicEmployer, 2);
         $companyCtc                 = round($gross + $totalEmployerContributions, 2);
         $annualCompanyCtc           = round($companyCtc * 12, 2);

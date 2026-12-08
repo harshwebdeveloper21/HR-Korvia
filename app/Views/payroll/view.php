@@ -345,10 +345,17 @@
 
         const token = localStorage.getItem('token'); // JWT token
 
-        // Get the user role from the decoded JWT
+        // Get the user role from the decoded JWT (with session fallback)
         function getUserRole() {
-            let payload = JSON.parse(atob(token.split('.')[1])); // Decode JWT
-            return payload.role; // Extract user role
+            if (!token || token.indexOf('.') === -1) {
+                return '<?= esc(session('role') ?? '') ?>';
+            }
+            try {
+                let payload = JSON.parse(atob(token.split('.')[1]));
+                return payload.role || '<?= esc(session('role') ?? '') ?>';
+            } catch (e) {
+                return '<?= esc(session('role') ?? '') ?>';
+            }
         }
 
         function fetchPayroll() {

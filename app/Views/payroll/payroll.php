@@ -169,6 +169,17 @@
                             </div>
                         </div>
 
+                        <div class="col-md-6 form-group" id="remaining_leave_balance_group">
+                            <label class="form-label"><?= esc(REMAINING_LEAVE_BALANCE_LABEL) ?></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-calendar-check fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="remaining_leave_balance_display"
+                                    value="<?= (int) DEFAULT_TOTAL_LEAVE_BALANCE ?> days" readonly />
+                            </div>
+                        </div>
+
                         <div class="col-md-6 form-group" id="paid_leave_section" style="display: none;">
                             <label class="form-label">Did you take any paid leave?</label>
                             <div class="input-group">
@@ -534,6 +545,10 @@
                     const finalRemaining = remainingAvailable - suggestedUsed;
                     $('#remaining_paid_leaves').val(finalRemaining.toFixed(allowHalfDay ? 1 : 0));
                     $('#remaining_paid_leaves').attr('data-ogvalue', remainingAvailable);
+                    const totalBalance = <?= (float) DEFAULT_TOTAL_LEAVE_BALANCE ?>;
+                    const usedLeaves = parseFloat($('#total_leaves').val()) || 0;
+                    const remBalance = Math.max(0, totalBalance - usedLeaves);
+                    $('#remaining_leave_balance_display').val(remBalance + ' days');
 
                     calculateNetSalary();
                 },
