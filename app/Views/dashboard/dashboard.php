@@ -22,6 +22,210 @@
     .dash-status-text {
         color: var(--hr-primary-text, #e66136) !important;
     }
+
+    /* Executive Overview & Compact Queue Styles */
+    .exec-header-card {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 10px 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        border: 1px solid #eef2f6;
+        margin-bottom: 14px;
+    }
+    .exec-title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .exec-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+    .exec-live-badge {
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .exec-live-dot {
+        width: 7px;
+        height: 7px;
+        background: #16a34a;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .exec-subtitle {
+        font-size: 12.5px;
+        color: #64748b;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .exec-tabs-bar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #f1f5f9;
+        padding: 4px;
+        border-radius: 999px;
+        margin-top: 0;
+    }
+    .exec-tab-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .exec-tab-btn:hover {
+        color: #1e293b;
+    }
+    .exec-tab-btn.active {
+        background: #ffffff;
+        color: var(--hr-primary-text, #0b3d2e) !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .exec-queue-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    .exec-queue-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #475569;
+        text-transform: uppercase;
+        margin: 0;
+    }
+    .exec-queue-refresh {
+        font-size: 11.5px;
+        color: #94a3b8;
+    }
+    .exec-mini-card {
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 12px;
+        padding: 12px 14px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        cursor: pointer;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .exec-mini-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    }
+    .exec-mini-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    .exec-mini-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .exec-mini-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        background-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
+        color: var(--hr-primary-text, #0b3d2e) !important;
+    }
+    .exec-mini-count {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: #0f172a !important;
+    }
+    .exec-mini-pill {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
+        color: var(--hr-primary-text, #0b3d2e) !important;
+    }
+    .exec-mini-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .exec-mini-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .exec-mini-pct {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
+        color: var(--hr-primary-text, #0b3d2e) !important;
+    }
+    /* Compact override for the 4 main summary cards to match .exec-mini-card */
+    .smheghit {
+        border-radius: 12px !important;
+        border: 1px solid #eef2f6 !important;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+    }
+    .smheghit .smbox {
+        padding: 12px 14px !important;
+        display: flex !important;
+        flex-direction: column-reverse !important;
+        justify-content: space-between !important;
+    }
+    .smheghit .cart-res {
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        margin-bottom: 0 !important;
+        margin-top: 8px !important;
+        color: #475569 !important;
+    }
+    .smheghit .rate-percentage {
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        color: #0f172a !important;
+    }
+    .smheghit .iconsize {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 8px !important;
+        background-color: #f4f5f7 !important;
+        color: var(--hr-primary, #0b3d2e) !important;
+    }
+    .smheghit .iconsize i {
+        font-size: 15px !important;
+    }
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -741,7 +945,7 @@
             </div> -->
 
             <!-- Dropdown Filter for This Week / This Month -->
-
+            <?php /*
             <div class="thismonth mb-3">
 
                 <div class="dropdown dropdown-button-wrapper btn-res-sm-isze">
@@ -765,6 +969,7 @@
                 </div>
 
             </div>
+            */ ?>
 
         </div>
 
@@ -838,9 +1043,461 @@
                 </div>
                 <?php endif; ?>
 
+                <!-- Executive Overview & Work Operations Header + Filter Tabs -->
+                <div class="exec-header-card">
+                    <?php /*
+                    <div class="exec-title-row">
+                        <h4 class="exec-title">Executive Overview &amp; Work Operations</h4>
+                        <span class="exec-live-badge"><span class="exec-live-dot"></span> Live System</span>
+                    </div>
+                    <div class="exec-subtitle">
+                        <i class="mdi mdi-calendar-blank-outline"></i>
+                        <span id="exec-month-label"><?= date('F-Y') ?></span> &bull; Korvia Smart HR
+                    </div>
+                    */ ?>
+                    <div class="exec-tabs-bar" role="tablist">
+                        <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
+                        <?php /*
+                        <button type="button" class="exec-tab-btn" data-exec-tab="finance">Finance</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="attendance">Attendance</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="employee-dashboard">Employee Dashboard</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="task-center">Task Center</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="sales">Sales</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="tracking-visit">Tracking &amp; Visit</button>
+                        <button type="button" class="exec-tab-btn" data-exec-tab="site">Site</button>
+                        */ ?>
+                    </div>
+                </div>
+
+                <!-- Real-Time Attendance & Operations Queue (Visible on Main Overview & Attendance) -->
+                <div id="exec-queue-section" class="mb-3">
+                    <!-- <div class="exec-queue-header">
+                        <h6 class="exec-queue-title">REAL-TIME ATTENDANCE &amp; OPERATIONS QUEUE</h6>
+                        <span class="exec-queue-refresh" id="exec-last-refresh">Auto-refreshed just now</span>
+                    </div> -->
+                    <div class="row g-2">
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>empview'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-account-group"></i></div>
+                                        <span class="exec-mini-count" id="exec-all-employees">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Total</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">All Employees</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#dcfce7;color:#16a34a;"><i class="mdi mdi-account-check-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-present" style="color:#16a34a;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#dcfce7;color:#15803d;">Active</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Present</span>
+                                    <span class="exec-mini-pct" id="exec-present-pct" style="background:#dcfce7;color:#15803d;">0.0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#ffedd5;color:#ea580c;"><i class="mdi mdi-clock-alert-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-late-in" style="color:#ea580c;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#ffedd5;color:#c2410c;">Today</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Late In</span>
+                                    <span class="exec-mini-pct" id="exec-late-in-pct" style="background:#ffedd5;color:#c2410c;">0.0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#dbeafe;color:#2563eb;"><i class="mdi mdi-account-off-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-absent" style="color:#2563eb;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#dbeafe;color:#1d4ed8;">Today</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Absent</span>
+                                    <span class="exec-mini-pct" id="exec-absent-pct" style="background:#dbeafe;color:#1d4ed8;">0.0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>taskview'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-format-list-checks"></i></div>
+                                        <span class="exec-mini-count" id="exec-all-tasks">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Total</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">All Tasks</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#fee2e2;color:#dc2626;"><i class="mdi mdi-calendar-remove-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-week-off" style="color:#dc2626;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#f1f5f9;color:#64748b;">Scheduled</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Week Off</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>holidays'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#ccfbf1;color:#0d9488;"><i class="mdi mdi-star-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-holiday" style="color:#0d9488;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#f1f5f9;color:#64748b;">Scheduled</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Holiday</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>leaveview'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#ffedd5;color:#ea580c;"><i class="mdi mdi-alert-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-full-day-leave" style="color:#ea580c;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#ffedd5;color:#c2410c;">Today</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Full Day Leave</span>
+                                    <span class="exec-mini-pct" id="exec-full-day-leave-pct" style="background:#dbeafe;color:#1d4ed8;">0.0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>leaveview'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#f3e8ff;color:#9333ea;"><i class="mdi mdi-email-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-leave-requests" style="color:#9333ea;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#f3e8ff;color:#7e22ce;">Review</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">All Leave Requests</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon" style="background:#fee2e2;color:#dc2626;"><i class="mdi mdi-bell-alert-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-missing-punch" style="color:#dc2626;">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" style="background:#fee2e2;color:#b91c1c;">Recent</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Missing Punch Out</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>expenses'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-receipt-text-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-pending-expenses">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Dec</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Expenses</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-map-marker-off-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-out-of-range">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Dec</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Out of Range</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-swap-horizontal"></i></div>
+                                        <span class="exec-mini-count" id="exec-shift-change">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Review</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Shift Change</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>leaveview'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-clock-fast"></i></div>
+                                        <span class="exec-mini-count" id="exec-short-leave">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Review</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Short Leave</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-calendar-edit"></i></div>
+                                        <span class="exec-mini-count" id="exec-attendance-mod">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Dec</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Attendance Modification</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>payroll'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-currency-usd"></i></div>
+                                        <span class="exec-mini-count" id="exec-advance-salary">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Dec</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Advance Salary</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>expenses'">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-credit-card-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-advance-expenses">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill">Dec</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Advance Expenses</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab-specific Dashboard Panels (Finance, Employee Dashboard, Task Center) -->
+                <div id="exec-tab-finance" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Finance &amp; Payroll Overview</h5>
+                            <a href="/expenses" class="btn btn-sm btn-outline-primary rounded-pill">Manage Expenses</a>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>expenses'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#ffedd5;color:#ea580c;"><i class="mdi mdi-receipt-text-outline"></i></div>
+                                            <span class="exec-mini-count" id="exec-fin-expenses" style="color:#ea580c;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#ffedd5;color:#c2410c;">Pending</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Pending Expenses</span></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>payroll'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#dcfce7;color:#16a34a;"><i class="mdi mdi-cash-multiple"></i></div>
+                                            <span class="exec-mini-count" id="exec-fin-employees" style="color:#16a34a;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#dcfce7;color:#15803d;">Payroll</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Active Payroll Staff</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="exec-tab-employee" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Employee Dashboard</h5>
+                            <a href="/empview" class="btn btn-sm btn-outline-primary rounded-pill">View All Employees</a>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>empview'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#dbeafe;color:#2563eb;"><i class="mdi mdi-account-group-outline"></i></div>
+                                            <span class="exec-mini-count" id="exec-emp-total" style="color:#2563eb;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#dbeafe;color:#1d4ed8;">Total</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">All Employees</span></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>leaveview'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#f3e8ff;color:#9333ea;"><i class="mdi mdi-calendar-check-outline"></i></div>
+                                            <span class="exec-mini-count" id="exec-emp-leaves" style="color:#9333ea;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#f3e8ff;color:#7e22ce;">Requests</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Pending Leaves</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="exec-tab-tasks" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Task Center</h5>
+                            <a href="/taskview" class="btn btn-sm btn-outline-primary rounded-pill">Open Task Board</a>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>taskview'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#dbeafe;color:#2563eb;"><i class="mdi mdi-format-list-checks"></i></div>
+                                            <span class="exec-mini-count" id="exec-task-total" style="color:#2563eb;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#dbeafe;color:#1d4ed8;">All</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Total Tasks</span></div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>taskview'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon" style="background:#ffedd5;color:#ea580c;"><i class="mdi mdi-progress-clock"></i></div>
+                                            <span class="exec-mini-count" id="exec-task-pending" style="color:#ea580c;">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill" style="background:#ffedd5;color:#c2410c;">Active</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Pending Tasks</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="exec-tab-sales" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Sales Overview</h5>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon"><i class="mdi mdi-chart-line"></i></div>
+                                            <span class="exec-mini-count">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill">Active</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Sales Leads</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="exec-tab-tracking" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Tracking &amp; Visit</h5>
+                            <a href="/view-calendar" class="btn btn-sm btn-outline-primary rounded-pill">View Attendance</a>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon"><i class="mdi mdi-map-marker-radius-outline"></i></div>
+                                            <span class="exec-mini-count" id="exec-track-out">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill">Today</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Out of Range</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="exec-tab-site" class="exec-sub-panel mb-3" style="display:none;">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold">Site Operations</h5>
+                            <a href="/branches" class="btn btn-sm btn-outline-primary rounded-pill">View Branches</a>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                                <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>branches'">
+                                    <div class="exec-mini-top">
+                                        <div class="exec-mini-left">
+                                            <div class="exec-mini-icon"><i class="mdi mdi-office-building-outline"></i></div>
+                                            <span class="exec-mini-count" id="exec-site-present">0</span>
+                                        </div>
+                                        <span class="exec-mini-pill">Active</span>
+                                    </div>
+                                    <div class="exec-mini-bottom"><span class="exec-mini-label">Present Today</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview">
 
-                    <div id="weekSection">
+                    <!-- <div id="weekSection" style="display: none;">
 
                         <div class="row">
 
@@ -852,16 +1509,13 @@
 
                                         <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
-                                            <!-- Total Employees Section visible only to Admin and HR -->
 
 
-                                            <div class="col-6 col-md-3 grid-margin smtopmring">
-                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/empview'">
+                                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 grid-margin smtopmring">
+                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>empview'">
                                                     <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                        <!-- First row: Title only -->
                                                         <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Employees</p>
 
-                                                        <!-- Second row: Count and icon side by side -->
                                                         <div class="d-flex justify-content-between align-items-center">
                                                             <h4 class="rate-percentage fw-bold mb-0" id="this-week-employees" style="font-size: 26px;">0</h4>
                                                             <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -879,21 +1533,18 @@
 
 
                                         <?php
-                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-md-3';
+                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
                                         <?php
-                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-md-3';
+                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
-                                        <!-- Number of Leaves Section -->
 
                                         <div class="<?= $columnClass ?> grid-margin smtopmring">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/leaveview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>leaveview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Leaves</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-week-leaves" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -905,17 +1556,14 @@
                                             </div>
                                         </div>
 
-                                        <!-- Attendance Today Section -->
 
 
                                         <div class="<?= $columnClass ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/view-calendar'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Attendance</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-week-attendance" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -928,17 +1576,14 @@
                                         </div>
 
 
-                                        <!-- Total Tasks Section -->
 
 
                                         <div class="<?= $columnClassNew ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/taskview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>taskview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Tasks</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-week-task" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -958,11 +1603,11 @@
 
                         </div>
 
-                    </div>
+                    </div> -->
 
-                    <!-- this month data -->
+                    
 
-                    <div id="monthSection" style="display: none;">
+                    <!-- <div id="monthSection" style="display: none;">
 
 
                         <div class="row">
@@ -975,16 +1620,13 @@
 
                                         <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
-                                            <!-- Total Employees Section visible only to Admin and HR -->
 
 
-                                            <div class="col-6 col-md-3 grid-margin smtopmring">
-                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/empview'">
+                                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 grid-margin smtopmring">
+                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>empview'">
                                                     <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                        <!-- First row: Title only -->
                                                         <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Employees</p>
 
-                                                        <!-- Second row: Count and icon side by side -->
                                                         <div class="d-flex justify-content-between align-items-center">
                                                             <h4 class="rate-percentage fw-bold mb-0" id="this-month-employees" style="font-size: 26px;">0</h4>
                                                             <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1002,20 +1644,18 @@
 
 
                                         <?php
-                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-md-3';
+                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
                                         <?php
-                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-md-3';
+                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
 
                                         <div class="<?= $columnClass ?> grid-margin smtopmring">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/leaveview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>leaveview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Leaves</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-month-leaves" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1027,16 +1667,13 @@
                                             </div>
                                         </div>
 
-                                        <!-- Attendance Today Section -->
 
                                         <div class="<?= $columnClass ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/view-calendar'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Attendance</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-month-attendance" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1048,16 +1685,13 @@
                                             </div>
                                         </div>
 
-                                        <!-- Total Tasks Section -->
 
                                         <div class="<?= $columnClassNew ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/taskview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>taskview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Tasks</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-month-task" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1076,9 +1710,9 @@
                             </div>
 
                         </div>
-                    </div>
+                    </div> -->
 
-                    <div id="yearSection" style="display: none;">
+                    <!-- <div id="yearSection" style="display: none;">
 
 
 
@@ -1092,16 +1726,13 @@
 
                                         <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
-                                            <!-- Total Employees Section visible only to Admin and HR -->
 
 
-                                            <div class="col-6 col-md-3 grid-margin smtopmring">
-                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/empview'">
+                                            <div class="col-6 col-sm-4 col-md-3 col-lg-2 grid-margin smtopmring">
+                                                <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>empview'">
                                                     <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                        <!-- First row: Title only -->
                                                         <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Employees</p>
 
-                                                        <!-- Second row: Count and icon side by side -->
                                                         <div class="d-flex justify-content-between align-items-center">
                                                             <h4 class="rate-percentage fw-bold mb-0" id="this-year-employees" style="font-size: 26px;">0</h4>
                                                             <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1119,22 +1750,19 @@
 
 
                                         <?php
-                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-md-3';
+                                        $columnClass = ($role == 'employee') ? 'col-6 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
                                         <?php
-                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-md-3';
+                                        $columnClassNew = ($role == 'employee') ? 'col-12 col-md-4' : 'col-6 col-sm-4 col-md-3 col-lg-2';
                                         ?>
 
 
-                                        <!-- Number of Leaves Section -->
                                         <div class="<?= $columnClass ?> grid-margin smtopmring">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/leaveview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>leaveview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Leaves</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-year-leaves" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1146,17 +1774,14 @@
                                             </div>
                                         </div>
 
-                                        <!-- Attendance Today Section -->
 
 
                                         <div class="<?= $columnClass ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/view-calendar'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Attendance</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-year-attendance" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1169,17 +1794,14 @@
                                         </div>
 
 
-                                        <!-- Total Tasks Section -->
 
 
                                         <div class="<?= $columnClassNew ?> grid-margin smmargin">
 
-                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='/taskview'">
+                                            <div class="card shadow-sm border-0 rounded-4 h-100 bg-white smheghit" style="cursor: pointer;" onclick="window.location.href='<?= base_url() ?>taskview'">
                                                 <div class="card-body d-flex flex-column justify-content-between h-100 smbox">
-                                                    <!-- First row: Title only -->
                                                     <p class="card-title card-title-dash fw-medium mb-3 text-start cart-res" style="font-size: 16px;">All Tasks</p>
 
-                                                    <!-- Second row: Count and icon side by side -->
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <h4 class="rate-percentage fw-bold mb-0" id="this-year-task" style="font-size: 26px;">0</h4>
                                                         <div class="icon rounded-circle d-flex align-items-center justify-content-center iconsize"
@@ -1199,7 +1821,7 @@
 
                         </div>
 
-                    </div>
+                    </div> -->
 
                     <div class="row">
 
@@ -3164,5 +3786,139 @@
 
 
 
+    // Executive Overview & Work Operations Tabs + Live Counts
+    (function() {
+        const tabButtons = document.querySelectorAll('.exec-tab-btn');
+        const queueSection = document.getElementById('exec-queue-section');
+        const mainOverview = document.getElementById('overview');
+        const financePanel = document.getElementById('exec-tab-finance');
+        const employeePanel = document.getElementById('exec-tab-employee');
+        const tasksPanel = document.getElementById('exec-tab-tasks');
+        const salesPanel = document.getElementById('exec-tab-sales');
+        const trackingPanel = document.getElementById('exec-tab-tracking');
+        const sitePanel = document.getElementById('exec-tab-site');
+
+        function switchExecTab(tabName) {
+            tabButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.execTab === tabName);
+            });
+
+            [financePanel, employeePanel, tasksPanel, salesPanel, trackingPanel, sitePanel].forEach(p => {
+                if (p) p.style.display = 'none';
+            });
+
+            if (tabName === 'main-overview') {
+                if (queueSection) queueSection.style.display = 'block';
+                if (mainOverview) mainOverview.style.display = 'block';
+            } else if (tabName === 'attendance') {
+                if (queueSection) queueSection.style.display = 'block';
+                if (mainOverview) mainOverview.style.display = 'none';
+            } else if (tabName === 'finance') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (financePanel) financePanel.style.display = 'block';
+            } else if (tabName === 'employee-dashboard') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (employeePanel) employeePanel.style.display = 'block';
+            } else if (tabName === 'task-center') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (tasksPanel) tasksPanel.style.display = 'block';
+            } else if (tabName === 'sales') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (salesPanel) salesPanel.style.display = 'block';
+            } else if (tabName === 'tracking-visit') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (trackingPanel) trackingPanel.style.display = 'block';
+            } else if (tabName === 'site') {
+                if (queueSection) queueSection.style.display = 'none';
+                if (mainOverview) mainOverview.style.display = 'none';
+                if (sitePanel) sitePanel.style.display = 'block';
+            }
+        }
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                switchExecTab(this.dataset.execTab);
+            });
+        });
+
+        function setText(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        }
+
+        function loadExecutiveCounts() {
+            fetch('<?= base_url('executive-overview-counts') ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(res => res.json())
+                .then(resp => {
+                    if (!resp || resp.status !== 'success' || !resp.data) return;
+                    const d = resp.data;
+
+                    setText('exec-month-label', d.month_label || '');
+                    setText('exec-present', d.present ?? 0);
+                    setText('exec-present-pct', d.present_pct || '0.0%');
+                    setText('exec-late-in', d.late_in ?? 0);
+                    setText('exec-late-in-pct', d.late_in_pct || '0.0%');
+                    setText('exec-absent', d.absent ?? 0);
+                    setText('exec-absent-pct', d.absent_pct || '0.0%');
+                    setText('exec-week-off', d.week_off ?? 0);
+                    setText('exec-holiday', d.holiday ?? 0);
+                    setText('exec-full-day-leave', d.full_day_leave ?? 0);
+                    setText('exec-full-day-leave-pct', d.full_day_leave_pct || '0.0%');
+                    setText('exec-leave-requests', d.all_leave_requests ?? 0);
+                    setText('exec-missing-punch', d.missing_punch_out ?? 0);
+                    setText('exec-pending-expenses', d.pending_expenses ?? 0);
+                    setText('exec-out-of-range', d.out_of_range ?? 0);
+                    setText('exec-shift-change', d.shift_change ?? 0);
+                    setText('exec-short-leave', d.short_leave ?? 0);
+                    setText('exec-attendance-mod', d.attendance_modification ?? 0);
+                    setText('exec-advance-salary', d.advance_salary ?? 0);
+                    setText('exec-advance-expenses', d.advance_expenses ?? 0);
+                    setText('exec-pending-tasks', d.pending_tasks ?? 0);
+                    setText('exec-open-complaints', d.open_complaints ?? 0);
+                    setText('exec-active-candidates', d.active_candidates ?? 0);
+
+                    // Tab-specific panels
+                    setText('exec-fin-expenses', d.pending_expenses ?? 0);
+                    setText('exec-fin-employees', d.all_employees ?? 0);
+                    setText('exec-emp-total', d.all_employees ?? 0);
+                    setText('exec-all-employees', d.all_employees ?? 0);
+                    setText('exec-emp-leaves', d.all_leave_requests ?? 0);
+                    setText('exec-task-total', d.all_tasks ?? 0);
+                    setText('exec-all-tasks', d.all_tasks ?? 0);
+                    setText('exec-task-pending', d.pending_tasks ?? 0);
+
+                    // Sync 4 main summary cards if they are still 0
+                    ['this-week-employees', 'this-month-employees', 'this-year-employees'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && el.textContent.trim() === '0') el.textContent = d.all_employees ?? 0;
+                    });
+                    ['this-week-leaves', 'this-month-leaves', 'this-year-leaves'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && el.textContent.trim() === '0') el.textContent = d.all_leaves ?? 0;
+                    });
+                    ['this-week-attendance', 'this-month-attendance', 'this-year-attendance'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && el.textContent.trim() === '0') el.textContent = d.all_attendance ?? 0;
+                    });
+                    ['this-week-task', 'this-month-task', 'this-year-task'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && el.textContent.trim() === '0') el.textContent = d.all_tasks ?? 0;
+                    });
+
+                    setText('exec-last-refresh', 'Auto-refreshed just now');
+                })
+                .catch(err => console.error('Executive counts error:', err));
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExecutiveCounts();
+            setInterval(loadExecutiveCounts, 60000);
+        });
+    })();
 </script>
 <?= $this->endSection(); ?>

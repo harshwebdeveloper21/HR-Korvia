@@ -150,7 +150,7 @@ class TaskController extends ResourceController
 
         // Prepare data for saving
         $saveData = $this->request->getPost();
-        $saveData['department_id'] = $scopedDepartmentId;
+        $saveData['department_id'] = $scopedDepartmentId ?? ($saveData['department_id'] ?? null);
         $saveData['created_by'] = $user->sub;
 
         if (!isset($saveData['task_status']) || empty($saveData['task_status'])) {
