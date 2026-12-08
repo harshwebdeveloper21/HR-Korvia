@@ -40,6 +40,26 @@ public function fetchPayrollReport()
             $payrollModel = new PayrollModel();
             $reportData = $payrollModel->getPayrollReport($departmentId, $employeeId, $startDate, $endDate, $year, $month);
 
+            // Include Direct Daily Payroll entries when not filtering by a specific department/employee
+            if (empty($departmentId) && empty($employeeId)) {
+                $directQuery = (new \App\Models\DirectDailyPayrollModel())
+                    ->select("person_name as firstname, '' as lastname, 'Direct Daily Payroll' as department_name, calculated_amount as salary_amount, total_amount as net_salary, 0 as bonuses, 0 as tax_deduction, 0 as salary_deduction, 0 as pf_employee, 0 as pt_amount, 0 as basic_salary, 0 as hra, 0 as statutory_bonus, 'direct_daily' as salary_type, payment_date, month_year");
+                if (!empty($startDate)) {
+                    $directQuery->where('payment_date >=', $startDate);
+                }
+                if (!empty($endDate)) {
+                    $directQuery->where('payment_date <=', $endDate);
+                }
+                if (!empty($year)) {
+                    $directQuery->like('month_year', (string)$year, 'after');
+                }
+                if (!empty($month)) {
+                    $directQuery->like('month_year', '-' . sprintf('%02d', (int)$month), 'before');
+                }
+                $directRows = $directQuery->orderBy('payment_date', 'DESC')->findAll();
+                $reportData = array_merge($reportData, $directRows);
+            }
+
             return $this->response->setJSON([
                 'tableData' => $reportData,
                 'csrfHash'  => csrf_hash()

@@ -178,11 +178,14 @@ class EmployeeLeaveController extends BaseController
             return $this->fail($this->validator->getErrors());
         }
 
+        $paidLeave   = min(max((float) $this->request->getVar('paid_leave'), 0.0), 180.0);
+        $casualLeave = min(max((float) $this->request->getVar('casual_leave'), 0.0), max(180.0 - $paidLeave, 0.0));
+
         $data = [
-            'employee_id' => $this->request->getVar('employee_id'),
-            'paid_leave' => $this->request->getVar('paid_leave'),
-            'casual_leave' => $this->request->getVar('casual_leave'),
-            'created_by' => $user->sub,
+            'employee_id'  => $this->request->getVar('employee_id'),
+            'paid_leave'   => $paidLeave,
+            'casual_leave' => $casualLeave,
+            'created_by'   => $user->sub,
         ];
 
         // Check if record exists

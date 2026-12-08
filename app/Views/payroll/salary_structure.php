@@ -79,6 +79,40 @@
                     </div>
 
                     <div class="col-md-6 col-lg-3">
+                        <label for="ss_salary_group" class="form-label fw-semibold">Salary Group</label>
+                        <select id="ss_salary_group" class="form-select">
+                            <option value="">Custom / Manual PF &amp; PT</option>
+                            <?php foreach (($salaryGroups ?? []) as $sg): ?>
+                                <option value="<?= (int) $sg['id'] ?>"
+                                    data-pf="<?= (int) $sg['pf_enabled'] ?>"
+                                    data-esic="<?= (int) $sg['esic_enabled'] ?>"
+                                    data-pt-enabled="<?= (int) $sg['pt_enabled'] ?>"
+                                    data-pt-amount="<?= esc($sg['pt_amount']) ?>">
+                                    <?= esc($sg['group_name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_salary_type" class="form-label fw-semibold">Salary Type</label>
+                        <select id="ss_salary_type" class="form-select">
+                            <option value="fixed_monthly" selected>Fixed Monthly Salary</option>
+                            <option value="monthly_per_day">Monthly Salary per Day (Attendance)</option>
+                            <option value="fixed_daily">Fixed Daily Salary (Attendance)</option>
+                            <option value="fixed_hourly">Fixed Hourly Salary (Attendance)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ss_daily_rate" class="form-label fw-semibold">Daily Rate (for Daily Type)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" id="ss_daily_rate" class="form-control" min="0" step="0.01" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
                         <label for="ss_gross_salary" class="form-label fw-semibold">Gross Salary (Input) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text">₹</span>
@@ -225,7 +259,7 @@
                 <div class="ss-formula-box mb-4">
                     <h6 class="fw-bold mb-2 text-dark"><i class="mdi mdi-information-outline me-1"></i> Formula &amp; Statutory Assumptions</h6>
                     <ol class="mb-0 ps-3">
-                        <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code> (capped at Gross if Gross &lt; ₹15,000).</li>
+                        <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code>.</li>
                         <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
                         <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
                         <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) when eligible wage &le; ₹21,000.</li>
@@ -447,6 +481,21 @@ $(document).ready(function () {
         computeAndRender();
     });
 
+    $('#ss_salary_group').on('change', function () {
+        const $opt = $(this).find('option:selected');
+        if ($(this).val()) {
+            $('#ss_pf_enabled').prop('checked', String($opt.data('pf')) === '1');
+            $('#ss_esic_enabled').prop('checked', String($opt.data('esic')) === '1');
+            if (String($opt.data('pt-enabled')) === '1') {
+                ptManuallyEdited = true;
+                $('#ss_pt').val(parseFloat($opt.data('pt-amount') || 200).toFixed(2));
+            }
+        } else {
+            ptManuallyEdited = false;
+        }
+        computeAndRender();
+    });
+
     $('#ss_formula_mode, #ss_esic_mode, #ss_pf_enabled, #ss_esic_enabled').on('change', function () {
         computeAndRender();
     });
@@ -476,6 +525,9 @@ $(document).ready(function () {
             type: 'POST',
             data: {
                 employee_id: empId,
+                salary_group_id: $('#ss_salary_group').val(),
+                salary_type: $('#ss_salary_type').val(),
+                daily_rate: $('#ss_daily_rate').val(),
                 gross_salary: gross,
                 formula_mode: $('#ss_formula_mode').val(),
                 esic_mode: $('#ss_esic_mode').val(),

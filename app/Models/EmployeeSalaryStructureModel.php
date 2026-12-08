@@ -16,9 +16,12 @@ class EmployeeSalaryStructureModel extends Model
 
     protected $allowedFields = [
         'employee_id',
+        'salary_group_id',
+        'salary_type',
         'formula_mode',
         'esic_mode',
         'gross_salary',
+        'daily_rate',
         'basic_salary',
         'hra',
         'statutory_bonus',

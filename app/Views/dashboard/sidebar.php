@@ -398,7 +398,9 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"> <a class="nav-link" href="/leaveview">Review Branch Leaves</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-live-request">Employee Leave Request</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                 </ul>
               </div>
             </li>
@@ -413,6 +415,7 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"> <a class="nav-link" href="/leaveview">Review Team Leaves</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                 </ul>
               </div>
             </li>
@@ -442,6 +445,7 @@ $isEmployee = ($role === 'employee');
                   <?php if (can_view_salary()): ?>
                     <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
+                    <li class="nav-item"> <a class="nav-link" href="/direct-payroll">Direct Daily Payroll</a></li>
                   <?php endif; ?>
                 </ul>
               </div>
