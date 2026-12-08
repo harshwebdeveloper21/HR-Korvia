@@ -715,7 +715,7 @@ $branchesList = $branchModel->getActiveBranches();
                     </div>
                     <a href="/profile" class="dropdown-item"><i class="dropdown-item-icon mdi mdi-account-outline me-2"></i> My Profile</a>
                     <a href="/change_password" class="dropdown-item"><i class="dropdown-item-icon mdi mdi-lock me-2"></i> Change Password</a>
-                    <a href="#" class="dropdown-item logout-link" id="logoutBtn"><i class="dropdown-item-icon mdi mdi-power me-2"></i>Sign Out</a>
+                    <a href="/logout" class="dropdown-item logout-link" id="logoutBtn"><i class="dropdown-item-icon mdi mdi-power me-2"></i>Sign Out</a>
                 </div>
             </li>
         </ul>
@@ -1010,11 +1010,13 @@ $branchesList = $branchModel->getActiveBranches();
         }
     }
 
-    // Define logout function - wait for API response before redirecting
+    // Define logout function - always clear server session & cookies before redirecting
     function logout() {
-        console.log('Logout function called');
+        if (window.__isLoggingOut) {
+            return false;
+        }
+        window.__isLoggingOut = true;
 
-        // Immediately disable the link and show loading state
         const logoutLinks = document.querySelectorAll('.logout-link');
         logoutLinks.forEach(link => {
             link.style.pointerEvents = 'none';
@@ -1022,94 +1024,51 @@ $branchesList = $branchModel->getActiveBranches();
             link.innerHTML = '<i class="mdi mdi-loading mdi-spin me-2"></i>Signing Out...';
         });
 
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
         localStorage.removeItem('token');
+        localStorage.removeItem('auth_token');
+        try { sessionStorage.clear(); } catch (e) {}
 
+        let redirected = false;
         const redirectToLogin = () => {
-            console.log('Redirecting to login...');
-            window.location.href = '/login';
+            if (redirected) return;
+            redirected = true;
+            window.location.replace('/login');
         };
 
+        const headers = { 'Content-Type': 'application/json' };
         if (token) {
-            // Call logout API and wait for it
-            fetch('/api/logout', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                }
-            })
-            .then(() => {
-                console.log('Logout API success');
-                redirectToLogin();
-            })
-            .catch((err) => {
-                console.error('Logout API error:', err);
-                redirectToLogin(); // Still redirect even if API fails
-            });
-            
-            // Safety timeout: redirect anyway if API takes too long (> 2 seconds)
-            setTimeout(redirectToLogin, 2000);
-        } else {
-            redirectToLogin();
+            headers['Authorization'] = 'Bearer ' + token;
         }
 
+        // Always call /api/logout even if localStorage token is missing (e.g. mobile / session login)
+        fetch('/api/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: headers
+        })
+        .then(() => redirectToLogin())
+        .catch(() => {
+            window.location.replace('/logout');
+        });
+
+        setTimeout(redirectToLogin, 2500);
         return false;
     }
 
-    // Make it globally accessible
     window.logout = logout;
 
-    // Add event listeners using event delegation (works even if elements are added dynamically)
+    // Single clean click delegation (avoids mousedown/click race condition on desktop & mobile)
     document.addEventListener('click', function(e) {
-        // Check if clicked element or its parent has logout-link class
         const logoutLink = e.target.closest('.logout-link');
         if (logoutLink) {
             e.preventDefault();
             e.stopPropagation();
-            e.stopImmediatePropagation();
-            console.log('Logout link clicked via event delegation');
             logout();
             return false;
         }
-    }, true); // Use capture phase to catch it early
-
-    // Also add direct listeners as backup
-    function attachLogoutListeners() {
-        document.querySelectorAll('.logout-link').forEach(function(link) {
-            // Remove any existing listeners by cloning
-            const newLink = link.cloneNode(true);
-            link.parentNode.replaceChild(newLink, link);
-
-            newLink.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-                console.log('Logout link clicked via direct listener');
-                logout();
-                return false;
-            }, true);
-
-            // Also handle mousedown as backup
-            newLink.addEventListener('mousedown', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                console.log('Logout link mousedown');
-                logout();
-                return false;
-            }, true);
-        });
-    }
-
-    // Attach listeners when DOM is ready
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', attachLogoutListeners);
-    } else {
-        attachLogoutListeners();
-    }
-
-    // Also try after a delay to catch any dynamically added elements
-    setTimeout(attachLogoutListeners, 500);
+    }, true);
 </script>
 
 <script>
@@ -1867,7 +1826,7 @@ $branchesList = $branchModel->getActiveBranches();
                 <button type="button" id="cancel-face-btn" class="btn btn-light px-4" onclick="closeFaceCheckInModal()" style="border-radius: 20px; font-size: 13px;">
                     <i class="mdi mdi-close me-1"></i>Cancel
                 </button>
-                <a href="#" class="btn btn-light px-4 logout-link"><i class="dropdown-item-icon mdi mdi-power me-2"></i>Sign Out</a>
+                <a href="/logout" class="btn btn-light px-4 logout-link"><i class="dropdown-item-icon mdi mdi-power me-2"></i>Sign Out</a>
                 <button type="button" id="capture-face-btn" class="btn px-4 text-white" disabled
                     style="border-radius: 20px; font-size: 13px; background: linear-gradient(135deg, #e66136, #ff7b4a); border: none;">
                     <i class="mdi mdi-check-circle me-1"></i>Verify & Check In

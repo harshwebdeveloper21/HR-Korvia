@@ -161,6 +161,13 @@ class AuthController extends ResourceController
 
         $this->authService->logout();
 
+        if ($this->request->isAJAX() || str_starts_with(trim($this->request->getUri()->getPath(), '/'), 'api/')) {
+            return $this->response->setJSON([
+                "status"  => "success",
+                "message" => "You have been logged out.",
+            ]);
+        }
+
         return redirect()
             ->to("/login")
             ->with("message", "You have been logged out.");
