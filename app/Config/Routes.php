@@ -301,6 +301,10 @@ $routes->get("api/salary-structure/export", "api\SalaryStructureController::expo
 // Salary View Permissions (Super Admin only)
 $routes->get("/salary-permissions", "api\SalaryPermissionController::index");
 
+// Direct Daily Payroll & Monthly Comp-Off
+$routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
+$routes->get("/comp-off", "api\CompOffController::index");
+
 $routes->get("/city", "api\CityController::creates");
 $routes->get("/cityview", "api\CityController::display");
 
@@ -1091,6 +1095,16 @@ $routes->group(
         // Salary View Permissions API (Super Admin only)
         $routes->post("salary-permissions/role", "SalaryPermissionController::updateRole");
         $routes->post("salary-permissions/user", "SalaryPermissionController::updateUser");
+
+        // Direct Daily Payroll API
+        $routes->get("direct-payroll/list", "DirectDailyPayrollController::list");
+        $routes->post("direct-payroll/save", "DirectDailyPayrollController::save");
+        $routes->delete("direct-payroll/delete/(:num)", 'DirectDailyPayrollController::delete/$1');
+
+        // Monthly Comp-Off API
+        $routes->get("comp-off/list", "CompOffController::list");
+        $routes->post("comp-off/save", "CompOffController::save");
+        $routes->delete("comp-off/delete/(:num)", 'CompOffController::delete/$1');
     
         //calculate salary
         $routes->post(

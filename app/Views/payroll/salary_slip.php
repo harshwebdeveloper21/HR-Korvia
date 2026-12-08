@@ -166,10 +166,13 @@ if (!empty($payroll['month_year'])) {
         <!-- Earnings and Deductions Rows -->
         <?php
         $incomes = [
-            ['label' => 'Basic', 'amount' => $payroll['salary_amount'] ?? 0],
+            ['label' => 'Basic', 'amount' => !empty($payroll['basic_salary']) ? $payroll['basic_salary'] : ($payroll['salary_amount'] ?? 0)],
             ['label' => 'HRA', 'amount' => $payroll['hra'] ?? 0],
             ['label' => 'Other Allowance', 'amount' => $payroll['other_allowances'] ?? 0],
         ];
+        if (!empty($payroll['statutory_bonus']) && $payroll['statutory_bonus'] > 0) {
+            $incomes[] = ['label' => 'Statutory Bonus', 'amount' => $payroll['statutory_bonus']];
+        }
         if (!empty($payroll['overtime_pay']) && $payroll['overtime_pay'] > 0) {
             $incomes[] = ['label' => 'Overtime', 'amount' => $payroll['overtime_pay']];
         }
@@ -181,13 +184,14 @@ if (!empty($payroll['month_year'])) {
             $incomes[] = ['label' => 'Incentive', 'amount' => $incentiveAmount];
         }
 
+        $ptVal = (float) ($payroll['pt_amount'] ?? $payroll['professional_tax'] ?? 0);
         $deductions = [
             ['label' => 'Leave Amount', 'amount' => $calculatedData['salary_deduction'] ?? 0],
-            ['label' => 'Profession Tax', 'amount' => $payroll['professional_tax'] ?? 0],
+            ['label' => 'Profession Tax', 'amount' => $ptVal],
             ['label' => 'Provident Fund', 'amount' => $payroll['pf_employee'] ?? 0],
             ['label' => 'Other Deductions', 'amount' => $payroll['other_deductions'] ?? $payroll['loan_deduction'] ?? 0],
         ];
-        if (!empty($payroll['tax_deduction']) && $payroll['tax_deduction'] > 0) {
+        if (!empty($payroll['tax_deduction']) && $payroll['tax_deduction'] > 0 && empty($payroll['pt_amount'])) {
             $deductions[] = ['label' => 'Tax Deduction', 'amount' => $payroll['tax_deduction']];
         }
 

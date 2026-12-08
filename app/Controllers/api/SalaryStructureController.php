@@ -67,10 +67,12 @@ class SalaryStructureController extends ResourceController
             ->getResultArray();
 
         $defaultBreakdown = self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_21000', true, true, null);
+        $salaryGroups     = (new \App\Models\SalaryGroupModel())->getActiveGroups();
 
         return view('payroll/salary_structure', [
             'employees'        => $employees,
             'defaultBreakdown' => $defaultBreakdown,
+            'salaryGroups'     => $salaryGroups,
         ]);
     }
 
@@ -143,9 +145,10 @@ class SalaryStructureController extends ResourceController
             ? max(round($customPt, 2), 0.0)
             : ($gross >= 12000.0 ? 200.0 : 0.0);
 
-        // 6. Totals & CTC
+        // 6. Totals & CTC (round payable Net Salary up to next whole rupee)
         $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
-        $netSalary                  = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
+        $netSalaryRaw               = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
+        $netSalary                  = (float) ceil($netSalaryRaw);
         $totalEmployerContributions = round($pfEmployer + $esicEmployer, 2);
         $companyCtc                 = round($gross + $totalEmployerContributions, 2);
         $annualCompanyCtc           = round($companyCtc * 12, 2);
@@ -183,17 +186,30 @@ class SalaryStructureController extends ResourceController
             return $error;
         }
 
-        $gross       = (float) ($this->request->getPost('gross_salary') ?? 0);
-        $formulaMode = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
-        $esicMode    = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
-        $pfEnabled   = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
-        $esicEnabled = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
-        $ptRaw       = $this->request->getPost('professional_tax');
-        $customPt    = ($ptRaw !== null && $ptRaw !== '') ? (float) $ptRaw : null;
+        $gross         = (float) ($this->request->getPost('gross_salary') ?? 0);
+        $formulaMode   = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
+        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
+        $pfEnabled     = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $esicEnabled   = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $ptRaw         = $this->request->getPost('professional_tax');
+        $customPt      = ($ptRaw !== null && $ptRaw !== '') ? (float) $ptRaw : null;
+        $salaryGroupId = (int) ($this->request->getPost('salary_group_id') ?? 0);
+
+        if ($salaryGroupId > 0) {
+            $group = (new \App\Models\SalaryGroupModel())->find($salaryGroupId);
+            if ($group) {
+                $pfEnabled   = (bool) $group['pf_enabled'];
+                $esicEnabled = (bool) $group['esic_enabled'];
+                $customPt    = $group['pt_enabled'] ? (float) $group['pt_amount'] : 0.0;
+            }
+        }
+
+        $breakdown                    = self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt);
+        $breakdown['salary_group_id'] = $salaryGroupId > 0 ? $salaryGroupId : null;
 
         return $this->respond([
             'status' => true,
-            'data'   => self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt),
+            'data'   => $breakdown,
         ]);
     }
 
@@ -247,17 +263,32 @@ class SalaryStructureController extends ResourceController
             return $this->failValidationErrors(['gross_salary' => 'Gross salary must be greater than 0.']);
         }
 
-        $formulaMode = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
-        $esicMode    = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
-        $pfEnabled   = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
-        $esicEnabled = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
-        $ptRaw       = $this->request->getPost('professional_tax');
-        $customPt    = ($ptRaw !== null && $ptRaw !== '') ? (float) $ptRaw : null;
-        $syncUserSal = filter_var($this->request->getPost('sync_user_salary') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $formulaMode   = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
+        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
+        $pfEnabled     = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $esicEnabled   = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $ptRaw         = $this->request->getPost('professional_tax');
+        $customPt      = ($ptRaw !== null && $ptRaw !== '') ? (float) $ptRaw : null;
+        $syncUserSal   = filter_var($this->request->getPost('sync_user_salary') ?? true, FILTER_VALIDATE_BOOLEAN);
+        $salaryGroupId = (int) ($this->request->getPost('salary_group_id') ?? 0);
+        $salaryType    = (string) ($this->request->getPost('salary_type') ?: 'fixed_monthly');
+        $dailyRate     = (float) ($this->request->getPost('daily_rate') ?? 0);
 
-        $data               = self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt);
-        $data['employee_id'] = $employeeId;
-        $data['created_by']  = (int) ($user->sub ?? 0);
+        if ($salaryGroupId > 0) {
+            $group = (new \App\Models\SalaryGroupModel())->find($salaryGroupId);
+            if ($group) {
+                $pfEnabled   = (bool) $group['pf_enabled'];
+                $esicEnabled = (bool) $group['esic_enabled'];
+                $customPt    = $group['pt_enabled'] ? (float) $group['pt_amount'] : 0.0;
+            }
+        }
+
+        $data                    = self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt);
+        $data['employee_id']     = $employeeId;
+        $data['salary_group_id'] = $salaryGroupId > 0 ? $salaryGroupId : null;
+        $data['salary_type']     = $salaryType;
+        $data['daily_rate']      = $dailyRate;
+        $data['created_by']      = (int) ($user->sub ?? 0);
 
         $existing = $this->structureModel->where('employee_id', $employeeId)->first();
         if ($existing) {
@@ -289,9 +320,10 @@ class SalaryStructureController extends ResourceController
 
         $db   = \Config\Database::connect();
         $rows = $db->table('employee_salary_structures ess')
-            ->select('ess.*, ui.firstname, ui.lastname, ui.employee_id as emp_code, d.department_name')
+            ->select('ess.*, ui.firstname, ui.lastname, ui.employee_id as emp_code, d.department_name, sg.group_name, sg.group_code')
             ->join('user_info ui', 'ui.user_id = ess.employee_id', 'left')
             ->join('department d', 'd.id = ui.department_id', 'left')
+            ->join('salary_groups sg', 'sg.id = ess.salary_group_id', 'left')
             ->orderBy('ui.employee_id', 'ASC')
             ->get()
             ->getResultArray();

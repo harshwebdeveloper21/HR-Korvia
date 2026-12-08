@@ -1108,19 +1108,61 @@ class PayrollController extends ResourceController
             (int) $year
         );
 
-        $netSalary = max(
-            $baseSalary - $deduction - $taxDeduction + $incentiveAmount,
+        // Monthly Comp-Off integration: offset unpaid leaves with available monthly Comp-Off
+        $monthStr          = sprintf('%04d-%02d', $year, $month);
+        $compOffRow        = (new \App\Models\EmployeeCompOffModel())->getForEmployeeMonth((int) $userId, $monthStr);
+        $compOffRemaining  = (float) ($compOffRow['remaining_days'] ?? 0);
+        $compOffApplied    = min($compOffRemaining, max((float) $unpaidLeaves, 0.0));
+        if ($compOffApplied > 0 && in_array($payrollType, ['monthly', 'monthly_per_day', 'fixed_daily', 'daily'], true)) {
+            $perDayOffset = $workingDays > 0 ? ($baseSalary / $workingDays) : 0.0;
+            $deduction    = max($deduction - ($compOffApplied * $perDayOffset), 0.0);
+        }
+
+        // Salary Group (Group A: PF + PT 200, Group B: PT 200 only) & Salary Type support
+        $overrideGroupId    = $this->request->getPost('salary_group_id') ? (int) $this->request->getPost('salary_group_id') : null;
+        $overrideSalaryType = $this->request->getPost('salary_type') ? (string) $this->request->getPost('salary_type') : null;
+        $payableDaysInput   = $this->request->getPost('payable_days');
+        $statutory          = $this->resolveStatutoryForEmployee((int) $userId, (float) $baseSalary, $overrideGroupId, $overrideSalaryType);
+
+        $effectiveType = $statutory['salary_type'] ?: ($payrollType ?: 'monthly_per_day');
+        $presentDays   = max($workingDays - $totalLeaves - ($halfDays * 0.5), 0);
+        $payableDays   = ($payableDaysInput !== null && $payableDaysInput !== '') ? (float) $payableDaysInput : $presentDays;
+
+        if ($effectiveType === 'fixed_monthly') {
+            $deduction = 0.0;
+        } elseif ($effectiveType === 'fixed_daily') {
+            $dailyRate  = $statutory['daily_rate'] > 0 ? $statutory['daily_rate'] : ($workingDays > 0 ? ($baseSalary / $workingDays) : 0.0);
+            $baseSalary = round($dailyRate * $payableDays, 2);
+            $deduction  = 0.0;
+        }
+
+        $pfEmployee   = 0.0;
+        $pfEmployer   = 0.0;
+        $esicEmployee = 0.0;
+        $ptAmount     = 0.0;
+        if (!empty($statutory['salary_group_id'])) {
+            $pfEmployee   = (float) ($statutory['pf_employee'] ?? 0);
+            $pfEmployer   = (float) ($statutory['pf_employer'] ?? 0);
+            $esicEmployee = (float) ($statutory['esic_employee'] ?? 0);
+            $ptAmount     = (float) ($statutory['pt_amount'] ?? 0);
+            // Avoid duplicate PT/tax deduction when Salary Group already defines PT
+            $taxDeduction = $ptAmount;
+        }
+
+        $netSalaryRaw = max(
+            $baseSalary - $deduction - $taxDeduction - $pfEmployee - $esicEmployee + $incentiveAmount,
             0,
         );
-
-        // $netSalary = max($baseSalary - $deduction - $taxDeduction, 0);
+        // Salary Rounding rule: round up to next whole rupee (e.g. ₹1,049.20 -> ₹1,050)
+        $netSalary = (float) ceil(round($netSalaryRaw, 2));
 
         return $this->response->setJSON([
             "status" => "success",
             "data" => [
                 "base_salary" => round($baseSalary, 2),
                 "working_days" => $workingDays,
-                "present_days" => max($workingDays - $totalLeaves - ($halfDays * 0.5), 0),
+                "present_days" => $presentDays,
+                "payable_days" => $payableDays,
                 "total_leaves" => $totalLeaves,
                 "paid_leaves_used" => $usedPaidLeaves,
                 "unpaid_leaves" => $unpaidLeaves,
@@ -1129,7 +1171,7 @@ class PayrollController extends ResourceController
                 "worked_hours" => $workedHours,
                 "per_hour_salary" => round(
                     $baseSalary /
-                    ($workingDays * ($rules["working_hours_per_day"] ?? 8)),
+                    (max($workingDays, 1) * ($rules["working_hours_per_day"] ?? 8)),
                     2,
                 ),
                 "total_overtime_hours" => round($overtimeSeconds / 3600, 2),
@@ -1137,8 +1179,19 @@ class PayrollController extends ResourceController
                 "late_deduction" => round($lateDeduction, 2),
                 "salary_deduction" => round($deduction, 2),
                 "tax_deduction" => round($taxDeduction, 2),
+                "pf_employee" => round($pfEmployee, 2),
+                "pf_employer" => round($pfEmployer, 2),
+                "esic_employee" => round($esicEmployee, 2),
+                "pt_amount" => round($ptAmount, 2),
+                "basic_salary" => round((float) ($statutory['basic_salary'] ?? 0), 2),
+                "hra" => round((float) ($statutory['hra'] ?? 0), 2),
+                "statutory_bonus" => round((float) ($statutory['statutory_bonus'] ?? 0), 2),
+                "salary_group_id" => $statutory['salary_group_id'],
+                "salary_type" => $effectiveType,
+                "comp_off_applied" => round($compOffApplied, 2),
                 "incentive_amount" => round($incentiveAmount, 2),
-                "net_salary" => round($netSalary, 2),
+                "net_salary_unrounded" => round($netSalaryRaw, 2),
+                "net_salary" => $netSalary,
                 "pattern" => $rules["saturday_off_pattern"],
             ],
         ]);
@@ -3181,10 +3234,27 @@ class PayrollController extends ResourceController
                 $existing
             );
 
+            $overrideGroupId    = $this->request->getPost("salary_group_id") ? (int) $this->request->getPost("salary_group_id") : null;
+            $overrideSalaryType = $this->request->getPost("salary_type") ? (string) $this->request->getPost("salary_type") : null;
+            $statutory          = $this->resolveStatutoryForEmployee((int) $userId, (float) $salary, $overrideGroupId, $overrideSalaryType);
+            $rawNet             = (float) ($this->request->getPost("net_salary") ?? 0);
+            $roundedNet         = (float) ceil(max(round($rawNet, 2), 0.0));
+
             $data = [
                 "user_id" => $userId,
                 "month_year" => $month,
                 "salary_amount" => $salary,
+                "salary_group_id" => $statutory["salary_group_id"],
+                "salary_type" => $statutory["salary_type"] ?: "monthly_per_day",
+                "payable_days" => (float) ($this->request->getPost("payable_days") ?? 0),
+                "basic_salary" => (float) ($statutory["basic_salary"] ?? 0),
+                "hra" => (float) ($statutory["hra"] ?? 0),
+                "statutory_bonus" => (float) ($statutory["statutory_bonus"] ?? 0),
+                "pf_employee" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employee"] ?? 0) : 0.0,
+                "pf_employer" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employer"] ?? 0) : 0.0,
+                "esic_employee" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["esic_employee"] ?? 0) : 0.0,
+                "pt_amount" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : 0.0,
+                "comp_off_used" => (float) ($this->request->getPost("comp_off_used") ?? 0),
                 "total_leaves" => $this->request->getPost("leaves"),
                 "total_half_day" => $this->request->getPost("half_day"),
                 "used_paid_leaves" => $usedPaidLeaves,
@@ -3192,9 +3262,9 @@ class PayrollController extends ResourceController
                 "remaining_paid_leaves" => $remainingLeaves["paid_leave"],
                 "remaining_sick_leaves" => $remainingLeaves["casual_leave"],
                 "salary_deduction" => $this->request->getPost("deduction"),
-                "tax_deduction" => $taxDeduction,
+                "tax_deduction" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : $taxDeduction,
                 "incentive_amount" => $this->getEmployeeMonthlyIncentive((int) $userId, (string) $month),
-                "net_salary" => $this->request->getPost("net_salary"),
+                "net_salary" => $roundedNet,
                 "overtime_pay" => (float) ($this->request->getPost("overtime_pay") ?? 0),
                 "total_overtime_hours" => (float) ($this->request->getPost("total_overtime_hours") ?? 0),
                 "adjustment_amount" => (float) ($this->request->getPost("adjustment_amount") ?? 0),
@@ -3261,14 +3331,14 @@ class PayrollController extends ResourceController
             + (float) ($existingPayroll["used_paid_leaves"] ?? 0);
         $openingSickLeave = $currentSickBalance
             + (float) ($existingPayroll["used_sick_leaves"] ?? 0);
-        $remainingPaidLeave = max(
+        $remainingPaidLeave = min(max(
             $openingPaidLeave - $usedPaidLeaves,
             0,
-        );
-        $remainingSickLeave = max(
+        ), 180.0);
+        $remainingSickLeave = min(max(
             $openingSickLeave - $usedSickLeaves,
             0,
-        );
+        ), 180.0);
 
         $leaveData = [
             "employee_id" => $employeeId,
@@ -3731,5 +3801,58 @@ class PayrollController extends ResourceController
         $writer = new Xlsx($spreadsheet);
         $writer->save('php://output');
         exit;
+    }
+
+    /**
+     * Resolve employee's Salary Group (Group A / Group B), Salary Type, and statutory breakdown.
+     */
+    private function resolveStatutoryForEmployee(
+        int $employeeId,
+        float $grossSalary,
+        ?int $overrideGroupId = null,
+        ?string $overrideSalaryType = null
+    ): array {
+        $structure = (new \App\Models\EmployeeSalaryStructureModel())
+            ->where('employee_id', $employeeId)
+            ->first();
+
+        $groupId    = $overrideGroupId ?: (!empty($structure['salary_group_id']) ? (int) $structure['salary_group_id'] : null);
+        $salaryType = $overrideSalaryType ?: (!empty($structure['salary_type']) ? (string) $structure['salary_type'] : '');
+        $dailyRate  = (float) ($structure['daily_rate'] ?? 0);
+
+        $pfEnabled   = (bool) ($structure['pf_enabled'] ?? false);
+        $esicEnabled = (bool) ($structure['esic_enabled'] ?? false);
+        $customPt    = isset($structure['professional_tax']) ? (float) $structure['professional_tax'] : null;
+
+        if ($groupId) {
+            $group = (new \App\Models\SalaryGroupModel())->find($groupId);
+            if ($group) {
+                $pfEnabled   = (bool) $group['pf_enabled'];
+                $esicEnabled = (bool) $group['esic_enabled'];
+                $customPt    = $group['pt_enabled'] ? (float) $group['pt_amount'] : 0.0;
+            }
+        }
+
+        $breakdown = SalaryStructureController::calculateBreakdown(
+            $grossSalary,
+            (string) ($structure['formula_mode'] ?? 'korvia_statutory'),
+            (string) ($structure['esic_mode'] ?? 'basic_21000'),
+            $pfEnabled,
+            $esicEnabled,
+            $customPt
+        );
+
+        return [
+            'salary_group_id' => $groupId,
+            'salary_type'     => $salaryType,
+            'daily_rate'      => $dailyRate,
+            'basic_salary'    => $breakdown['basic_salary'],
+            'hra'             => $breakdown['hra'],
+            'statutory_bonus' => $breakdown['statutory_bonus'],
+            'pf_employee'     => $breakdown['pf_employee'],
+            'pf_employer'     => $breakdown['pf_employer'],
+            'esic_employee'   => $breakdown['esic_employee'],
+            'pt_amount'       => $breakdown['professional_tax'],
+        ];
     }
 }
