@@ -131,8 +131,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 status: $('#sg_page_status').val()
             }),
             success: function () {
-                $('#sg_page_reset_btn').click();
-                loadGroups();
+                Swal.fire('Success!', id ? 'Salary group updated.' : 'Salary group created.', 'success')
+                    .then(() => location.reload());
             },
             error: function (xhr) {
                 const msg = (xhr.responseJSON && xhr.responseJSON.messages) ? Object.values(xhr.responseJSON.messages).join(' ') : 'Failed to save.';
@@ -165,8 +165,8 @@ document.addEventListener('DOMContentLoaded', function () {
             type: 'DELETE',
             headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             success: function (res) {
-                Swal.fire('Done', res.message || 'Deleted.', 'success');
-                loadGroups();
+                Swal.fire('Success!', res.message || 'Salary group deleted.', 'success')
+                    .then(() => location.reload());
             },
             error: function (xhr) {
                 const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
@@ -174,10 +174,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     };
-
-    $(document).on('click', '.btn-sg-del', function () {
-        window.deleteSalaryGroup($(this).data('id'));
-    });
 
     loadGroups();
 });
