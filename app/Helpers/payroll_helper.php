@@ -98,10 +98,12 @@ if (!function_exists('getPayrollSettings')) {
             'basic_salary_percent' => $cfg->basicSalaryPercent ?? 50.0,
             'basic_salary_min'     => $cfg->basicSalaryMin ?? 15000.0,
             'bonus_percent'        => $cfg->bonusPercent ?? 8.0,
-            'bonus_base'           => $cfg->bonusBase ?? 'basic',
-            'pf_employee_percent'  => $cfg->pfEmployeePercent ?? 0.75,
-            'pf_company_percent'   => $cfg->pfCompanyPercent ?? 0.25,
-            'pf_base'              => $cfg->pfBase ?? 'basic',
+            'bonus_base'           => $cfg->bonusBase ?? 'gross',
+            'hra_rule'             => $cfg->hraRule ?? 'minus',
+            'pf_total_percent'     => $cfg->pfTotalPercent ?? 12.0,
+            'pf_wage_cap'          => $cfg->pfWageCap ?? 15000.0,
+            'pf_employee_share'    => $cfg->pfEmployeeShare ?? 0.75,
+            'pf_company_share'     => $cfg->pfCompanyShare ?? 0.25,
             'pt_amount'            => $cfg->ptAmount ?? 200.0,
             'salary_groups'        => $cfg->salaryGroups ?? [
                 'GROUP_A' => ['label' => 'Group A (PF + PT)', 'pf_enabled' => true, 'pt_enabled' => true],
@@ -164,13 +166,16 @@ if (!function_exists('calculateSalaryComponents')) {
         $bonusBaseValue = ($settings['bonus_base'] === 'gross') ? $gross : $basic;
         $bonus          = round($bonusBaseValue * ((float) $settings['bonus_percent'] / 100.0), 2);
 
-        $hraRaw             = round($basic - $bonus, 2);
+        $hraRaw = ($settings['hra_rule'] === 'plus')
+            ? round($basic + $bonus, 2)
+            : round($basic - $bonus, 2);
         $hraNegativeWarning = $hraRaw < 0.0;
         $hra                = $hraNegativeWarning ? 0.0 : $hraRaw;
 
-        $pfBaseValue = ($settings['pf_base'] === 'gross') ? $gross : $basic;
-        $pfEmployee  = round($pfBaseValue * ((float) $settings['pf_employee_percent'] / 100.0), 2);
-        $pfCompany   = round($pfBaseValue * ((float) $settings['pf_company_percent'] / 100.0), 2);
+        $pfWage     = min($basic, (float) $settings['pf_wage_cap']);
+        $pfTotal    = round($pfWage * ((float) $settings['pf_total_percent'] / 100.0), 2);
+        $pfEmployee = round($pfTotal * (float) $settings['pf_employee_share'], 2);
+        $pfCompany  = round($pfTotal * (float) $settings['pf_company_share'], 2);
 
         return [
             'salary'               => $gross,
