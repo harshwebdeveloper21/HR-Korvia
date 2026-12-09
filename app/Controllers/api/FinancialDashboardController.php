@@ -136,24 +136,31 @@ class FinancialDashboardController extends ResourceController
         $activeBranchCount = (int) $activeBranchBuilder->countAllResults();
 
         // 1. Monthly Payroll records for selected year
-        $payrollBuilder = $db->table('payroll p')
-            ->select('p.id, p.user_id, p.month_year, p.salary_amount, p.net_salary, p.salary_deduction, p.tax_deduction, p.bonuses, p.incentive_amount, p.overtime_pay, p.payment_status,
-                      u.branch_id, COALESCE(u.department_id, ui.department_id) AS dept_id,
-                      COALESCE(b.name, "Unassigned Branch") AS branch_name,
-                      COALESCE(d.department_name, "Unassigned Dept") AS dept_name')
-            ->join('users u', 'u.id = p.user_id', 'left')
-            ->join('user_info ui', 'ui.user_id = u.id', 'left')
-            ->join('branches b', 'b.id = u.branch_id', 'left')
-            ->join('department d', 'd.id = COALESCE(u.department_id, ui.department_id)', 'left')
-            ->like('p.month_year', $year . '-', 'after');
+        $payrollRows = [];
+        if ($db->tableExists('payroll')) {
+            try {
+                $payrollBuilder = $db->table('payroll p')
+                    ->select('p.id, p.user_id, p.month_year, p.salary_amount, p.net_salary, p.salary_deduction, p.payment_status,
+                              u.branch_id, COALESCE(u.department_id, ui.department_id) AS dept_id,
+                              COALESCE(b.name, "Unassigned Branch") AS branch_name,
+                              COALESCE(d.department_name, "Unassigned Dept") AS dept_name')
+                    ->join('users u', 'u.id = p.user_id', 'left')
+                    ->join('user_info ui', 'ui.user_id = u.id', 'left')
+                    ->join('branches b', 'b.id = u.branch_id', 'left')
+                    ->join('department d', 'd.id = COALESCE(u.department_id, ui.department_id)', 'left')
+                    ->like('p.month_year', $year . '-', 'after');
 
-        if ($branchId > 0) {
-            $payrollBuilder->where('u.branch_id', $branchId);
+                if ($branchId > 0) {
+                    $payrollBuilder->where('u.branch_id', $branchId);
+                }
+                if ($departmentId > 0) {
+                    $payrollBuilder->where('COALESCE(u.department_id, ui.department_id)', $departmentId);
+                }
+                $payrollRows = $payrollBuilder->get()->getResultArray();
+            } catch (\Throwable $e) {
+                $payrollRows = [];
+            }
         }
-        if ($departmentId > 0) {
-            $payrollBuilder->where('COALESCE(u.department_id, ui.department_id)', $departmentId);
-        }
-        $payrollRows = $payrollBuilder->get()->getResultArray();
 
         $monthlySalary     = array_fill(1, 12, 0.0);
         $salaryByBranch    = [];
@@ -251,26 +258,33 @@ class FinancialDashboardController extends ResourceController
         }
 
         // 2. Employee Expenses for selected year
-        $expBuilder = $db->table('expenses e')
-            ->select('e.id, e.title, e.amount, e.status, e.expense_date, COALESCE(ec.name, "Uncategorized") AS category_name,
-                      COALESCE(b.name, "Unassigned Branch") AS branch_name,
-                      COALESCE(d.department_name, "Unassigned Dept") AS dept_name')
-            ->join('expense_categories ec', 'ec.id = e.category_id', 'left')
-            ->join('users u', 'u.id = COALESCE(NULLIF(e.paid_by, 0), e.created_by)', 'left')
-            ->join('user_info ui', 'ui.user_id = u.id', 'left')
-            ->join('branches b', 'b.id = u.branch_id', 'left')
-            ->join('department d', 'd.id = COALESCE(u.department_id, ui.department_id)', 'left')
-            ->where('e.expense_date >=', $startDate)
-            ->where('e.expense_date <=', $endDate)
-            ->where('LOWER(e.status) !=', 'rejected');
+        $expRows = [];
+        if ($db->tableExists('expenses')) {
+            try {
+                $expBuilder = $db->table('expenses e')
+                    ->select('e.id, e.title, e.amount, e.status, e.expense_date, COALESCE(ec.name, "Uncategorized") AS category_name,
+                              COALESCE(b.name, "Unassigned Branch") AS branch_name,
+                              COALESCE(d.department_name, "Unassigned Dept") AS dept_name')
+                    ->join('expense_categories ec', 'ec.id = e.category_id', 'left')
+                    ->join('users u', 'u.id = COALESCE(NULLIF(e.paid_by, 0), e.created_by)', 'left')
+                    ->join('user_info ui', 'ui.user_id = u.id', 'left')
+                    ->join('branches b', 'b.id = u.branch_id', 'left')
+                    ->join('department d', 'd.id = COALESCE(u.department_id, ui.department_id)', 'left')
+                    ->where('e.expense_date >=', $startDate)
+                    ->where('e.expense_date <=', $endDate)
+                    ->where('LOWER(e.status) !=', 'rejected');
 
-        if ($branchId > 0) {
-            $expBuilder->where('u.branch_id', $branchId);
+                if ($branchId > 0) {
+                    $expBuilder->where('u.branch_id', $branchId);
+                }
+                if ($departmentId > 0) {
+                    $expBuilder->where('COALESCE(u.department_id, ui.department_id)', $departmentId);
+                }
+                $expRows = $expBuilder->get()->getResultArray();
+            } catch (\Throwable $e) {
+                $expRows = [];
+            }
         }
-        if ($departmentId > 0) {
-            $expBuilder->where('COALESCE(u.department_id, ui.department_id)', $departmentId);
-        }
-        $expRows = $expBuilder->get()->getResultArray();
 
         $totalEmpExp   = 0.0;
         $paidEmpExp    = 0.0;

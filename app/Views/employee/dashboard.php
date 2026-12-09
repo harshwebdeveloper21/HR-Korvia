@@ -5,6 +5,7 @@
     .ed-page {
         font-family: "Manrope", "Poppins", sans-serif;
         color: #1e293b;
+        overflow-x: hidden;
     }
     .ed-card {
         background: #ffffff;
@@ -45,6 +46,46 @@
         background: #ffffff;
         color: var(--hr-primary-text, #0b5d46) !important;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    @media (max-width: 767.98px) {
+        .ed-header-card {
+            padding: 10px 12px;
+            border-radius: 12px;
+            gap: 10px !important;
+        }
+        .ed-tabs-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            border-radius: 12px;
+            gap: 4px;
+            padding: 4px;
+        }
+        .ed-tab-btn {
+            padding: 8px 6px;
+            font-size: 11.5px;
+            border-radius: 9px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ed-cal-grid {
+            gap: 3px;
+        }
+        .ed-cal-head {
+            font-size: 10px;
+        }
+        .ed-cal-cell {
+            min-height: 32px;
+            font-size: 10.5px;
+            padding: 2px;
+        }
+    }
+    @media (max-width: 991.98px) {
+        .ed-page {
+            padding-bottom: 74px !important;
+        }
     }
     .ed-pill-live {
         display: inline-flex;
@@ -422,12 +463,12 @@
         </div>
 
         <div class="ed-tabs-bar" role="tablist">
-            <button type="button" class="ed-tab-btn" onclick="window.location.href='<?= base_url('dashboard') ?>'">Main Overview</button>
+            <button type="button" class="ed-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
             <?php if (in_array($role, ['admin', 'hr', 'branch_admin'], true) && ($role === 'admin' || can_view_salary())): ?>
-                <button type="button" class="ed-tab-btn" onclick="window.location.href='<?= base_url('financial-dashboard') ?>'">Financial Dashboard</button>
+                <button type="button" class="ed-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
             <?php endif; ?>
             <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true)): ?>
-                <button type="button" class="ed-tab-btn" onclick="window.location.href='<?= base_url('attendance-dashboard') ?>'">Attendance Dashboard</button>
+                <button type="button" class="ed-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
             <?php endif; ?>
             <button type="button" class="ed-tab-btn active">Employee Dashboard</button>
         </div>
@@ -1266,7 +1307,7 @@
         setText('edCalTitle', monthLabel);
         const grid = document.getElementById('edCalGrid');
         const headers = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        let html = headers.map(h => `<div class="ed-cal-head">${h}</div>`).join('');
+        let html = headers.map(h => `<div class="ed-cal-head"><span class="d-none d-sm-inline">${h}</span><span class="d-inline d-sm-none">${h.slice(0, 3)}</span></div>`).join('');
 
         const pad = Math.max(0, (cal.first_weekday || 1) - 1);
         for (let i = 0; i < pad; i++) {
@@ -1428,9 +1469,22 @@
         const empId = document.getElementById('edEmpFilter').value;
         const month = document.getElementById('edMonthFilter').value;
         const params = new URLSearchParams({ employee_id: empId, month: month });
+        const apiUrl = '/api/employee-dashboard/data?' + params.toString();
 
-        const res = await fetch('<?= base_url('api/employee-dashboard/data') ?>?' + params.toString(), { headers: authHeaders });
-        const json = await res.json();
+        let json = null;
+        try {
+            let res = await fetch(apiUrl, { headers: authHeaders, credentials: 'same-origin' });
+            let ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if ((!res.ok || !ctype.includes('application/json')) && token) {
+                res = await fetch(apiUrl, { credentials: 'same-origin' });
+                ctype = (res.headers.get('content-type') || '').toLowerCase();
+            }
+            if (res.ok && ctype.includes('application/json')) {
+                json = await res.json();
+            }
+        } catch (err) {
+            console.error('Employee dashboard fetch error:', err);
+        }
         if (!json || !json.status || !json.data) return;
 
         const d = json.data;

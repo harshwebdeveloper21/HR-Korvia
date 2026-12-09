@@ -270,25 +270,39 @@ class EmployeeDashboardController extends ResourceController
         }
 
         // Comp-off balance for month
-        $compOffRow = $db->table('employee_comp_offs')
-            ->where('employee_id', $empId)
-            ->where('month_year', $month)
-            ->get()
-            ->getRowArray();
+        $compOffRow = null;
+        if ($db->tableExists('employee_comp_offs')) {
+            try {
+                $compOffRow = $db->table('employee_comp_offs')
+                    ->where('employee_id', $empId)
+                    ->where('month_year', $month)
+                    ->get()
+                    ->getRowArray();
+            } catch (\Throwable $e) {
+                $compOffRow = null;
+            }
+        }
 
         // Expenses for month
-        $expenseRows = $db->table('expenses e')
-            ->select('e.*, ec.name AS category_name')
-            ->join('expense_categories ec', 'ec.id = e.category_id', 'left')
-            ->groupStart()
-                ->where('e.created_by', $empId)
-                ->orWhere('e.paid_by', $empId)
-            ->groupEnd()
-            ->where('e.expense_date >=', $startDate)
-            ->where('e.expense_date <=', $endDate)
-            ->orderBy('e.expense_date', 'DESC')
-            ->get()
-            ->getResultArray();
+        $expenseRows = [];
+        if ($db->tableExists('expenses')) {
+            try {
+                $expenseRows = $db->table('expenses e')
+                    ->select('e.*, ec.name AS category_name')
+                    ->join('expense_categories ec', 'ec.id = e.category_id', 'left')
+                    ->groupStart()
+                        ->where('e.created_by', $empId)
+                        ->orWhere('e.paid_by', $empId)
+                    ->groupEnd()
+                    ->where('e.expense_date >=', $startDate)
+                    ->where('e.expense_date <=', $endDate)
+                    ->orderBy('e.expense_date', 'DESC')
+                    ->get()
+                    ->getResultArray();
+            } catch (\Throwable $e) {
+                $expenseRows = [];
+            }
+        }
 
         $totalClaimed = 0.0;
         $paidClaimed  = 0.0;
@@ -317,30 +331,58 @@ class EmployeeDashboardController extends ResourceController
         }
 
         // Payroll + Account + Complaints + Geofence Events
-        $payrollRow = $db->table('payroll')
-            ->where('user_id', $empId)
-            ->where('month_year', $month)
-            ->orderBy('id', 'DESC')
-            ->get()
-            ->getRowArray();
+        $payrollRow = null;
+        if ($db->tableExists('payroll')) {
+            try {
+                $payrollRow = $db->table('payroll')
+                    ->where('user_id', $empId)
+                    ->where('month_year', $month)
+                    ->orderBy('id', 'DESC')
+                    ->get()
+                    ->getRowArray();
+            } catch (\Throwable $e) {
+                $payrollRow = null;
+            }
+        }
 
-        $accountRow = $db->table('account_detail')
-            ->where('user_id', $empId)
-            ->orderBy('id', 'DESC')
-            ->get()
-            ->getRowArray();
+        $accountRow = null;
+        if ($db->tableExists('account_detail')) {
+            try {
+                $accountRow = $db->table('account_detail')
+                    ->where('user_id', $empId)
+                    ->orderBy('id', 'DESC')
+                    ->get()
+                    ->getRowArray();
+            } catch (\Throwable $e) {
+                $accountRow = null;
+            }
+        }
 
-        $openComplaints = (int) $db->table('complaints')
-            ->where('user_id', $empId)
-            ->where('LOWER(status) !=', 'resolved')
-            ->countAllResults();
+        $openComplaints = 0;
+        if ($db->tableExists('complaints')) {
+            try {
+                $openComplaints = (int) $db->table('complaints')
+                    ->where('user_id', $empId)
+                    ->where('LOWER(status) !=', 'resolved')
+                    ->countAllResults();
+            } catch (\Throwable $e) {
+                $openComplaints = 0;
+            }
+        }
 
-        $geofenceEvents = $db->table('geofence_events')
-            ->where('employee_id', $empId)
-            ->where('event_time >=', $startDate . ' 00:00:00')
-            ->where('event_time <=', $endDate . ' 23:59:59')
-            ->get()
-            ->getResultArray();
+        $geofenceEvents = [];
+        if ($db->tableExists('geofence_events')) {
+            try {
+                $geofenceEvents = $db->table('geofence_events')
+                    ->where('employee_id', $empId)
+                    ->where('event_time >=', $startDate . ' 00:00:00')
+                    ->where('event_time <=', $endDate . ' 23:59:59')
+                    ->get()
+                    ->getResultArray();
+            } catch (\Throwable $e) {
+                $geofenceEvents = [];
+            }
+        }
 
         $geofenceExitCount = 0;
         foreach ($geofenceEvents as $ge) {

@@ -98,6 +98,29 @@
         color: var(--hr-primary-text, #0b3d2e) !important;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
+    @media (max-width: 767.98px) {
+        .exec-header-card {
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .exec-tabs-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            border-radius: 12px;
+            gap: 4px;
+            padding: 4px;
+        }
+        .exec-tab-btn {
+            padding: 8px 6px;
+            font-size: 11.5px;
+            border-radius: 9px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
     .exec-queue-header {
         display: flex;
         justify-content: space-between;
@@ -1307,10 +1330,10 @@
                     <div class="exec-tabs-bar" role="tablist">
                         <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
                         <?php $execRole = strtolower((string) ($role ?? '')); if (in_array($execRole, ['admin', 'hr', 'branch_admin'], true) && ($execRole === 'admin' || can_view_salary())): ?>
-                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('financial-dashboard') ?>'">Financial Dashboard</button>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
                         <?php endif; ?>
-                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('attendance-dashboard') ?>'">Attendance Dashboard</button>
-                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('employee-dashboard') ?>'">Employee Dashboard</button>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
                         <?php /*
                         <button type="button" class="exec-tab-btn" data-exec-tab="finance">Finance</button>
                         <button type="button" class="exec-tab-btn" data-exec-tab="attendance">Attendance</button>

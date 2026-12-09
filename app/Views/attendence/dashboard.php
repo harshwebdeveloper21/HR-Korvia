@@ -46,18 +46,44 @@
         color: var(--hr-primary-text, #0b3d2e) !important;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
+    @media (max-width: 767.98px) {
+        .exec-header-card {
+            padding: 10px;
+            border-radius: 12px;
+        }
+        .exec-tabs-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            border-radius: 12px;
+            gap: 4px;
+            padding: 4px;
+        }
+        .exec-tab-btn {
+            padding: 8px 6px;
+            font-size: 11.5px;
+            border-radius: 9px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+    @media (max-width: 991.98px) {
+        .ad-page-wrap { padding-bottom: 74px !important; overflow-x: hidden; }
+    }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 ad-page-wrap">
     <!-- Dashboard Navigation Tabs -->
     <div class="exec-header-card">
         <div class="exec-tabs-bar" role="tablist">
-            <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('dashboard') ?>'">Main Overview</button>
+            <button type="button" class="exec-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
             <?php $adRole = strtolower((string) ($role ?? session()->get('role') ?? '')); if (in_array($adRole, ['admin', 'hr', 'branch_admin'], true) && ($adRole === 'admin' || can_view_salary())): ?>
-                <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('financial-dashboard') ?>'">Financial Dashboard</button>
+                <button type="button" class="exec-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
             <?php endif; ?>
             <button type="button" class="exec-tab-btn active">Attendance Dashboard</button>
-            <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('employee-dashboard') ?>'">Employee Dashboard</button>
+            <button type="button" class="exec-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
         </div>
     </div>
 
