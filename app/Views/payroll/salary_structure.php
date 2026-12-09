@@ -51,12 +51,40 @@
                         <small class="text-muted">Indian Statutory PF, ESIC, Professional Tax &amp; Company CTC Calculator</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="manageGroupsBtn" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#salaryGroupModal">
+                            <i class="mdi mdi-account-group-outline me-1"></i> Manage Salary Groups
+                        </button>
                         <button type="button" id="exportStructureBtn" class="btn hr-btnbg">
                             <i class="mdi mdi-file-excel me-1"></i> Export
                         </button>
                         <button type="button" id="saveStructureBtn" class="btn hr-btnbg">
                             <i class="mdi mdi-content-save me-1"></i> Save to Employee
                         </button>
+                    </div>
+                </div>
+
+                <!-- Cascading Filter: Salary Group -> Branch -> Department -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="cascade_salary_group" class="form-label fw-semibold">Salary Group <span class="text-danger">*</span></label>
+                        <select id="cascade_salary_group" class="form-select" required>
+                            <option value="">-- Select --</option>
+                        </select>
+                        <div class="invalid-feedback">Salary Group is required.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="cascade_branch" class="form-label fw-semibold">Branch <span class="text-danger">*</span></label>
+                        <select id="cascade_branch" class="form-select" required>
+                            <option value="">-- Select --</option>
+                        </select>
+                        <div class="invalid-feedback">Branch is required.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="cascade_department" class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+                        <select id="cascade_department" class="form-select" disabled required>
+                            <option value="">-- Select --</option>
+                        </select>
+                        <div class="invalid-feedback">Department is required.</div>
                     </div>
                 </div>
 
@@ -73,22 +101,6 @@
                                 ?>
                                 <option value="<?= (int) $emp['id'] ?>" data-salary="<?= esc($emp['salary'] ?? 0) ?>">
                                     <?= esc($empCode . ' - ' . $fullName) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_salary_group" class="form-label fw-semibold">Salary Group</label>
-                        <select id="ss_salary_group" class="form-select">
-                            <option value="">Custom / Manual PF &amp; PT</option>
-                            <?php foreach (($salaryGroups ?? []) as $sg): ?>
-                                <option value="<?= (int) $sg['id'] ?>"
-                                    data-pf="<?= (int) $sg['pf_enabled'] ?>"
-                                    data-esic="<?= (int) $sg['esic_enabled'] ?>"
-                                    data-pt-enabled="<?= (int) $sg['pt_enabled'] ?>"
-                                    data-pt-amount="<?= esc($sg['pt_amount']) ?>">
-                                    <?= esc($sg['group_name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -146,16 +158,16 @@
                         </div>
                     </div>
 
-                    <div class="col-md-8 col-lg-9 d-flex flex-wrap align-items-end gap-4 pb-1">
-                        <div class="form-check form-switch">
+                    <div class="col-12 mt-2 d-flex justify-content-end flex-wrap gap-4">
+                        <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="ss_pf_enabled" checked>
                             <label class="form-check-label fw-semibold" for="ss_pf_enabled">Enable PF (12% Emp / 13% Er, Max ₹15,000)</label>
                         </div>
-                        <div class="form-check form-switch">
+                        <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="ss_esic_enabled" checked>
                             <label class="form-check-label fw-semibold" for="ss_esic_enabled">Enable ESIC (0.75% Emp / 3.25% Er)</label>
                         </div>
-                        <div class="form-check form-switch">
+                        <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="ss_sync_salary" checked>
                             <label class="form-check-label fw-semibold" for="ss_sync_salary">Sync Gross to Employee Profile</label>
                         </div>
@@ -481,14 +493,16 @@ $(document).ready(function () {
         computeAndRender();
     });
 
-    $('#ss_salary_group').on('change', function () {
+    $('#cascade_salary_group').on('change', function () {
         const $opt = $(this).find('option:selected');
         if ($(this).val()) {
             $('#ss_pf_enabled').prop('checked', String($opt.data('pf')) === '1');
-            $('#ss_esic_enabled').prop('checked', String($opt.data('esic')) === '1');
-            if (String($opt.data('pt-enabled')) === '1') {
+            if (String($opt.data('pt')) === '1') {
                 ptManuallyEdited = true;
                 $('#ss_pt').val(parseFloat($opt.data('pt-amount') || 200).toFixed(2));
+            } else {
+                ptManuallyEdited = true;
+                $('#ss_pt').val('0.00');
             }
         } else {
             ptManuallyEdited = false;
@@ -525,7 +539,7 @@ $(document).ready(function () {
             type: 'POST',
             data: {
                 employee_id: empId,
-                salary_group_id: $('#ss_salary_group').val(),
+                salary_group_id: $('#cascade_salary_group').val(),
                 salary_type: $('#ss_salary_type').val(),
                 daily_rate: $('#ss_daily_rate').val(),
                 gross_salary: gross,
@@ -601,8 +615,259 @@ $(document).ready(function () {
         });
     });
 
+    // Cascading Dropdowns: Salary Group -> Branch -> Department -> Employee
+    function reloadSalaryGroupDropdown() {
+        const $sg = $('#cascade_salary_group');
+        $sg.html('<option value="">Loading...</option>').prop('disabled', true);
+        $.getJSON('<?= base_url('salary-groups') ?>', function (res) {
+            const list = (res && res.data) ? res.data : [];
+            if (!list.length) {
+                $sg.html('<option value="">No data found</option>').prop('disabled', false);
+                return;
+            }
+            let html = '<option value="">-- Select --</option>';
+            list.forEach(g => {
+                html += `<option value="${g.id}" data-pf="${g.pf_applicable ? 1 : 0}" data-pt="${g.pt_applicable ? 1 : 0}" data-pt-amount="${g.pt_amount || 0}">${escapeHtml(g.name)}</option>`;
+            });
+            $sg.html(html).prop('disabled', false);
+        }).fail(() => $sg.html('<option value="">No data found</option>').prop('disabled', false));
+    }
+
+    (function initCascadingDropdowns() {
+        const $sg   = $('#cascade_salary_group');
+        const $br   = $('#cascade_branch');
+        const $dept = $('#cascade_department');
+        const $emp  = $('#ss_employee_id');
+
+        function setLoading($el, text = 'Loading...') {
+            $el.html(`<option value="">${text}</option>`).prop('disabled', true);
+        }
+
+        function loadBranches() {
+            setLoading($br);
+            $.getJSON('<?= base_url('api/branches/list-all') ?>', function (res) {
+                const list = (res && res.data) ? res.data : [];
+                if (!list.length) {
+                    $br.html('<option value="">No data found</option>').prop('disabled', false);
+                    return;
+                }
+                let html = '<option value="">-- Select --</option>';
+                list.forEach(b => {
+                    html += `<option value="${b.id}">${escapeHtml(b.name || b.branch_name)}</option>`;
+                });
+                $br.html(html).prop('disabled', false);
+            }).fail(() => $br.html('<option value="">No data found</option>').prop('disabled', false));
+        }
+
+        function loadDepartments(branchId) {
+            $dept.html('<option value="">-- Select --</option>').prop('disabled', true);
+            if (!branchId) return;
+            setLoading($dept);
+            $.getJSON(`<?= base_url('branches') ?>/${branchId}/departments`, function (res) {
+                const list = (res && res.data) ? res.data : [];
+                if (!list.length) {
+                    $dept.html('<option value="">No data found</option>').prop('disabled', false);
+                    return;
+                }
+                let html = '<option value="">-- Select --</option>';
+                list.forEach(d => {
+                    html += `<option value="${d.id}">${escapeHtml(d.department_name)}</option>`;
+                });
+                $dept.html(html).prop('disabled', false);
+            }).fail(() => $dept.html('<option value="">No data found</option>').prop('disabled', false));
+        }
+
+        function loadFilteredEmployees() {
+            const sgId   = $sg.val();
+            const brId   = $br.val();
+            const deptId = $dept.val();
+            if (!sgId || !brId || !deptId) return;
+
+            setLoading($emp);
+            $.getJSON('<?= base_url('employees') ?>', {
+                salary_group_id: sgId,
+                branch_id: brId,
+                department_id: deptId
+            }, function (res) {
+                const list = (res && res.data) ? res.data : [];
+                if (!list.length) {
+                    $emp.html('<option value="">No data found</option>').prop('disabled', false);
+                    return;
+                }
+                let html = '<option value="">-- Select --</option>';
+                list.forEach(e => {
+                    const name = ((e.firstname || '') + ' ' + (e.lastname || '')).trim() || e.username;
+                    html += `<option value="${e.id}">${e.employee_id ? escapeHtml(e.employee_id) + ' - ' : ''}${escapeHtml(name)}</option>`;
+                });
+                $emp.html(html).prop('disabled', false);
+            }).fail(() => $emp.html('<option value="">No data found</option>').prop('disabled', false));
+        }
+
+        $sg.on('change', function () {
+            $dept.html('<option value="">-- Select --</option>').prop('disabled', !$br.val());
+            if ($br.val()) loadDepartments($br.val());
+        });
+        $br.on('change', function () {
+            loadDepartments($(this).val());
+        });
+        $dept.on('change', loadFilteredEmployees);
+
+        reloadSalaryGroupDropdown();
+        loadBranches();
+    })();
+
+    // Dynamic Salary Group CRUD Modal
+    function loadAllSalaryGroupsTable() {
+        const $tbody = $('#salaryGroupTableBody');
+        $tbody.html('<tr><td colspan="5" class="text-center text-muted">Loading...</td></tr>');
+        $.getJSON('<?= base_url('salary-groups/all') ?>', function (res) {
+            const list = (res && res.data) ? res.data : [];
+            if (!list.length) {
+                $tbody.html('<tr><td colspan="5" class="text-center text-muted">No data found</td></tr>');
+                return;
+            }
+            let rows = '';
+            list.forEach(g => {
+                const isActive = (g.status ? g.status === 'active' : Number(g.is_active) === 1);
+                rows += `<tr>
+                    <td class="fw-semibold">${escapeHtml(g.group_name)}</td>
+                    <td>${Number(g.pf_enabled) === 1 ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-secondary">No</span>'}</td>
+                    <td>${Number(g.pt_enabled) === 1 ? '<span class="badge bg-success">Yes (₹' + parseFloat(g.pt_amount || 200).toFixed(0) + ')</span>' : '<span class="badge bg-secondary">No</span>'}</td>
+                    <td>${isActive ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>'}</td>
+                    <td class="text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-sg"
+                            data-id="${g.id}" data-name="${escapeHtml(g.group_name)}"
+                            data-pf="${g.pf_enabled}" data-pt="${g.pt_enabled}"
+                            data-pt-amount="${g.pt_amount || 200}" data-status="${isActive ? 'active' : 'inactive'}">
+                            <i class="mdi mdi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-del-sg" data-id="${g.id}">
+                            <i class="mdi mdi-delete"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            });
+            $tbody.html(rows);
+        });
+    }
+
+    $('#salaryGroupModal').on('show.bs.modal', loadAllSalaryGroupsTable);
+
+    $('#saveSalaryGroupBtn').on('click', function () {
+        const id   = $('#sg_edit_id').val();
+        const name = $('#sg_name').val().trim();
+        if (!name) {
+            Swal.fire('Validation', 'Group name is required.', 'warning');
+            return;
+        }
+        const payload = {
+            name: name,
+            pf_applicable: $('#sg_pf_applicable').is(':checked'),
+            pt_applicable: $('#sg_pt_applicable').is(':checked'),
+            pt_amount: parseFloat($('#sg_pt_amount').val()) || 200,
+            status: $('#sg_status').val()
+        };
+        $.ajax({
+            url: id ? `<?= base_url('salary-groups') ?>/${id}` : '<?= base_url('salary-groups') ?>',
+            type: id ? 'PUT' : 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function () {
+                $('#sg_edit_id').val('');
+                $('#sg_name').val('');
+                loadAllSalaryGroupsTable();
+                reloadSalaryGroupDropdown();
+            },
+            error: function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.messages) ? Object.values(xhr.responseJSON.messages).join(' ') : 'Failed to save salary group.';
+                Swal.fire('Error', msg, 'error');
+            }
+        });
+    });
+
+    $(document).on('click', '.btn-edit-sg', function () {
+        $('#sg_edit_id').val($(this).data('id'));
+        $('#sg_name').val($(this).data('name'));
+        $('#sg_pf_applicable').prop('checked', Number($(this).data('pf')) === 1);
+        $('#sg_pt_applicable').prop('checked', Number($(this).data('pt')) === 1);
+        $('#sg_pt_amount').val($(this).data('pt-amount'));
+        $('#sg_status').val($(this).data('status'));
+    });
+
+    $(document).on('click', '.btn-del-sg', function () {
+        const id = $(this).data('id');
+        $.ajax({
+            url: `<?= base_url('salary-groups') ?>/${id}`,
+            type: 'DELETE',
+            success: function (res) {
+                Swal.fire('Done', res.message || 'Updated.', 'success');
+                loadAllSalaryGroupsTable();
+                reloadSalaryGroupDropdown();
+            }
+        });
+    });
+
     computeAndRender();
     loadSavedStructures();
 });
 </script>
+
+<!-- Manage Salary Groups Modal -->
+<div class="modal fade" id="salaryGroupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Manage Salary Groups</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="sg_edit_id" value="">
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Group Name <span class="text-danger">*</span></label>
+                        <input type="text" id="sg_name" class="form-control" placeholder="e.g. With PF & PT">
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sg_pf_applicable" checked>
+                            <label class="form-check-label" for="sg_pf_applicable">PF</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sg_pt_applicable" checked>
+                            <label class="form-check-label" for="sg_pt_applicable">PT</label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">PT (₹)</label>
+                        <input type="number" id="sg_pt_amount" class="form-control" value="200">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select id="sg_status" class="form-select">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="saveSalaryGroupBtn" class="btn hr-btnbg w-100">Save</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>PF Applicable</th>
+                                <th>PT Applicable</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salaryGroupTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>

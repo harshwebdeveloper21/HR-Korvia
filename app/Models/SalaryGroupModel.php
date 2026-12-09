@@ -21,10 +21,18 @@ class SalaryGroupModel extends Model
         'pt_amount',
         'description',
         'is_active',
+        'status',
     ];
 
     public function getActiveGroups(): array
     {
-        return $this->where('is_active', 1)->orderBy('id', 'ASC')->findAll();
+        $builder = $this->where('is_active', 1);
+        if ($this->db->fieldExists('status', $this->table)) {
+            $builder->groupStart()
+                ->where('status', 'active')
+                ->orWhere('status IS NULL', null, false)
+            ->groupEnd();
+        }
+        return $builder->orderBy('id', 'ASC')->findAll();
     }
 }

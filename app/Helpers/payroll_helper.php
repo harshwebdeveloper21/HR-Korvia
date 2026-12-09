@@ -45,22 +45,36 @@ if (!function_exists('roundSalary')) {
     }
 }
 
+if (!defined('DEFAULT_LEAVE_EXPIRY_DAYS')) {
+    define('DEFAULT_LEAVE_EXPIRY_DAYS', 180);
+}
+
 if (!function_exists('calculateRemainingLeaveBalance')) {
     /**
-     * Calculate remaining leave balance, clamped to a minimum of 0.
+     * Calculate an employee's remaining leave balance.
+     * - Deducts ALL leaves taken (paid + unpaid).
+     * - Expires (returns 0) if no leave is taken within 180 days (no carry-forward).
      *
-     * @param float|int|null $totalLeaveBalance
-     * @param float|int|null $leaveDaysUsed
+     * @param float|int|null $allocatedLeaves
+     * @param float|int|null $allLeavesUsed
+     * @param int            $daysSinceLastActivity
+     * @param int            $expiryDays
      * @return float
      */
-    function calculateRemainingLeaveBalance($totalLeaveBalance = null, $leaveDaysUsed = 0): float
-    {
-        $total = ($totalLeaveBalance !== null && (float) $totalLeaveBalance > 0)
-            ? (float) $totalLeaveBalance
-            : DEFAULT_TOTAL_LEAVE_BALANCE;
-        $used = max(0.0, (float) ($leaveDaysUsed ?? 0));
+    function calculateRemainingLeaveBalance(
+        $allocatedLeaves = 0,
+        $allLeavesUsed = 0,
+        int $daysSinceLastActivity = 0,
+        int $expiryDays = DEFAULT_LEAVE_EXPIRY_DAYS
+    ): float {
+        $allocated = max(0.0, (float) ($allocatedLeaves ?? 0));
+        $used      = max(0.0, (float) ($allLeavesUsed ?? 0));
 
-        return max(0.0, round($total - $used, 2));
+        if ($used <= 0.0 && $daysSinceLastActivity > $expiryDays) {
+            return 0.0;
+        }
+
+        return max(0.0, round($allocated - $used, 2));
     }
 }
 

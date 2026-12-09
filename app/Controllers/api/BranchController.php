@@ -526,5 +526,24 @@ class BranchController extends ResourceController
 
         return $this->respond(['status' => 'success', 'data' => $branches]);
     }
+
+    /**
+     * GET /branches/{branchId}/departments — Departments belonging to a branch.
+     */
+    public function departmentsByBranch($branchId = null)
+    {
+        $bid = (int) $branchId;
+        if ($bid <= 0) {
+            return $this->failValidationErrors(['branch_id' => 'Valid branch ID is required.']);
+        }
+
+        $departments = (new \App\Models\DepartmentModel())
+            ->select('id, department_name, branch_id')
+            ->where('branch_id', $bid)
+            ->orderBy('department_name', 'ASC')
+            ->findAll();
+
+        return $this->respond(['status' => true, 'data' => $departments]);
+    }
 }
 
