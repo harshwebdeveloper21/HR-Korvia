@@ -1076,6 +1076,7 @@
                         <span class="exec-queue-refresh" id="exec-last-refresh">Auto-refreshed just now</span>
                     </div> -->
                     <div class="row g-2">
+                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>empview'">
                                 <div class="exec-mini-top">
@@ -1090,6 +1091,7 @@
                                 </div>
                             </div>
                         </div>
+                        <?php endif; ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                 <div class="exec-mini-top">
@@ -1276,6 +1278,7 @@
                                 </div>
                             </div>
                         </div>
+                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                 <div class="exec-mini-top">
@@ -1290,6 +1293,7 @@
                                 </div>
                             </div>
                         </div>
+                        <?php endif; ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>payroll'">
                                 <div class="exec-mini-top">

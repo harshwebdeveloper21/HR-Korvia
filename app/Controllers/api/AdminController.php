@@ -1781,6 +1781,11 @@ class AdminController extends ResourceController
     public function executiveOverviewCounts()
     {
         $db = \Config\Database::connect();
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        $userId = (int)($user->sub ?? 0);
+        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+
         $today = date('Y-m-d');
         $currentMonth = (int)date('m');
         $currentYear = (int)date('Y');
@@ -1794,34 +1799,61 @@ class AdminController extends ResourceController
             }
         };
 
-        $totalEmployees = $safeCount("SELECT COUNT(*) AS cnt FROM users WHERE is_deleted = 0 AND role != 'admin'");
-        $presentToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today]);
-        $lateInToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (is_late = 1 OR late_minutes > 0)", [$today]);
-        $fullDayLeaveToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM leaves WHERE LOWER(status) = 'approved' AND ? BETWEEN start_date AND end_date", [$today]);
-        $absentToday = max(0, $totalEmployees - $presentToday - $fullDayLeaveToday);
+        if ($isAdminView) {
+            $totalEmployees = $safeCount("SELECT COUNT(*) AS cnt FROM users WHERE is_deleted = 0 AND role != 'admin'");
+            $presentToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today]);
+            $lateInToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (is_late = 1 OR late_minutes > 0)", [$today]);
+            $fullDayLeaveToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM leaves WHERE LOWER(status) = 'approved' AND ? BETWEEN start_date AND end_date", [$today]);
+            $absentToday = max(0, $totalEmployees - $presentToday - $fullDayLeaveToday);
 
-        $holidayCount = $safeCount("SELECT COUNT(*) AS cnt FROM holiday_calendar WHERE MONTH(holiday_date) = ? AND YEAR(holiday_date) = ?", [$currentMonth, $currentYear]);
-        $allLeaveRequests = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending'");
-        $allLeavesCount = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?", [$currentMonth, $currentYear]);
-        $allAttendanceCount = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ?", [$currentMonth, $currentYear]);
-        $allTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task");
-        $pendingTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE LOWER(task_status) NOT IN ('completed', 'done')");
-        $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$today, $today]);
-        $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses");
-        $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$currentMonth, $currentYear]);
-        $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE LOWER(status) = 'pending'");
-        $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')");
-        $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
-        $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
-        $advanceExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(expense_type) = 'advance'", [$currentMonth, $currentYear]);
-        $openComplaints = $safeCount("SELECT COUNT(*) AS cnt FROM complaints WHERE LOWER(status) != 'resolved'");
-        $activeCandidates = $safeCount("SELECT COUNT(*) AS cnt FROM candidate WHERE LOWER(status) != 'rejected'");
+            $holidayCount = $safeCount("SELECT COUNT(*) AS cnt FROM holiday_calendar WHERE MONTH(holiday_date) = ? AND YEAR(holiday_date) = ?", [$currentMonth, $currentYear]);
+            $allLeaveRequests = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending'");
+            $allLeavesCount = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?", [$currentMonth, $currentYear]);
+            $allAttendanceCount = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ?", [$currentMonth, $currentYear]);
+            $allTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task");
+            $pendingTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE LOWER(task_status) NOT IN ('completed', 'done')");
+            $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$today, $today]);
+            $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses");
+            $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$currentMonth, $currentYear]);
+            $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE LOWER(status) = 'pending'");
+            $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')");
+            $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
+            $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
+            $advanceExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(expense_type) = 'advance'", [$currentMonth, $currentYear]);
+            $openComplaints = $safeCount("SELECT COUNT(*) AS cnt FROM complaints WHERE LOWER(status) != 'resolved'");
+            $activeCandidates = $safeCount("SELECT COUNT(*) AS cnt FROM candidate WHERE LOWER(status) != 'rejected'");
+            $pctBase = $totalEmployees;
+        } else {
+            $totalEmployees = 1;
+            $presentToday = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date = ? AND user_id = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today, $userId]);
+            $lateInToday = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date = ? AND user_id = ? AND (is_late = 1 OR late_minutes > 0)", [$today, $userId]);
+            $fullDayLeaveToday = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'approved' AND user_id = ? AND ? BETWEEN start_date AND end_date", [$userId, $today]);
+            $absentToday = ($presentToday > 0 || $fullDayLeaveToday > 0) ? 0 : 1;
 
-        $pct = function (int $num) use ($totalEmployees): string {
-            if ($totalEmployees <= 0) {
+            $holidayCount = $safeCount("SELECT COUNT(*) AS cnt FROM holiday_calendar WHERE MONTH(holiday_date) = ? AND YEAR(holiday_date) = ?", [$currentMonth, $currentYear]);
+            $allLeaveRequests = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND user_id = ?", [$userId]);
+            $allLeavesCount = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND user_id = ?", [$currentMonth, $currentYear, $userId]);
+            $allAttendanceCount = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND user_id = ?", [$currentMonth, $currentYear, $userId]);
+            $allTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE user_id = ?", [$userId]);
+            $pendingTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE user_id = ? AND LOWER(task_status) NOT IN ('completed', 'done')", [$userId]);
+            $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE user_id = ? AND date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$userId, $today, $today]);
+            $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE created_by = ?", [$userId]);
+            $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE user_id = ? AND MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$userId, $currentMonth, $currentYear]);
+            $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE user_id = ? AND LOWER(status) = 'pending'", [$userId]);
+            $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE user_id = ? AND LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')", [$userId]);
+            $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE user_id = ? AND MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$userId, $currentMonth, $currentYear]);
+            $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE user_id = ? AND MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$userId, $currentMonth, $currentYear]);
+            $advanceExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE created_by = ? AND MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(expense_type) = 'advance'", [$userId, $currentMonth, $currentYear]);
+            $openComplaints = $safeCount("SELECT COUNT(*) AS cnt FROM complaints WHERE user_id = ? AND LOWER(status) != 'resolved'", [$userId]);
+            $activeCandidates = 0;
+            $pctBase = 1;
+        }
+
+        $pct = function (int $num) use ($pctBase): string {
+            if ($pctBase <= 0) {
                 return '0.0%';
             }
-            return number_format(($num / $totalEmployees) * 100, 1) . '%';
+            return number_format(($num / $pctBase) * 100, 1) . '%';
         };
 
         return $this->response->setJSON([
