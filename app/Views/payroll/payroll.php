@@ -296,6 +296,51 @@
                     <!-- Salary Breakdown Section -->
                     <h5 class="mb-3 mt-4">Salary Breakdown</h5>
                     <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label class="form-label">Basic Salary</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="basic_salary_display" value="0.00" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="form-label">HRA</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="hra_display" value="0.00" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="form-label">Bonus</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="bonus_display" value="0.00" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="form-label">PF (Employee)</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="pf_employee_display" value="0.00" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label class="form-label">PF (Company)</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="pf_company_display" value="0.00" readonly />
+                            </div>
+                        </div>
                         <!-- Payroll Type Specific Info -->
                         <div class="col-md-4 form-group" id="payrollTypeInfo" style="display:none;">
                             <label class="form-label" id="payrollTypeLabel"></label>
@@ -1118,6 +1163,11 @@
 
                     $('#working_days_display').val(data.working_days || 0);
                     $('#unpaid_leaves_display').val(data.unpaid_leaves || 0);
+                    $('#basic_salary_display').val((parseFloat(data.basic_salary) || 0).toFixed(2));
+                    $('#hra_display').val((parseFloat(data.hra) || 0).toFixed(2));
+                    $('#bonus_display').val((parseFloat(data.statutory_bonus) || 0).toFixed(2));
+                    $('#pf_employee_display').val((parseFloat(data.pf_employee) || 0).toFixed(2));
+                    $('#pf_company_display').val((parseFloat(data.pf_employer) || 0).toFixed(2));
 
                     // Payroll type specific info (hourly/daily/monthly)
                     if (payrollType === 'hourly') {
