@@ -770,6 +770,7 @@ $(document).ready(function () {
         $.ajax({
             url: id ? `<?= base_url('salary-groups') ?>/${id}` : '<?= base_url('salary-groups') ?>',
             type: id ? 'PUT' : 'POST',
+            headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             contentType: 'application/json',
             data: JSON.stringify(payload),
             success: function () {
@@ -799,6 +800,7 @@ $(document).ready(function () {
         $.ajax({
             url: `<?= base_url('salary-groups') ?>/${id}`,
             type: 'DELETE',
+            headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             success: function (res) {
                 Swal.fire('Done', res.message || 'Updated.', 'success');
                 loadAllSalaryGroupsTable();
