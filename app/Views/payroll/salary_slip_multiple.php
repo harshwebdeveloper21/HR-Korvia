@@ -119,11 +119,11 @@ if (!empty($payroll['month_year'])) {
                 <?php if (!empty($companyLogoBase64)): ?>
                     <img src="<?= $companyLogoBase64 ?>" style="max-height:120px; max-width: 250px;">
                 <?php else: ?>
-                    <h2 style="margin:0; color:#F17F29;"><?= esc($company['company_name']) ?></h2>
+                    <h2 style="margin:0; color:#F17F29;"><?= esc($company['company_name'] ?? '') ?></h2>
                 <?php endif; ?>
             </td>
             <td width="70%" class="right" style="font-weight: bold; font-size: 11px; padding-bottom: 5px;">
-                <?= esc($company['company_address']) ?>
+                <?= esc($company['company_address'] ?? '') ?>
             </td>
         </tr>
     </table>
@@ -132,23 +132,23 @@ if (!empty($payroll['month_year'])) {
     <!-- MAIN TABLE -->
     <table class="main-table">
         <tr class="title-row">
-            <td colspan="4">Pay slip for <?= esc($monthYearFormatted) ?></td>
+            <td colspan="4">Pay slip for <?= esc($monthYearFormatted ?? '') ?></td>
         </tr>
         <tr>
             <td class="bold" width="22%">Emp. Name</td>
-            <td width="28%"><?= esc($user['firstname'].' '.$user['lastname']) ?></td>
+            <td width="28%"><?= esc(trim(($user['firstname'] ?? '') . ' ' . ($user['lastname'] ?? '')) ?: '-') ?></td>
             <td class="bold" width="22%">Department</td>
-            <td width="28%"><?= esc($department['department_name']) ?></td>
+            <td width="28%"><?= esc(!empty($department['department_name']) ? $department['department_name'] : '-') ?></td>
         </tr>
         <tr>
             <td class="bold">Designation</td>
-            <td><?= esc($designation['designation_name']) ?></td>
+            <td><?= esc(!empty($designation['designation_name']) ? $designation['designation_name'] : '-') ?></td>
             <td class="bold">Leave/Absence</td>
-            <td><?= esc($calculatedData['unpaid_leaves']) ?> Days</td>
+            <td><?= esc($calculatedData['unpaid_leaves'] ?? 0) ?> Days</td>
         </tr>
         <tr>
             <td class="bold">Salary Month</td>
-            <td><?= esc($monthYearFormatted) ?></td>
+            <td><?= esc($monthYearFormatted ?? '') ?></td>
             <td></td>
             <td></td>
         </tr>
@@ -216,7 +216,7 @@ if (!empty($payroll['month_year'])) {
         <!-- Gross Earnings -->
         <tr>
             <td class="orange-bg">Gross Earnings</td>
-            <td class="right bold"><?= format_salary($calculatedData['total_earnings'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
+            <td class="right bold"><?= format_salary($calculatedData['total_earnings'] ?? 0, (int) ($payroll['user_id'] ?? 0), '') ?></td>
             <td></td>
             <td></td>
         </tr>
@@ -232,11 +232,11 @@ if (!empty($payroll['month_year'])) {
         <!-- Totals -->
         <tr>
             <td colspan="3" class="orange-bg right">Total</td>
-            <td class="right bold"><?= format_salary($payroll['net_salary'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
+            <td class="right bold"><?= format_salary($payroll['net_salary'] ?? 0, (int) ($payroll['user_id'] ?? 0), '') ?></td>
         </tr>
         <tr>
             <td colspan="3" class="orange-bg right">Net Pay</td>
-            <td class="right bold"><?= format_salary($payroll['net_salary'], (int) ($payroll['user_id'] ?? 0), '') ?></td>
+            <td class="right bold"><?= format_salary($payroll['net_salary'] ?? 0, (int) ($payroll['user_id'] ?? 0), '') ?></td>
         </tr>
     </table>
 

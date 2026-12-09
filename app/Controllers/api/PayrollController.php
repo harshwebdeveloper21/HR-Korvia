@@ -1585,18 +1585,18 @@ class PayrollController extends ResourceController
                 }
 
                 // Get designation name
-                $designation = $designationModel->find(
-                    $userInfo["designation_id"],
-                );
+                $designation = !empty($userInfo["designation_id"])
+                    ? $designationModel->find($userInfo["designation_id"])
+                    : null;
 
                 // Get department name
-                $department = $departmentModel->find(
-                    $userInfo["department_id"],
-                );
+                $department = !empty($userInfo["department_id"])
+                    ? $departmentModel->find($userInfo["department_id"])
+                    : null;
 
-                $onboarding = $onboardingModel
-                    ->where("job_id", $userInfo["job_id"])
-                    ->first();
+                $onboarding = !empty($userInfo["job_id"])
+                    ? $onboardingModel->where("job_id", $userInfo["job_id"])->first()
+                    : null;
 
                 // Get latest company info (logo, name, address)
                 $company = $companyModel->orderBy("id", "DESC")->first();
@@ -1834,15 +1834,15 @@ class PayrollController extends ResourceController
             ->first();
 
         // Get designation name
-        $designation = $userInfo
+        $designation = !empty($userInfo["designation_id"])
             ? $designationModel->find($userInfo["designation_id"])
             : null;
 
         // Get department name
-        $department = $userInfo
+        $department = !empty($userInfo["department_id"])
             ? $departmentModel->find($userInfo["department_id"])
             : null;
-        $onboarding = $userInfo
+        $onboarding = !empty($userInfo["job_id"])
             ? $onboardingModel->where("job_id", $userInfo["job_id"])->first()
             : null;
 
@@ -3419,9 +3419,15 @@ class PayrollController extends ResourceController
                 if (!$userInfo)
                     continue;
 
-                $designation = $designationModel->find($userInfo["designation_id"]);
-                $department = $departmentModel->find($userInfo["department_id"]);
-                $onboarding = $onboardingModel->where("job_id", $userInfo["job_id"])->first();
+                $designation = !empty($userInfo["designation_id"])
+                    ? $designationModel->find($userInfo["designation_id"])
+                    : null;
+                $department = !empty($userInfo["department_id"])
+                    ? $departmentModel->find($userInfo["department_id"])
+                    : null;
+                $onboarding = !empty($userInfo["job_id"])
+                    ? $onboardingModel->where("job_id", $userInfo["job_id"])->first()
+                    : null;
                 $company = $companyModel->orderBy("id", "DESC")->first();
 
                 $companyLogoBase64 = "";
@@ -3869,11 +3875,7 @@ class PayrollController extends ResourceController
             }
         }
 
-        if (!class_exists(SalaryStructureController::class, false)) {
-            require_once APPPATH . 'Controllers/api/SalaryStructureController.php';
-        }
-
-        $breakdown = SalaryStructureController::calculateBreakdown(
+        $breakdown = \App\Controllers\api\SalaryStructureController::calculateBreakdown(
             $grossSalary,
             (string) ($structure['formula_mode'] ?? 'korvia_statutory'),
             (string) ($structure['esic_mode'] ?? 'basic_21000'),

@@ -526,7 +526,7 @@ class HolidayGroupController extends ResourceController
         }
 
         $db   = \Config\Database::connect();
-        $list = HolidaysController::getStandardHolidaysByYear($year);
+        $list = \App\Controllers\api\HolidaysController::getStandardHolidaysByYear($year);
         $now  = date('Y-m-d H:i:s');
         $added = 0;
 
