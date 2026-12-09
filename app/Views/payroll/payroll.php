@@ -1517,6 +1517,9 @@
                         html += `<option value="${e.id}">${e.employee_id ? e.employee_id + ' - ' : ''}${name}</option>`;
                     });
                     $emp.html(html).prop('disabled', false);
+                    if ($.fn.select2) {
+                        $emp.trigger('change.select2');
+                    }
                 }).fail(() => $emp.html('<option value="">No data found</option>').prop('disabled', false));
             }
 
@@ -1528,6 +1531,14 @@
             });
             $dept.on('change', loadEmps);
         })();
+
+        if ($.fn.select2) {
+            $('#user_id').select2({
+                placeholder: 'Select Employee',
+                allowClear: true,
+                width: '100%'
+            });
+        }
     });
 </script>
 <?= $this->endSection() ?>
