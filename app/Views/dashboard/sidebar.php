@@ -367,6 +367,38 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"><a class="nav-link" href="/monthly-attendance">Monthly Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/weekly-attendance">Weekly Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/missing-punch-out">Missing Punch Out</a></li>
+                  <?php
+                    $mprPendingCount = 0;
+                    try {
+                        $mprDb = \Config\Database::connect();
+                        $mprPendingCount = (int)($mprDb->query("SELECT COUNT(*) AS cnt FROM missing_punch_out_requests WHERE LOWER(status) = 'pending'")->getRowArray()['cnt'] ?? 0);
+                    } catch (\Throwable $e) {
+                        $mprPendingCount = 0;
+                    }
+                  ?>
+                  <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center justify-content-between" href="/missing-punch-out-requests">
+                      <span>Missing Punch Out Request</span>
+                      <span id="mpr-sidebar-badge" class="badge rounded-pill" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.15); color: var(--hr-primary-text, #0b3d2e); font-size: 11px; <?= $mprPendingCount > 0 ? '' : 'display:none;' ?>"><?= $mprPendingCount ?></span>
+                    </a>
+                  </li>
+                  <script>
+                  (function() {
+                      function refreshMprBadge() {
+                          fetch('<?= base_url('missing-punch-out-requests/count') ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                              .then(r => r.json())
+                              .then(d => {
+                                  var b = document.getElementById('mpr-sidebar-badge');
+                                  if (!b || !d) return;
+                                  var c = parseInt(d.count || 0, 10);
+                                  b.textContent = c;
+                                  b.style.display = c > 0 ? 'inline-block' : 'none';
+                              })
+                              .catch(() => {});
+                      }
+                      setInterval(refreshMprBadge, 15000);
+                  })();
+                  </script>
                 </ul>
               </div>
             </li>
@@ -390,6 +422,12 @@ $isEmployee = ($role === 'employee');
               <a class="nav-link" href="<?= base_url('/view-calendar') ?>">
                 <i class="menu-icon mdi mdi-card-text-outline"></i>
                 <span class="menu-title">Attendance</span>
+              </a>
+            </li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/missing-punch-out-requests') ?>">
+                <i class="menu-icon mdi mdi-clock-alert-outline"></i>
+                <span class="menu-title">Missing Punch Out Request</span>
               </a>
             </li>
           <?php endif; ?>
