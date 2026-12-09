@@ -333,6 +333,8 @@ $routes->post("/api/logout", "api\AuthController::logout");
 $routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
 $routes->get("/comp-off", "api\CompOffController::index");
 $routes->get("/attendance-dashboard", "api\AttendanceDashboardController::index");
+$routes->get("/employee-dashboard", "api\EmployeeDashboardController::index");
+$routes->get("/financial-dashboard", "api\FinancialDashboardController::index");
 
 $routes->get("/city", "api\CityController::creates");
 $routes->get("/cityview", "api\CityController::display");
@@ -1151,6 +1153,12 @@ $routes->group(
 
         // Attendance Dashboard API
         $routes->get("attendance-dashboard/data", "AttendanceDashboardController::data");
+
+        // Employee Dashboard API
+        $routes->get("employee-dashboard/data", "EmployeeDashboardController::data");
+
+        // Financial Dashboard API
+        $routes->get("financial-dashboard/data", "FinancialDashboardController::data");
     
         //calculate salary
         $routes->post(

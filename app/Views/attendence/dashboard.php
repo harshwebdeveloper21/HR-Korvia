@@ -12,9 +12,55 @@
     .ad-split-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
     .ad-lb-header { background: #0f4a33; color: #fff; padding: 10px 14px; border-radius: 12px 12px 0 0; font-weight: 700; font-size: 13px; }
     .ad-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+    .exec-header-card {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 10px 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        border: 1px solid #eef2f6;
+        margin-bottom: 14px;
+    }
+    .exec-tabs-bar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #f1f5f9;
+        padding: 4px;
+        border-radius: 999px;
+        margin-top: 0;
+    }
+    .exec-tab-btn {
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .exec-tab-btn:hover { color: #1e293b; }
+    .exec-tab-btn.active {
+        background: #ffffff;
+        color: var(--hr-primary-text, #0b3d2e) !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
 </style>
 
 <div class="container-fluid py-3">
+    <!-- Dashboard Navigation Tabs -->
+    <div class="exec-header-card">
+        <div class="exec-tabs-bar" role="tablist">
+            <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('dashboard') ?>'">Main Overview</button>
+            <?php $adRole = strtolower((string) ($role ?? session()->get('role') ?? '')); if (in_array($adRole, ['admin', 'hr', 'branch_admin'], true) && ($adRole === 'admin' || can_view_salary())): ?>
+                <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('financial-dashboard') ?>'">Financial Dashboard</button>
+            <?php endif; ?>
+            <button type="button" class="exec-tab-btn active">Attendance Dashboard</button>
+            <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('employee-dashboard') ?>'">Employee Dashboard</button>
+        </div>
+    </div>
+
     <!-- Filter Bar -->
     <div class="ad-card p-3 mb-3 shadow-sm">
         <div class="row g-2 align-items-center">

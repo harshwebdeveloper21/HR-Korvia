@@ -70,6 +70,7 @@ class AttendanceDashboardController extends ResourceController
             'departments'  => $departments,
             'employees'    => $employees,
             'defaultMonth' => date('Y-m'),
+            'role'         => strtolower((string) ($user->role ?? '')),
         ]);
     }
 

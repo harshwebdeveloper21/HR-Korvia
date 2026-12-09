@@ -1306,7 +1306,11 @@
                     */ ?>
                     <div class="exec-tabs-bar" role="tablist">
                         <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
+                        <?php $execRole = strtolower((string) ($role ?? '')); if (in_array($execRole, ['admin', 'hr', 'branch_admin'], true) && ($execRole === 'admin' || can_view_salary())): ?>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('financial-dashboard') ?>'">Financial Dashboard</button>
+                        <?php endif; ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('attendance-dashboard') ?>'">Attendance Dashboard</button>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('employee-dashboard') ?>'">Employee Dashboard</button>
                         <?php /*
                         <button type="button" class="exec-tab-btn" data-exec-tab="finance">Finance</button>
                         <button type="button" class="exec-tab-btn" data-exec-tab="attendance">Attendance</button>
