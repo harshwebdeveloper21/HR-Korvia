@@ -158,7 +158,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12 mt-2 d-flex justify-content-end flex-wrap gap-4">
+                    <div class="col-12 mt-2 d-flex justify-content-start flex-wrap gap-5 ps-3">
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="ss_pf_enabled" checked>
                             <label class="form-check-label fw-semibold" for="ss_pf_enabled">Enable PF (12% Emp / 13% Er, Max ₹15,000)</label>
