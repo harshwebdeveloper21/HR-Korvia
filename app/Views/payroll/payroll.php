@@ -1251,7 +1251,8 @@
                             const tax = parseFloat($('#tax_deduction').val()) || 200;
                             const incentiveAmt = parseFloat($('#incentive_amount').val()) || 0;
                             const netSalary = baseSalary + overtimePay - salaryDeduction - tax + bonuses + incentiveAmt;
-                            $('#net_salary').val(netSalary.toFixed(2));
+                            const roundedNet = Math.ceil(Math.round(Math.max(netSalary, 0) * 100) / 100);
+                            $('#net_salary').val(roundedNet);
                         }
                     });
                 },
@@ -1329,7 +1330,8 @@
                 $('#perHourRateInfo').hide();
                 $('#presentDaysInfo').hide();
             }
-            $('#net_salary').val(Math.max(netSalary, 0).toFixed(2));
+            const roundedNet = Math.ceil(Math.round(Math.max(netSalary, 0) * 100) / 100);
+            $('#net_salary').val(roundedNet);
         }
 
         // Deduction info modal (user-wise, same as group view) – works on mobile
