@@ -1458,13 +1458,13 @@
                             </div>
                         </div>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>missing-punch-out'">
                                 <div class="exec-mini-top">
                                     <div class="exec-mini-left">
-                                        <div class="exec-mini-icon" style="background:#fee2e2;color:#dc2626;"><i class="mdi mdi-bell-alert-outline"></i></div>
-                                        <span class="exec-mini-count" id="exec-missing-punch" style="color:#dc2626;">0</span>
+                                        <div class="exec-mini-icon"><i class="mdi mdi-bell-alert-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-missing-punch">0</span>
                                     </div>
-                                    <span class="exec-mini-pill" style="background:#fee2e2;color:#b91c1c;">Recent</span>
+                                    <span class="exec-mini-pill">Recent</span>
                                 </div>
                                 <div class="exec-mini-bottom">
                                     <span class="exec-mini-label">Missing Punch Out</span>
