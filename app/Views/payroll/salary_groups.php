@@ -93,7 +93,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     <td class="fw-semibold">${escHtml(g.group_name)}</td>
                     <td>${Number(g.pf_enabled) === 1 ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-secondary">No</span>'}</td>
                     <td>${Number(g.pt_enabled) === 1 ? '<span class="badge bg-success">Yes (₹' + parseFloat(g.pt_amount || 200).toFixed(0) + ')</span>' : '<span class="badge bg-secondary">No</span>'}</td>
-                    <td>${active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>'}</td>
+                    <td>
+                        <button type="button" class="badge border-0 ${active ? 'bg-success' : 'bg-danger'}" style="cursor:pointer;"
+                            onclick="toggleSalaryGroupStatus(${g.id}, '${active ? 'inactive' : 'active'}')" title="Click to toggle status">
+                            ${active ? 'Active' : 'Inactive'}
+                        </button>
+                    </td>
                     <td class="text-center text-nowrap">
                         <button type="button" class="btn btn-sm btn-outline-primary btn-sg-edit"
                             data-id="${g.id}" data-name="${escHtml(g.group_name)}"
@@ -158,6 +163,23 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#sg_page_pt_amount').val($(this).data('pt-amount'));
         $('#sg_page_status').val($(this).data('status'));
     });
+
+    window.toggleSalaryGroupStatus = function (id, newStatus) {
+        $.ajax({
+            url: `<?= base_url('salary-groups') ?>/${id}`,
+            type: 'PUT',
+            headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
+            contentType: 'application/json',
+            data: JSON.stringify({ status: newStatus }),
+            success: function () {
+                Swal.fire('Success!', `Status changed to ${newStatus}.`, 'success')
+                    .then(() => location.reload());
+            },
+            error: function () {
+                Swal.fire('Error', 'Failed to update status.', 'error');
+            }
+        });
+    };
 
     window.deleteSalaryGroup = function (id) {
         $.ajax({
