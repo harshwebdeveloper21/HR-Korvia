@@ -1390,6 +1390,8 @@ $branchesList = $branchModel->getActiveBranches();
                                     icon: 'success',
                                     confirmButtonText: 'OK',
                                     customClass: { confirmButton: 'hr-btnbg' }
+                                }).then(() => {
+                                    window.location.reload();
                                 });
                                 updateAttendanceStatus();
                             } else {
@@ -1481,6 +1483,8 @@ $branchesList = $branchModel->getActiveBranches();
                                     icon: 'success',
                                     confirmButtonText: 'OK',
                                     customClass: { confirmButton: 'hr-btnbg' }
+                                }).then(() => {
+                                    window.location.reload();
                                 });
                                 setTimeout(() => updateAttendanceStatus(), 1000);
 
