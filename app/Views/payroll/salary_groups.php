@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 $tbody.html('<tr><td colspan="6" class="text-center text-muted">No data found</td></tr>');
                 return;
             }
+            window._sgList = list;
             let html = '';
             list.forEach((g, idx) => {
                 const active = (g.status ? g.status === 'active' : Number(g.is_active) === 1);
@@ -100,10 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         </button>
                     </td>
                     <td class="text-center text-nowrap">
-                        <button type="button" class="btn btn-sm btn-outline-primary btn-sg-edit"
-                            data-id="${g.id}" data-name="${escHtml(g.group_name)}"
-                            data-pf="${g.pf_enabled}" data-pt="${g.pt_enabled}"
-                            data-pt-amount="${g.pt_amount || 200}" data-status="${active ? 'active' : 'inactive'}">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-sg-edit" onclick="editSalaryGroup(${g.id})">
                             <i class="mdi mdi-pencil"></i>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-danger btn-sg-del" data-id="${g.id}" onclick="deleteSalaryGroup(${g.id})">
@@ -155,14 +153,18 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#sg_page_status').val('active');
     });
 
-    $(document).on('click', '.btn-sg-edit', function () {
-        $('#sg_page_edit_id').val($(this).data('id'));
-        $('#sg_page_name').val($(this).data('name'));
-        $('#sg_page_pf').prop('checked', Number($(this).data('pf')) === 1);
-        $('#sg_page_pt').prop('checked', Number($(this).data('pt')) === 1);
-        $('#sg_page_pt_amount').val($(this).data('pt-amount'));
-        $('#sg_page_status').val($(this).data('status'));
-    });
+    window.editSalaryGroup = function (id) {
+        const g = (window._sgList || []).find(item => Number(item.id) === Number(id));
+        if (!g) return;
+        const active = (g.status ? g.status === 'active' : Number(g.is_active) === 1);
+        $('#sg_page_edit_id').val(g.id);
+        $('#sg_page_name').val(g.group_name);
+        $('#sg_page_pf').prop('checked', Number(g.pf_enabled) === 1);
+        $('#sg_page_pt').prop('checked', Number(g.pt_enabled) === 1);
+        $('#sg_page_pt_amount').val(g.pt_amount || 200);
+        $('#sg_page_status').val(active ? 'active' : 'inactive');
+        $('#sg_page_name').focus();
+    };
 
     window.toggleSalaryGroupStatus = function (id, newStatus) {
         $.ajax({
