@@ -361,6 +361,7 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Manage Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
                 </ul>
               </div>
             </li>
@@ -375,6 +376,7 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Dept Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">My Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
                 </ul>
               </div>
             </li>
