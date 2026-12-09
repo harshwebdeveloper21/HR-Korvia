@@ -299,6 +299,7 @@ $isEmployee = ($role === 'employee');
               </a>
               <div class="collapse" id="ui-basic">
                 <ul class="nav flex-column sub-menu">
+                  <li class="nav-item"> <a class="nav-link" href="/employee-dashboard">Employee Dashboard</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/empview">Manage Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee">Add Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/gadget-issuance">Gadget Issuance</a></li>
@@ -307,6 +308,12 @@ $isEmployee = ($role === 'employee');
               </div>
             </li>
           <?php elseif ($isDeptManager || $isEmployee): ?>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/employee-dashboard') ?>">
+                <i class="menu-icon mdi mdi-account-box-outline"></i>
+                <span class="menu-title">Employee Dashboard</span>
+              </a>
+            </li>
             <li class="nav-item erp-entry">
               <a class="nav-link" href="<?= base_url('/organization-tree') ?>">
                 <i class="menu-icon mdi mdi-sitemap-outline"></i>
@@ -481,6 +488,9 @@ $isEmployee = ($role === 'employee');
               </a>
               <div class="collapse" id="tabs">
                 <ul class="nav flex-column sub-menu">
+                  <?php if ($isAdmin || can_view_salary()): ?>
+                    <li class="nav-item"> <a class="nav-link" href="/financial-dashboard">Financial Dashboard</a></li>
+                  <?php endif; ?>
                   <li class="nav-item"> <a class="nav-link" href="/payrollview">Manage Payroll</a></li>
                   <?php if (can_view_salary()): ?>
                     <li class="nav-item"> <a class="nav-link" href="/payroll">Add Payroll</a></li>
@@ -510,6 +520,13 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/offer-templates-view">Offer Letter Templates</a></li>
                 </ul>
               </div>
+            </li>
+          <?php elseif ($isBranchAdmin && can_view_salary()): ?>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/financial-dashboard') ?>">
+                <i class="menu-icon mdi mdi-currency-inr"></i>
+                <span class="menu-title">Financial Dashboard</span>
+              </a>
             </li>
           <?php endif; ?>
 
