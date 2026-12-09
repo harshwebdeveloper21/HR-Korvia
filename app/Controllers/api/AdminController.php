@@ -2695,4 +2695,97 @@ class AdminController extends ResourceController
         }
         return $this->response->setJSON(['count' => $count]);
     }
+
+    public function employeeLeaveBalancePage()
+    {
+        if (!$this->authService->check()) return redirect()->to('/login');
+        [$branches, $departments, $employees] = $this->getAttendanceFilterLists();
+        $db = \Config\Database::connect();
+        $leaveTypes = [];
+        try {
+            $leaveTypes = $db->table('leave_type')->select('id, leave_type')->orderBy('leave_type', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {}
+
+        return view('leaves/employee_leave_balance', [
+            'branches' => $branches,
+            'departments' => $departments,
+            'employees' => $employees,
+            'leaveTypes' => $leaveTypes,
+            'currentYear' => (int)date('Y'),
+        ]);
+    }
+
+    public function employeeLeaveBalanceData()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $employeeId = (int)($this->request->getGet('employee_id') ?? 0);
+        $leaveTypeId = (int)($this->request->getGet('leave_type_id') ?? 0);
+        $year = (int)($this->request->getGet('year') ?? date('Y'));
+        if ($employeeId <= 0) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select an employee.'])->setStatusCode(400);
+        }
+
+        $db = \Config\Database::connect();
+        $ltBuilder = $db->table('leave_type');
+        if ($leaveTypeId > 0) {
+            $ltBuilder->where('id', $leaveTypeId);
+        }
+        $leaveTypes = $ltBuilder->orderBy('leave_type', 'ASC')->get()->getResultArray();
+
+        $rows = [];
+        $totAssign = 0;
+        $totRemain = 0;
+        $totUsed = 0;
+        $totUnpaid = 0;
+
+        foreach ($leaveTypes as $idx => $lt) {
+            $ltId = (int)$lt['id'];
+            $assign = (float)($lt['number_of_leaves'] ?? 0);
+            $used = 0.0;
+            try {
+                $q = $db->query("
+                    SELECT COALESCE(SUM(no_of_day), 0) AS used_days
+                    FROM leaves
+                    WHERE user_id = ? AND leave_id = ? AND LOWER(status) = 'approved'
+                      AND YEAR(start_date) = ?
+                ", [$employeeId, $ltId, $year])->getRowArray();
+                $used = (float)($q['used_days'] ?? 0);
+            } catch (\Throwable $e) {}
+
+            $remain = max(0.0, $assign - $used);
+            $unpaid = max(0.0, $used - $assign);
+
+            $totAssign += $assign;
+            $totRemain += $remain;
+            $totUsed += $used;
+            $totUnpaid += $unpaid;
+
+            $rows[] = [
+                'sr' => $idx + 1,
+                'leave_type' => $lt['leave_type'],
+                'assign_leaves' => $assign,
+                'remaining_paid' => $remain,
+                'used_paid' => min($assign, $used),
+                'unpaid' => $unpaid,
+                'payout' => '0.00',
+                'carry_forward' => '0.00',
+            ];
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'rows' => $rows,
+            'summary' => [
+                'assign' => $totAssign,
+                'remaining' => $totRemain,
+                'used' => $totUsed,
+                'unpaid' => $totUnpaid,
+                'payout' => 0,
+                'carry_forward' => 0,
+            ],
+        ]);
+    }
 }

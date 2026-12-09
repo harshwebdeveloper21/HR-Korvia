@@ -118,9 +118,15 @@
                         <thead>
                             <tr>
                                 <th>No.</th>
+                                <th class="desktop-only-col">Status</th>
                                 <th>Leave Type</th>
+                                <th class="desktop-only-col">Short Name</th>
                                 <th class="desktop-only-col">Number of leaves</th>
                                 <th class="desktop-only-col">Allow Half Day</th>
+                                <th class="desktop-only-col">Attachment Required</th>
+                                <th class="desktop-only-col">Apply on Holiday</th>
+                                <th class="desktop-only-col">Applicable To</th>
+                                <th class="desktop-only-col">Description</th>
                                 <th class="desktop-only-col">Action</th>
                                 <th class="mobile-expand-col" style="width: 50px;">Details</th>
                             </tr>
@@ -160,6 +166,13 @@
                         tableRows += `
                      <tr data-id="${leaveType.id}">
                         <td>${index + 1}</td>
+                        <td class="desktop-only-col text-center">
+                            <div class="form-check form-switch d-flex justify-content-center mb-0 p-0" title="Active / Inactive">
+                                <input class="form-check-input m-0" type="checkbox" role="switch"
+                                    ${(leaveType.is_active === undefined || leaveType.is_active == 1) ? 'checked' : ''}
+                                    onchange="toggleLeaveTypeStatus(${leaveType.id}, this.checked ? 1 : 0)">
+                            </div>
+                        </td>
                         <td>
                             ${formattedName}
                             <div class="expanded-details" id="leavetype-details-${leaveType.id}" onclick="event.stopPropagation();">
@@ -177,8 +190,13 @@
                                 </div>
                             </div>
                         </td>
+                        <td class="desktop-only-col">${leaveType.short_name || '-'}</td>
                         <td class="desktop-only-col">${leaveType.number_of_leaves ? leaveType.number_of_leaves : 'N/A'}</td>
                         <td class="desktop-only-col">${allowHalfDay}</td>
+                        <td class="desktop-only-col">${leaveType.attachment_required || 'No'}</td>
+                        <td class="desktop-only-col">${leaveType.apply_on_holiday || 'No'}</td>
+                        <td class="desktop-only-col">${leaveType.applicable_to || 'All'}</td>
+                        <td class="desktop-only-col">${leaveType.description || '-'}</td>
                         <td class="desktop-only-col" style="display: flex; align-items: center; gap: 8px;">
                             <a href="/leave_type?id=${leaveType.id}" class="text-warning fs-5" title="Edit"><i class="mdi mdi-pencil"></i></a>
                             <a href="#" class="text-danger fs-5" title="Delete" data-id="${leaveType.id}" onclick="deleteLeave(event)"><i class="mdi mdi-delete"></i></a>
@@ -323,4 +341,22 @@
     });
 </script>
 
+<script>
+function toggleLeaveTypeStatus(id, isActive) {
+    const fd = new FormData();
+    fd.append('is_active', isActive);
+    fetch('/api/leavetype/' + id, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + localStorage.getItem('token'),
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: fd
+    }).then(r => r.json()).then(d => {
+        if (!d || d.status !== 'success') {
+            Swal.fire({ icon: 'error', title: 'Error', text: (d && d.message) || 'Failed to update status.' });
+        }
+    });
+}
+</script>
 <?= $this->endSection() ?>
