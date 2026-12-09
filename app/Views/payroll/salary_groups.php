@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             data-pt-amount="${g.pt_amount || 200}" data-status="${active ? 'active' : 'inactive'}">
                             <i class="mdi mdi-pencil"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger btn-sg-del" data-id="${g.id}">
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-sg-del" data-id="${g.id}" onclick="deleteSalaryGroup(${g.id})">
                             <i class="mdi mdi-delete"></i>
                         </button>
                     </td>
@@ -159,17 +159,24 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#sg_page_status').val($(this).data('status'));
     });
 
-    $(document).on('click', '.btn-sg-del', function () {
-        const id = $(this).data('id');
+    window.deleteSalaryGroup = function (id) {
         $.ajax({
             url: `<?= base_url('salary-groups') ?>/${id}`,
             type: 'DELETE',
             headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             success: function (res) {
-                Swal.fire('Done', res.message || 'Updated.', 'success');
+                Swal.fire('Done', res.message || 'Deleted.', 'success');
                 loadGroups();
+            },
+            error: function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';
+                Swal.fire('Error', msg, 'error');
             }
         });
+    };
+
+    $(document).on('click', '.btn-sg-del', function () {
+        window.deleteSalaryGroup($(this).data('id'));
     });
 
     loadGroups();
