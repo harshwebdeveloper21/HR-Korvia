@@ -1258,7 +1258,7 @@
                                 </button>
                                 <button type="button" class="staff-action-btn staff-btn-checkout" id="staff-btn-checkout"
                                     <?= !$isCheckedIn ? 'disabled' : '' ?>
-                                    onclick="var b=document.getElementById('check-in-btn'); if(b) b.click();">
+                                    onclick="var b=document.getElementById('check-out-btn'); if(b) b.click();">
                                     <i class="mdi mdi-logout"></i> Check Out
                                 </button>
                                 <button type="button" class="staff-action-btn staff-btn-lunch" id="staff-btn-lunch"
