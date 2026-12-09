@@ -1458,7 +1458,7 @@
                 }
                 let html = '<option value="">-- Select --</option>';
                 list.forEach(g => {
-                    html += `<option value="${g.id}">${g.name}</option>`;
+                    html += `<option value="${g.id}" data-pt="${g.pt_applicable ? 1 : 0}" data-pt-amount="${g.pt_amount || 0}">${g.name}</option>`;
                 });
                 $sg.html(html).prop('disabled', false);
             }).fail(() => $sg.html('<option value="">No data found</option>').prop('disabled', false));
@@ -1525,6 +1525,12 @@
             }
 
             $sg.on('change', function () {
+                const $opt = $(this).find('option:selected');
+                if ($(this).val()) {
+                    const ptOn = String($opt.data('pt')) === '1';
+                    const ptAmt = ptOn ? (parseFloat($opt.data('pt-amount')) || 0) : 0;
+                    $('#tax_deduction').val(ptAmt);
+                }
                 if ($br.val() && $dept.val()) loadEmps();
                 if ($('#user_id').val() && typeof calculatePayroll === 'function') {
                     calculatePayroll();
