@@ -309,6 +309,7 @@ $routes->post("/api/logout", "api\AuthController::logout");
 // Direct Daily Payroll & Monthly Comp-Off
 $routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
 $routes->get("/comp-off", "api\CompOffController::index");
+$routes->get("/attendance-dashboard", "api\AttendanceDashboardController::index");
 
 $routes->get("/city", "api\CityController::creates");
 $routes->get("/cityview", "api\CityController::display");
@@ -1111,6 +1112,9 @@ $routes->group(
         $routes->get("comp-off/list", "CompOffController::list");
         $routes->post("comp-off/save", "CompOffController::save");
         $routes->delete("comp-off/delete/(:num)", 'CompOffController::delete/$1');
+
+        // Attendance Dashboard API
+        $routes->get("attendance-dashboard/data", "AttendanceDashboardController::data");
     
         //calculate salary
         $routes->post(
