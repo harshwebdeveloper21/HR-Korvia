@@ -2442,4 +2442,257 @@ class AdminController extends ResourceController
 
         return $this->response->setJSON(['status' => 'success', 'weeks' => $weeks]);
     }
+
+    private function ensureMissingPunchOutRequestsTable(): void
+    {
+        $db = \Config\Database::connect();
+        $db->query("CREATE TABLE IF NOT EXISTS missing_punch_out_requests (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            attendance_id INT NOT NULL,
+            user_id INT NOT NULL,
+            branch_id INT NULL,
+            date DATE NOT NULL,
+            requested_check_out_time TIME NOT NULL,
+            reason VARCHAR(255) NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+            approved_by INT NULL,
+            created_at DATETIME NULL,
+            updated_at DATETIME NULL
+        )");
+    }
+
+    public function missingPunchOutRequestsPage()
+    {
+        if (!$this->authService->check()) return redirect()->to('/login');
+        $this->ensureMissingPunchOutRequestsTable();
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        $userId = (int)($user->sub ?? 0);
+        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+
+        $db = \Config\Database::connect();
+        $userRow = $db->table('users')->select('branch_id')->where('id', $userId)->get()->getRowArray();
+        $userBranchId = (int)($userRow['branch_id'] ?? 0);
+
+        $branches = [];
+        try {
+            $branches = $db->table('branches')->select('id, name AS branch_name')->where('deleted_at IS NULL')->orderBy('name', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {}
+
+        $filterBranchId = $this->request->getGet('branch_id');
+        if (in_array($role, ['branch_admin', 'department_manager']) && $userBranchId > 0) {
+            $filterBranchId = $userBranchId;
+        } elseif ($filterBranchId === null || $filterBranchId === '') {
+            $sessionBranch = $this->authService->getBranchId();
+            $filterBranchId = $sessionBranch ? (int)$sessionBranch : '';
+        } else {
+            $filterBranchId = (int)$filterBranchId;
+        }
+
+        $missingRecords = [];
+        $requests = [];
+
+        if ($isAdminView) {
+            $sql = "SELECT r.*, u.username, ui.firstname, ui.lastname, b.name AS branch_name, a.check_in_time
+                    FROM missing_punch_out_requests r
+                    LEFT JOIN users u ON u.id = r.user_id
+                    LEFT JOIN user_info ui ON ui.user_id = r.user_id
+                    LEFT JOIN branches b ON b.id = r.branch_id
+                    LEFT JOIN attendance a ON a.id = r.attendance_id
+                    WHERE 1=1";
+            $binds = [];
+            if (!empty($filterBranchId)) {
+                $sql .= " AND r.branch_id = ?";
+                $binds[] = (int)$filterBranchId;
+            }
+            $sql .= " ORDER BY CASE WHEN r.status = 'Pending' THEN 0 ELSE 1 END, r.created_at DESC";
+            $requests = $db->query($sql, $binds)->getResultArray();
+        } else {
+            $today = date('Y-m-d');
+            $missingRecords = $db->query("
+                SELECT a.id, a.date, a.check_in_time
+                FROM attendance a
+                WHERE a.user_id = ?
+                  AND a.date < ?
+                  AND a.check_in_time IS NOT NULL
+                  AND (a.check_out_time IS NULL OR a.check_out_time = '')
+                ORDER BY a.date DESC
+                LIMIT 30
+            ", [$userId, $today])->getResultArray();
+
+            $requests = $db->query("
+                SELECT r.*, a.check_in_time
+                FROM missing_punch_out_requests r
+                LEFT JOIN attendance a ON a.id = r.attendance_id
+                WHERE r.user_id = ?
+                ORDER BY r.created_at DESC
+            ", [$userId])->getResultArray();
+        }
+
+        return view('attendance/missing_punch_out_requests', [
+            'role' => $role,
+            'isAdminView' => $isAdminView,
+            'branches' => $branches,
+            'filterBranchId' => $filterBranchId,
+            'missingRecords' => $missingRecords,
+            'requests' => $requests,
+        ]);
+    }
+
+    public function submitMissingPunchOutRequest()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+        $this->ensureMissingPunchOutRequestsTable();
+
+        $user = $this->authService->user();
+        $userId = (int)($user->sub ?? 0);
+        $attendanceId = (int)($this->request->getPost('attendance_id') ?? 0);
+        $reqTime = trim((string)($this->request->getPost('requested_check_out_time') ?? ''));
+        $reason = trim((string)($this->request->getPost('reason') ?? ''));
+
+        if ($attendanceId <= 0 || !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $reqTime)) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select a valid punch-out time.'])->setStatusCode(400);
+        }
+        if (strlen($reqTime) === 5) $reqTime .= ':00';
+
+        $db = \Config\Database::connect();
+        $att = $db->table('attendance')->where('id', $attendanceId)->where('user_id', $userId)->get()->getRowArray();
+        if (!$att) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Attendance record not found.'])->setStatusCode(404);
+        }
+        $uRow = $db->table('users')->select('branch_id')->where('id', $userId)->get()->getRowArray();
+
+        $db->table('missing_punch_out_requests')->insert([
+            'attendance_id' => $attendanceId,
+            'user_id' => $userId,
+            'branch_id' => $uRow['branch_id'] ?? null,
+            'date' => $att['date'],
+            'requested_check_out_time' => $reqTime,
+            'reason' => $reason,
+            'status' => 'Pending',
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        try {
+            $empRow = $db->table('user_info')->select('firstname, lastname')->where('user_id', $userId)->get()->getRowArray();
+            $empName = trim(($empRow['firstname'] ?? '') . ' ' . ($empRow['lastname'] ?? '')) ?: ('Employee #' . $userId);
+            $admins = $db->table('users')->select('id')->where('is_deleted', 0)->whereIn('role', ['admin', 'hr'])->get()->getResultArray();
+            $notifData = json_encode([
+                'title' => 'Missing Punch Out Request',
+                'message' => $empName . ' requested punch-out for ' . date('d M Y', strtotime($att['date'])) . ' at ' . date('h:i A', strtotime($reqTime)) . '.',
+                'url' => '/missing-punch-out-requests',
+            ]);
+            foreach ($admins as $adm) {
+                $db->table('notifications')->insert([
+                    'sender_id' => $userId,
+                    'recipient_id' => (int)$adm['id'],
+                    'data' => $notifData,
+                    'is_read' => 0,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        } catch (\Throwable $e) {}
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Punch-out request submitted.',
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    public function actionMissingPunchOutRequest()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+        $this->ensureMissingPunchOutRequestsTable();
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
+        }
+
+        $reqId = (int)($this->request->getPost('request_id') ?? 0);
+        $action = strtolower(trim((string)($this->request->getPost('action') ?? '')));
+        if ($reqId <= 0 || !in_array($action, ['approve', 'reject'])) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Invalid request.'])->setStatusCode(400);
+        }
+
+        $db = \Config\Database::connect();
+        $req = $db->table('missing_punch_out_requests')->where('id', $reqId)->get()->getRowArray();
+        if (!$req) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Request not found.'])->setStatusCode(404);
+        }
+
+        if ($action === 'approve') {
+            $customTime = trim((string)($this->request->getPost('check_out_time') ?? ''));
+            if (preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $customTime)) {
+                if (strlen($customTime) === 5) $customTime .= ':00';
+            } else {
+                $customTime = $req['requested_check_out_time'];
+            }
+            $db->table('attendance')->where('id', $req['attendance_id'])->update([
+                'check_out_time' => $customTime,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+            $db->table('missing_punch_out_requests')->where('id', $reqId)->update([
+                'requested_check_out_time' => $customTime,
+                'status' => 'Approved',
+                'approved_by' => (int)($user->sub ?? 0),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        } else {
+            $db->table('missing_punch_out_requests')->where('id', $reqId)->update([
+                'status' => 'Rejected',
+                'approved_by' => (int)($user->sub ?? 0),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        try {
+            $adminId = (int)($user->sub ?? 0);
+            $msg = $action === 'approve'
+                ? 'Your missing punch-out request for ' . date('d M Y', strtotime($req['date'])) . ' was accepted and punch-out is done (' . date('h:i A', strtotime($customTime)) . ').'
+                : 'Your missing punch-out request for ' . date('d M Y', strtotime($req['date'])) . ' was rejected.';
+            $db->table('notifications')->insert([
+                'sender_id' => $adminId,
+                'recipient_id' => (int)$req['user_id'],
+                'data' => json_encode([
+                    'title' => $action === 'approve' ? 'Punch-Out Request Approved' : 'Punch-Out Request Rejected',
+                    'message' => $msg,
+                    'url' => '/missing-punch-out-requests',
+                ]),
+                'is_read' => 0,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {}
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => $action === 'approve' ? 'Punch-out approved and updated.' : 'Request rejected.',
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    public function missingPunchOutRequestCount()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['count' => 0]);
+        }
+        $count = 0;
+        try {
+            $db = \Config\Database::connect();
+            $count = (int)($db->query("SELECT COUNT(*) AS cnt FROM missing_punch_out_requests WHERE LOWER(status) = 'pending'")->getRowArray()['cnt'] ?? 0);
+        } catch (\Throwable $e) {
+            $count = 0;
+        }
+        return $this->response->setJSON(['count' => $count]);
+    }
 }

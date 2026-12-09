@@ -866,7 +866,7 @@ $branchesList = $branchModel->getActiveBranches();
                                 }
                                 break;
                             default:
-                                message = 'New notification';
+                                message = data.message || 'New notification';
                                 icon = 'mdi-bell-ring';
                         }
 

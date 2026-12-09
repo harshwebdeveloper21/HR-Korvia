@@ -124,6 +124,7 @@
                 <input type="date" name="date" class="mpo-date-input"
                        value="<?= esc($selectedDate) ?>"
                        max="<?= esc($yesterday) ?>"
+                       onchange="this.form.submit()"
                        required>
                 <button type="submit" class="mpo-btn">
                     <i class="mdi mdi-filter-outline"></i> Filter
