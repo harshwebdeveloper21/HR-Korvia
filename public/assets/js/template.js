@@ -34,7 +34,8 @@ $(document).ready(function () {
     '/jobview': [/^\/job(\/display\/\d+)?$/],
     '/candidateview': [/^\/candidate(\/\d+)?$/],
     '/addinterview': [/^\/interviews(\/\d+)?$/, /^\/interview\/display\/\d+$/, /^\/assessment(\/|$)/, /^\/candidate-documents(\/\d+)?$/],
-    '/onboardingview': [/^\/onboarding(\/\d+)?$/]
+    '/onboardingview': [/^\/onboarding(\/\d+)?$/],
+    '/holidays': [/^\/edit-holiday\/\d+$/]
   };
 
   $('.sidebar .nav-link').each(function () {

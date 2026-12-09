@@ -518,6 +518,7 @@ $routes->get("company-holidays", "api\HolidaysController::company_holidays");
 $routes->get("holidays", "api\HolidaysController::display_holidays");
 $routes->get("add", "api\HolidaysController::add_holidays");
 $routes->get("edit-holiday/(:num)", 'api\HolidaysController::edit/$1');
+$routes->get("holiday-groups", "api\HolidayGroupController::index");
 
 $routes->get("view-rules", "api\CompanyRulesController::display_rules");
 $routes->get("/creates-rules", "api\CompanyRulesController::create_rules");
@@ -612,6 +613,15 @@ $routes->group(
             'HolidaysController::edit_holiday/$1',
         );
         $routes->post("holidays/update", "HolidaysController::update");
+        $routes->get("holiday-groups/list", "HolidayGroupController::list");
+        $routes->post("holiday-groups/save", "HolidayGroupController::save");
+        $routes->post("holiday-groups/toggle/(:num)", 'HolidayGroupController::toggle/$1');
+        $routes->delete("holiday-groups/delete/(:num)", 'HolidayGroupController::delete/$1');
+        $routes->get("holiday-groups/details/(:num)", 'HolidayGroupController::details/$1');
+        $routes->post("holiday-groups/assign-holidays/(:num)", 'HolidayGroupController::assignHolidays/$1');
+        $routes->post("holiday-groups/assign-targets/(:num)", 'HolidayGroupController::assignTargets/$1');
+        $routes->post("holiday-groups/quick-add-holiday", "HolidayGroupController::quickAddHoliday");
+        $routes->post("holiday-groups/seed-year", "HolidayGroupController::seedYear");
         $routes->get("dashboardData", "AdminController::DashboardData");
         $routes->post(
             "upload_profile_image_admin",

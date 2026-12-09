@@ -104,6 +104,58 @@ class HolidaysController extends BaseController
         return $calendars[(int)$year] ?? [];
     }
 
+    private function getActiveHolidayGroups($db): array
+    {
+        if (!$db->tableExists('holiday_groups')) {
+            return [];
+        }
+        return $db->table('holiday_groups')
+            ->select('id, group_name')
+            ->where('status', 'active')
+            ->orderBy('is_default', 'DESC')
+            ->orderBy('group_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    private function getHolidayGroupMap($db): array
+    {
+        $map = [];
+        if (!$db->tableExists('holiday_group_items') || !$db->tableExists('holiday_groups')) {
+            return $map;
+        }
+        $rows = $db->table('holiday_group_items hgi')
+            ->select('hgi.holiday_id, hg.id AS group_id, hg.group_name')
+            ->join('holiday_groups hg', 'hg.id = hgi.holiday_group_id', 'inner')
+            ->orderBy('hg.group_name', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($rows as $r) {
+            $hid = (int) $r['holiday_id'];
+            $map[$hid]['ids'][]   = (int) $r['group_id'];
+            $map[$hid]['names'][] = $r['group_name'];
+        }
+        return $map;
+    }
+
+    private function syncHolidayGroups($db, int $holidayId, array $groupIds): void
+    {
+        if (!$db->tableExists('holiday_group_items')) {
+            return;
+        }
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $groupIds))));
+        $db->table('holiday_group_items')->where('holiday_id', $holidayId)->delete();
+        if (!empty($cleanIds)) {
+            $now   = date('Y-m-d H:i:s');
+            $batch = array_map(static fn(int $gid): array => [
+                'holiday_group_id' => $gid,
+                'holiday_id'       => $holidayId,
+                'created_at'       => $now,
+            ], $cleanIds);
+            $db->table('holiday_group_items')->insertBatch($batch);
+        }
+    }
+
     public function company_holidays()
     {
         return view('holidays/show');
@@ -115,17 +167,24 @@ class HolidaysController extends BaseController
     }
     public function add_holidays()
     {
-        return view('holidays/holidays_add');
+        $db = \Config\Database::connect();
+        return view('holidays/holidays_add', [
+            'holidayGroups' => $this->getActiveHolidayGroups($db),
+        ]);
     }
     public function edit()
     {
-        return view('holidays/edit_holiday');
+        $db = \Config\Database::connect();
+        return view('holidays/edit_holiday', [
+            'holidayGroups' => $this->getActiveHolidayGroups($db),
+        ]);
     }
 
 
     public function get_holidays()
     {
-        $year = $this->request->getGet('year');
+        $year    = $this->request->getGet('year');
+        $groupId = (int) ($this->request->getGet('group_id') ?? 0);
 
         $builder = $this->holidayCalendarModel->orderBy('holiday_date', 'ASC');
 
@@ -135,19 +194,35 @@ class HolidaysController extends BaseController
 
         $holidays = $builder->findAll();
 
-        // Fetch distinct years from database
+        // Fetch distinct years and holiday groups from database
         $db = \Config\Database::connect();
         $yearsQuery = $db->query("SELECT DISTINCT YEAR(holiday_date) as yr FROM holiday_calendar ORDER BY yr ASC")->getResultArray();
         $dbYears = array_filter(array_column($yearsQuery, 'yr'));
 
+        $groupMap = $this->getHolidayGroupMap($db);
+        $enriched = [];
+        foreach ($holidays as $h) {
+            $hid = (int) ($h['id'] ?? 0);
+            $gIds = $groupMap[$hid]['ids'] ?? [];
+            $gNames = $groupMap[$hid]['names'] ?? [];
+            if ($groupId > 0 && !in_array($groupId, $gIds, true)) {
+                continue;
+            }
+            $h['group_ids']   = $gIds;
+            $h['group_names'] = $gNames;
+            $enriched[]       = $h;
+        }
+
         // Supported years list
-        $allYears = array_unique(array_merge([2024, 2025, 2026, 2027, 2028, 2029, 2030], $dbYears));
+        $curYr = (int) date('Y');
+        $allYears = array_unique(array_merge(range(min(2024, $curYr - 2), max(2030, $curYr + 4)), $dbYears));
         sort($allYears);
 
         return $this->response->setJSON([
-            'status' => 'success',
-            'data' => $holidays,
-            'years' => array_values($allYears),
+            'status'        => 'success',
+            'data'          => $enriched,
+            'groups'        => $this->getActiveHolidayGroups($db),
+            'years'         => array_values($allYears),
             'selected_year' => $year ?: date('Y')
         ]);
     }
@@ -243,14 +318,16 @@ class HolidaysController extends BaseController
         }
 
         $holidays = $builder->findAll();
+        $db       = \Config\Database::connect();
+        $groupMap = $this->getHolidayGroupMap($db);
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle($sheetTitle);
 
         // Header definitions
-        $headers = ['No.', 'Holiday Title', 'Holiday Date', 'Day', 'Description'];
-        $cols = ['A', 'B', 'C', 'D', 'E'];
+        $headers = ['No.', 'Holiday Title', 'Holiday Date', 'Day', 'Description', 'Group Name'];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F'];
         foreach ($headers as $idx => $header) {
             $sheet->setCellValue($cols[$idx] . '1', $header);
         }
@@ -261,7 +338,7 @@ class HolidaysController extends BaseController
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E66136']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
         ];
-        $sheet->getStyle('A1:E1')->applyFromArray($headerStyle);
+        $sheet->getStyle('A1:F1')->applyFromArray($headerStyle);
         $sheet->getRowDimension(1)->setRowHeight(28);
 
         $rowNum = 2;
@@ -269,16 +346,18 @@ class HolidaysController extends BaseController
             $timestamp = strtotime($item['holiday_date']);
             $formattedDate = date('d M Y', $timestamp);
             $dayName = date('l', $timestamp);
+            $gNames = implode(', ', $groupMap[(int) ($item['id'] ?? 0)]['names'] ?? []);
 
             $sheet->setCellValue('A' . $rowNum, $i + 1);
             $sheet->setCellValue('B' . $rowNum, $item['title']);
             $sheet->setCellValue('C' . $rowNum, $formattedDate);
             $sheet->setCellValue('D' . $rowNum, $dayName);
             $sheet->setCellValue('E' . $rowNum, $item['description'] ?? '');
+            $sheet->setCellValue('F' . $rowNum, $gNames ?: '-');
 
             // Alternate row fill
             if ($rowNum % 2 == 0) {
-                $sheet->getStyle("A{$rowNum}:E{$rowNum}")->getFill()
+                $sheet->getStyle("A{$rowNum}:F{$rowNum}")->getFill()
                     ->setFillType(Fill::FILL_SOLID)
                     ->getStartColor()->setRGB('F8F9FA');
             }
@@ -331,6 +410,10 @@ class HolidaysController extends BaseController
         ];
 
         if ($this->holidayCalendarModel->insert($insertData)) {
+            $newId = (int) $this->holidayCalendarModel->getInsertID();
+            if ($newId > 0 && array_key_exists('group_ids', $data)) {
+                $this->syncHolidayGroups(\Config\Database::connect(), $newId, (array) $data['group_ids']);
+            }
             return $this->response->setJSON([
                 'status'  => 'success',
                 'message' => 'Holiday added successfully.'
@@ -383,6 +466,9 @@ class HolidaysController extends BaseController
         ];
 
         if ($this->holidayCalendarModel->update($data['id'], $updateData)) {
+            if (array_key_exists('group_ids', $data)) {
+                $this->syncHolidayGroups(\Config\Database::connect(), (int) $data['id'], (array) $data['group_ids']);
+            }
             return $this->response->setJSON([
                 'status'  => 'success',
                 'message' => 'Holiday updated successfully.'
@@ -413,6 +499,10 @@ class HolidaysController extends BaseController
 
         // Perform delete
         if ($holidayModel->delete($id)) {
+            $db = \Config\Database::connect();
+            if ($db->tableExists('holiday_group_items')) {
+                $db->table('holiday_group_items')->where('holiday_id', (int) $id)->delete();
+            }
             return $this->response->setJSON([
                 'status' => 'success',
                 'message' => 'Holiday deleted successfully.'
@@ -435,9 +525,13 @@ class HolidaysController extends BaseController
                 'message' => 'Holiday not found.'
             ], 404);
         }
+        $db = \Config\Database::connect();
+        $groupMap = $this->getHolidayGroupMap($db);
+        $holiday['group_ids'] = $groupMap[(int) $id]['ids'] ?? [];
         return $this->response->setJSON([
-            'status' => 'success',
+            'status'  => 'success',
             'holiday' => $holiday,
+            'groups'  => $this->getActiveHolidayGroups($db),
         ]);
     }
 }

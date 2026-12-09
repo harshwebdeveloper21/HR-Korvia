@@ -214,8 +214,13 @@
 
                     <div class="d-md-flex gap-2 align-items-center">
                         <!-- Year Filter -->
-                        <select class="form-select" id="holidayYearFilter" style="min-width: 130px; width: auto;">
+                        <select class="form-select" id="holidayYearFilter" style="min-width: 115px; width: auto;">
                             <!-- Populated dynamically by JS -->
+                        </select>
+
+                        <!-- Holiday Group Filter -->
+                        <select class="form-select" id="holidayGroupFilter" style="min-width: 150px; width: auto;">
+                            <option value="0">All Holiday Groups</option>
                         </select>
 
                         <!-- Auto-Generate Dropdown -->
@@ -275,6 +280,7 @@
                                 <th>Title</th>
                                 <th class="desktop-only-col">Holiday Date</th>
                                 <th class="desktop-only-col">Description</th>
+                                <th class="desktop-only-col">Group Name</th>
                                 <th class="desktop-only-col action-column" style="width: 130px;">Action</th>
                                 <th class="mobile-expand-col" style="width: 50px;">Details</th>
                             </tr>
@@ -291,6 +297,11 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     let selectedYear = '<?= date('Y') ?>';
+    let selectedGroupId = '0';
+
+    function escHolidayHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
 
     function formatHolidayDate(dateStr) {
         if (!dateStr) return '';
@@ -306,17 +317,18 @@
         return dateStr;
     }
 
-    function fetchHolidays(yearToFetch) {
+    function fetchHolidays(yearToFetch, groupToFetch) {
         const token = localStorage.getItem('token');
         const reqYear = yearToFetch || selectedYear;
+        const reqGroup = (groupToFetch !== undefined ? groupToFetch : selectedGroupId) || '0';
 
         $.ajax({
-            url: `<?= base_url('api/get_holidays') ?>?year=${reqYear}`,
+            url: `/api/get_holidays?year=${encodeURIComponent(reqYear)}&group_id=${encodeURIComponent(reqGroup)}`,
             type: 'GET',
-            headers: {
+            headers: token ? {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json',
-            },
+            } : { 'Content-Type': 'application/json' },
             success: function(response) {
                 if (response.status === 'success') {
                     // Populate Year dropdown if not yet populated
@@ -329,13 +341,21 @@
                         $('#holidayYearFilter').html(yearOpts);
                     }
 
+                    if (Array.isArray(response.groups)) {
+                        let gOpts = '<option value="0">All Holiday Groups</option>';
+                        response.groups.forEach(g => {
+                            gOpts += `<option value="${g.id}" ${String(g.id) === String(reqGroup) ? 'selected' : ''}>${escHolidayHtml(g.group_name)}</option>`;
+                        });
+                        $('#holidayGroupFilter').html(gOpts);
+                    }
+
                     $('.lbl-selected-year').text(reqYear === 'all' ? 'All' : reqYear);
                     $('.lbl-banner-year').text(reqYear);
 
                     const holidays = Array.isArray(response.data) ? response.data : [];
 
-                    // Show empty state alert if 0 holidays for specific year
-                    if (holidays.length === 0 && reqYear !== 'all') {
+                    // Show empty state alert if 0 holidays for specific year (and no group filter)
+                    if (holidays.length === 0 && reqYear !== 'all' && String(reqGroup) === '0') {
                         $('#emptyYearBanner').fadeIn();
                     } else {
                         $('#emptyYearBanner').hide();
@@ -348,11 +368,16 @@
                     holidays.forEach(holiday => {
                         const formattedName = holiday.title.charAt(0).toUpperCase() + holiday.title.slice(1).toLowerCase();
                         const displayDate = formatHolidayDate(holiday.holiday_date);
+                        const groupNames = Array.isArray(holiday.group_names) ? holiday.group_names : [];
+                        const groupHtml = groupNames.length
+                            ? groupNames.map(gn => `<span class="badge bg-success-subtle text-success border me-1 mb-1">${escHolidayHtml(gn)}</span>`).join('')
+                            : '<span class="text-muted">-</span>';
+                        const groupText = groupNames.length ? escHolidayHtml(groupNames.join(', ')) : '-';
                         tableRows += `
                         <tr>
                             <td class="capitalize-text">
                                 <div style="flex: 1;">
-                                    <span>${formattedName}</span>
+                                    <span>${escHolidayHtml(formattedName)}</span>
                                 <div class="expanded-details" id="holiday-details-${holiday.id}">
                                     <div class="detail-row">
                                         <span class="detail-label">Holiday Date:</span>
@@ -360,7 +385,11 @@
                                     </div>
                                     <div class="detail-row">
                                         <span class="detail-label">Description:</span>
-                                        <span class="detail-value">${holiday.description || ''}</span>
+                                        <span class="detail-value">${escHolidayHtml(holiday.description || '')}</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Group Name:</span>
+                                        <span class="detail-value">${groupText}</span>
                                     </div>
                                     <div class="detail-actions">
                                         <a href="/edit-holiday/${holiday.id}" class="btn btn-sm btn-warning"><i class="mdi mdi-pencil"></i> Edit</a>
@@ -370,7 +399,8 @@
                             </div>
                         </td>
                         <td class="desktop-only-col" data-order="${holiday.holiday_date}">${displayDate}</td>
-                        <td class="desktop-only-col capitalize-text">${holiday.description || ''}</td>
+                        <td class="desktop-only-col capitalize-text">${escHolidayHtml(holiday.description || '')}</td>
+                        <td class="desktop-only-col">${groupHtml}</td>
                         <td class="desktop-only-col">
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <a href="/edit-holiday/${holiday.id}" class="text-warning fs-5 edit-holiday" title="Edit">
@@ -400,7 +430,7 @@
                         order: [[1, 'asc']],
                         columnDefs: [
                             {
-                                targets: 4,
+                                targets: 5,
                                 orderable: false,
                                 searchable: false
                             }
@@ -467,7 +497,7 @@
                 });
 
                 $.ajax({
-                    url: '<?= base_url('api/holidays/auto-generate') ?>',
+                    url: '/api/holidays/auto-generate',
                     type: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -508,13 +538,19 @@
         // Year Filter change event
         $('#holidayYearFilter').on('change', function() {
             selectedYear = $(this).val();
-            fetchHolidays(selectedYear);
+            fetchHolidays(selectedYear, selectedGroupId);
+        });
+
+        // Group Filter change event
+        $('#holidayGroupFilter').on('change', function() {
+            selectedGroupId = $(this).val();
+            fetchHolidays(selectedYear, selectedGroupId);
         });
 
         // Export Button
         $('#btnExportHoliday').on('click', function() {
             const yr = $('#holidayYearFilter').val() || selectedYear;
-            window.location.href = `<?= base_url('api/holidays/export') ?>?year=${yr}`;
+            window.location.href = `/api/holidays/export?year=${encodeURIComponent(yr)}`;
         });
 
         // Delete holiday
@@ -534,7 +570,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: `<?= base_url('api/holioday/delete') ?>/${id}`,
+                        url: `/api/holioday/delete/${id}`,
                         type: 'POST',
                         headers: {
                             'Authorization': `Bearer ${token}`,
