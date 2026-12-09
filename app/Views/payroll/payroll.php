@@ -103,9 +103,44 @@
                     <input type="hidden" id="enable_tax" name="enable_tax">
                     <input type="hidden" id="tax_type" name="tax_type">
                     <!-- Employee Details Section -->
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label for="payroll_cascade_sg" class="form-label">Salary Group <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-account-group fs-5"></i></span>
+                                </div>
+                                <select id="payroll_cascade_sg" class="form-select" required>
+                                    <option value="">-- Select --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="payroll_cascade_branch" class="form-label">Branch <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-office-building fs-5"></i></span>
+                                </div>
+                                <select id="payroll_cascade_branch" class="form-select" required>
+                                    <option value="">-- Select --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label for="payroll_cascade_dept" class="form-label">Department <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-domain fs-5"></i></span>
+                                </div>
+                                <select id="payroll_cascade_dept" class="form-select" disabled required>
+                                    <option value="">-- Select --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                     <h5 class="mb-3">Employee Details</h5>
                     <div class="row">
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Employee Name</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -126,7 +161,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Salary Amount</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -137,7 +172,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Month & Year</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -147,7 +182,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Total Leaves Taken</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -158,7 +193,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Half-Day Leaves Taken</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -169,14 +204,14 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group" id="remaining_leave_balance_group">
+                        <div class="col-md-4 form-group" id="remaining_leave_balance_group">
                             <label class="form-label"><?= esc(defined('REMAINING_LEAVE_BALANCE_LABEL') ? REMAINING_LEAVE_BALANCE_LABEL : 'Remaining Leave Balance') ?></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-calendar-check fs-5"></i></span>
                                 </div>
                                 <input type="text" class="form-control" id="remaining_leave_balance_display"
-                                    value="<?= (int) (defined('DEFAULT_TOTAL_LEAVE_BALANCE') ? DEFAULT_TOTAL_LEAVE_BALANCE : 180) ?> days" readonly />
+                                    value="0 days" readonly />
                             </div>
                         </div>
 
@@ -262,7 +297,7 @@
                     <h5 class="mb-3 mt-4">Salary Breakdown</h5>
                     <div class="row">
                         <!-- Payroll Type Specific Info -->
-                        <div class="col-md-6 form-group" id="payrollTypeInfo" style="display:none;">
+                        <div class="col-md-4 form-group" id="payrollTypeInfo" style="display:none;">
                             <label class="form-label" id="payrollTypeLabel"></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -289,7 +324,7 @@
                                 <input type="text" class="form-control" id="per_hour_rate_display" readonly />
                             </div>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Working Days</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -299,7 +334,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Unpaid Leaves</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -309,7 +344,7 @@
                                 <input type="text" class="form-control" id="unpaid_leaves_display" readonly />
                             </div>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Tax Deduction</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -343,7 +378,7 @@
                             </div> -->
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Salary Deduction</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -371,7 +406,7 @@
                             </div>
                         </div> -->
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Incentive</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -381,7 +416,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Net Salary</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -391,7 +426,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Payment Date</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -401,7 +436,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label class="form-label">Payment Status</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -545,10 +580,9 @@
                     const finalRemaining = remainingAvailable - suggestedUsed;
                     $('#remaining_paid_leaves').val(finalRemaining.toFixed(allowHalfDay ? 1 : 0));
                     $('#remaining_paid_leaves').attr('data-ogvalue', remainingAvailable);
-                    const totalBalance = <?= (float) (defined('DEFAULT_TOTAL_LEAVE_BALANCE') ? DEFAULT_TOTAL_LEAVE_BALANCE : 180) ?>;
-                    const usedLeaves = parseFloat($('#total_leaves').val()) || 0;
-                    const remBalance = Math.max(0, totalBalance - usedLeaves);
-                    $('#remaining_leave_balance_display').val(remBalance + ' days');
+                    const totalTaken = (parseFloat($('#total_leaves').val()) || 0) + ((parseFloat($('#total_halfday_leaves').val()) || 0) * 0.5);
+                    const empRemaining = Math.max(0, (parseFloat(remainingAvailable) || 0) - totalTaken);
+                    $('#remaining_leave_balance_display').val(empRemaining + ' days');
 
                     calculateNetSalary();
                 },
@@ -607,7 +641,7 @@
             const csrfHash = $('meta[name="csrf-token"]').attr('content');
             formData.append(csrfName, csrfHash);
 
-            $('#loader').show();
+            $('#salary_amount').val('').attr('placeholder', 'Loading...');
 
             $.ajax({
                 url: url,
@@ -618,6 +652,7 @@
                 contentType: false,
                 success: function (response) {
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
 
                     if (response.status === 'success') {
                         Swal.fire({
@@ -643,6 +678,7 @@
                 },
                 error: function (xhr) {
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
 
                     let message = xhr.responseJSON?.message || 'An error occurred';
 
@@ -878,7 +914,7 @@
 
             if (!userId) return;
 
-            $('#loader').show();
+            $('#salary_amount').val('').attr('placeholder', 'Loading...');
 
             fetch(`<?= base_url("api/get-salary") ?>?user_id=${userId}&month_year=${monthYear}`)
                 .then(response => response.json())
@@ -929,10 +965,12 @@
                     }
 
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
                 })
                 .catch(error => {
                     console.error('Error fetching user data:', error);
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
@@ -965,7 +1003,7 @@
             const [year, month] = monthYear.split('-');
             const payrollType = $('#payroll_type').val();
 
-            $('#loader').show();
+            $('#salary_amount').val('').attr('placeholder', 'Loading...');
 
             // Fetch leaves and half-days
              
@@ -1029,11 +1067,13 @@
                 dataType: 'json',
                 success: function (res) {
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
                     $('#working_days_display').val(res.working_days || 0);
                     calculateNetSalary();
                 },
                 error: function () {
                     $('#loader').hide();
+                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
                     console.error('Failed to fetch working days');
                     calculateNetSalary();
                 }
@@ -1346,6 +1386,98 @@
                 }
             });
         });
+
+        // Cascading Dropdowns: Salary Group -> Branch -> Department -> Employee
+        (function initPayrollCascade() {
+            const $sg   = $('#payroll_cascade_sg');
+            const $br   = $('#payroll_cascade_branch');
+            const $dept = $('#payroll_cascade_dept');
+            const $emp  = $('#user_id');
+
+            function setLoading($el, text = 'Loading...') {
+                $el.html(`<option value="">${text}</option>`).prop('disabled', true);
+            }
+
+            setLoading($sg);
+            $.getJSON('<?= base_url('salary-groups') ?>', function (res) {
+                const list = (res && res.data) ? res.data : [];
+                if (!list.length) {
+                    $sg.html('<option value="">No data found</option>').prop('disabled', false);
+                    return;
+                }
+                let html = '<option value="">-- Select --</option>';
+                list.forEach(g => {
+                    html += `<option value="${g.id}">${g.name}</option>`;
+                });
+                $sg.html(html).prop('disabled', false);
+            }).fail(() => $sg.html('<option value="">No data found</option>').prop('disabled', false));
+
+            setLoading($br);
+            $.getJSON('<?= base_url('api/branches/list-all') ?>', function (res) {
+                const list = (res && res.data) ? res.data : [];
+                if (!list.length) {
+                    $br.html('<option value="">No data found</option>').prop('disabled', false);
+                    return;
+                }
+                let html = '<option value="">-- Select --</option>';
+                list.forEach(b => {
+                    html += `<option value="${b.id}">${b.name || b.branch_name}</option>`;
+                });
+                $br.html(html).prop('disabled', false);
+            }).fail(() => $br.html('<option value="">No data found</option>').prop('disabled', false));
+
+            function loadDepts(branchId) {
+                $dept.html('<option value="">-- Select --</option>').prop('disabled', true);
+                if (!branchId) return;
+                setLoading($dept);
+                $.getJSON(`<?= base_url('branches') ?>/${branchId}/departments`, function (res) {
+                    const list = (res && res.data) ? res.data : [];
+                    if (!list.length) {
+                        $dept.html('<option value="">No data found</option>').prop('disabled', false);
+                        return;
+                    }
+                    let html = '<option value="">-- Select --</option>';
+                    list.forEach(d => {
+                        html += `<option value="${d.id}">${d.department_name}</option>`;
+                    });
+                    $dept.html(html).prop('disabled', false);
+                }).fail(() => $dept.html('<option value="">No data found</option>').prop('disabled', false));
+            }
+
+            function loadEmps() {
+                const sgId   = $sg.val();
+                const brId   = $br.val();
+                const deptId = $dept.val();
+                if (!sgId || !brId || !deptId) return;
+
+                setLoading($emp);
+                $.getJSON('<?= base_url('employees') ?>', {
+                    salary_group_id: sgId,
+                    branch_id: brId,
+                    department_id: deptId
+                }, function (res) {
+                    const list = (res && res.data) ? res.data : [];
+                    if (!list.length) {
+                        $emp.html('<option value="">No data found</option>').prop('disabled', false);
+                        return;
+                    }
+                    let html = '<option value="">Select Employee</option>';
+                    list.forEach(e => {
+                        const name = ((e.firstname || '') + ' ' + (e.lastname || '')).trim() || e.username;
+                        html += `<option value="${e.id}">${e.employee_id ? e.employee_id + ' - ' : ''}${name}</option>`;
+                    });
+                    $emp.html(html).prop('disabled', false);
+                }).fail(() => $emp.html('<option value="">No data found</option>').prop('disabled', false));
+            }
+
+            $sg.on('change', function () {
+                if ($br.val() && $dept.val()) loadEmps();
+            });
+            $br.on('change', function () {
+                loadDepts($(this).val());
+            });
+            $dept.on('change', loadEmps);
+        })();
     });
 </script>
 <?= $this->endSection() ?>

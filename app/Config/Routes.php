@@ -31,6 +31,16 @@ $routes->delete('api/branches/(:num)',     'api\BranchController::delete/$1', ['
 $routes->post('api/branches/assign-hr',    'api\BranchController::assignHr', ['filter' => 'admin_only']);
 $routes->post('api/branches/toggle-transfer-permission', 'api\BranchController::toggleTransferPermission', ['filter' => 'admin_only']);
 $routes->post('api/branches/set-active',   'api\BranchController::setActiveBranch');
+$routes->get('branches/(:num)/departments', 'api\BranchController::departmentsByBranch/$1');
+$routes->get('employees',                   'api\EmployeeController::filterEmployees');
+
+// ── Dynamic Salary Groups ────────────────────────────────────────────────────
+$routes->get('salary-groups/manage',        'api\SalaryGroupController::manage');
+$routes->get('salary-groups',               'api\SalaryGroupController::index');
+$routes->get('salary-groups/all',           'api\SalaryGroupController::all');
+$routes->post('salary-groups',              'api\SalaryGroupController::store');
+$routes->put('salary-groups/(:num)',        'api\SalaryGroupController::update/$1');
+$routes->delete('salary-groups/(:num)',     'api\SalaryGroupController::delete/$1');
 
 // ── Branch Rules ─────────────────────────────────────────────────────────
 $routes->get('/branch-rules/edit',            'api\BranchRulesController::editPage');

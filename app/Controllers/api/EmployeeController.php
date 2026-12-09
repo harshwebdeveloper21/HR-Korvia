@@ -2451,4 +2451,62 @@ class EmployeeController extends ResourceController
         $writer->save('php://output');
         exit;
     }
+
+    /**
+     * GET /employees?branch_id=&department_id=&salary_group_id=
+     */
+    public function filterEmployees()
+    {
+        $branchId      = (int) ($this->request->getGet('branch_id') ?? 0);
+        $departmentId  = (int) ($this->request->getGet('department_id') ?? 0);
+        $salaryGroupId = (int) ($this->request->getGet('salary_group_id') ?? 0);
+
+        if ($branchId <= 0 || $departmentId <= 0 || $salaryGroupId <= 0) {
+            return $this->failValidationErrors([
+                'branch_id'       => $branchId <= 0 ? 'Branch is required.' : null,
+                'department_id'   => $departmentId <= 0 ? 'Department is required.' : null,
+                'salary_group_id' => $salaryGroupId <= 0 ? 'Salary Group is required.' : null,
+            ]);
+        }
+
+        try {
+            $db = \Config\Database::connect();
+            $hasEss = $db->tableExists('employee_salary_structures');
+            $hasEssGroup = $hasEss && $db->fieldExists('salary_group_id', 'employee_salary_structures');
+            $hasUiGroup  = $db->fieldExists('salary_group_id', 'user_info');
+
+            $select = 'u.id, u.username, ui.firstname, ui.lastname, u.branch_id, ui.department_id';
+            if ($db->fieldExists('emp_code', 'user_info')) {
+                $select .= ', ui.emp_code as employee_id';
+            } elseif ($db->fieldExists('employee_id', 'user_info')) {
+                $select .= ', ui.employee_id';
+            }
+
+            $builder = $db->table('users u')
+                ->select($select)
+                ->join('user_info ui', 'ui.user_id = u.id', 'inner')
+                ->where('u.branch_id', $branchId)
+                ->where('ui.department_id', $departmentId);
+
+            if ($hasEssGroup || $hasUiGroup) {
+                if ($hasEssGroup) {
+                    $builder->join('employee_salary_structures ess', 'ess.employee_id = u.id', 'left');
+                }
+                $builder->groupStart();
+                if ($hasEssGroup) {
+                    $builder->where('ess.salary_group_id', $salaryGroupId)
+                        ->orWhere('ess.salary_group_id IS NULL', null, false);
+                }
+                if ($hasUiGroup) {
+                    $builder->orWhere('ui.salary_group_id', $salaryGroupId);
+                }
+                $builder->groupEnd();
+            }
+
+            $employees = $builder->orderBy('ui.firstname', 'ASC')->get()->getResultArray();
+            return $this->respond(['status' => true, 'data' => $employees]);
+        } catch (\Throwable $e) {
+            return $this->failServerError($e->getMessage());
+        }
+    }
 }

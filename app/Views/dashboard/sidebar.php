@@ -453,6 +453,7 @@ $isEmployee = ($role === 'employee');
                     <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/direct-payroll">Direct Daily Payroll</a></li>
+                    <li class="nav-item"> <a class="nav-link" href="/salary-groups/manage">Salary Groups</a></li>
                   <?php endif; ?>
                 </ul>
               </div>
