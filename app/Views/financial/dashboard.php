@@ -5,6 +5,7 @@
     .fd-page {
         font-family: "Manrope", "Poppins", sans-serif;
         color: #1e293b;
+        overflow-x: hidden;
     }
     .fd-card {
         background: #ffffff;
@@ -44,6 +45,35 @@
         background: #ffffff;
         color: var(--hr-primary-text, #0b5d46) !important;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    @media (max-width: 767.98px) {
+        .fd-header-card {
+            padding: 10px 12px;
+            border-radius: 12px;
+            gap: 10px !important;
+        }
+        .fd-tabs-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+            border-radius: 12px;
+            gap: 4px;
+            padding: 4px;
+        }
+        .fd-tab-btn {
+            padding: 8px 6px;
+            font-size: 11.5px;
+            border-radius: 9px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+    @media (max-width: 991.98px) {
+        .fd-page {
+            padding-bottom: 74px !important;
+        }
     }
     .fd-pill-live {
         display: inline-flex;
@@ -258,10 +288,10 @@
         </div>
 
         <div class="fd-tabs-bar" role="tablist">
-            <button type="button" class="fd-tab-btn" onclick="window.location.href='<?= base_url('dashboard') ?>'">Main Overview</button>
+            <button type="button" class="fd-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
             <button type="button" class="fd-tab-btn active">Financial Dashboard</button>
-            <button type="button" class="fd-tab-btn" onclick="window.location.href='<?= base_url('attendance-dashboard') ?>'">Attendance Dashboard</button>
-            <button type="button" class="fd-tab-btn" onclick="window.location.href='<?= base_url('employee-dashboard') ?>'">Employee Dashboard</button>
+            <button type="button" class="fd-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
+            <button type="button" class="fd-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
         </div>
     </div>
 
@@ -1009,9 +1039,22 @@
             department_id: document.getElementById('fdDeptFilter').value,
             year: document.getElementById('fdYearFilter').value
         });
+        const apiUrl = '/api/financial-dashboard/data?' + params.toString();
 
-        const res = await fetch('<?= base_url('api/financial-dashboard/data') ?>?' + params.toString(), { headers: authHeaders });
-        const json = await res.json();
+        let json = null;
+        try {
+            let res = await fetch(apiUrl, { headers: authHeaders, credentials: 'same-origin' });
+            let ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if ((!res.ok || !ctype.includes('application/json')) && token) {
+                res = await fetch(apiUrl, { credentials: 'same-origin' });
+                ctype = (res.headers.get('content-type') || '').toLowerCase();
+            }
+            if (res.ok && ctype.includes('application/json')) {
+                json = await res.json();
+            }
+        } catch (err) {
+            console.error('Financial dashboard fetch error:', err);
+        }
         if (!json || !json.status || !json.data) return;
 
         const d = json.data;
