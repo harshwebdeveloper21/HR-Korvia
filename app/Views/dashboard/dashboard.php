@@ -1306,6 +1306,7 @@
                     */ ?>
                     <div class="exec-tabs-bar" role="tablist">
                         <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('attendance-dashboard') ?>'">Attendance Dashboard</button>
                         <?php /*
                         <button type="button" class="exec-tab-btn" data-exec-tab="finance">Finance</button>
                         <button type="button" class="exec-tab-btn" data-exec-tab="attendance">Attendance</button>

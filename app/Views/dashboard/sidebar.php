@@ -359,9 +359,13 @@ $isEmployee = ($role === 'employee');
               </a>
               <div class="collapse" id="form-elements">
                 <ul class="nav flex-column sub-menu">
+                  <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Manage Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">Attendance</a></li>
-                  <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/view">View Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/add-attendance">Add Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/monthly-attendance">Monthly Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/weekly-attendance">Weekly Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/missing-punch-out">Missing Punch Out</a></li>
                 </ul>
               </div>

@@ -162,6 +162,13 @@ $routes->get(
 $routes->get("/dashboard", "api\AdminController::index");
 $routes->get("/missing-punch-out", "api\AdminController::missingPunchOutPage");
 $routes->post("/missing-punch-out/checkout", "api\AdminController::adminMissingPunchOutCheckout");
+$routes->get("/add-attendance", "api\AdminController::addAttendancePage");
+$routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
+$routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");
+$routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage");
+$routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
+$routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
+$routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
@@ -467,6 +474,13 @@ $routes->get("taskcontroller/getTasks", "api\TaskController::getTasks");
 $routes->get("/dashboard", "api\AdminController::index");
 $routes->get("/missing-punch-out", "api\AdminController::missingPunchOutPage");
 $routes->post("/missing-punch-out/checkout", "api\AdminController::adminMissingPunchOutCheckout");
+$routes->get("/add-attendance", "api\AdminController::addAttendancePage");
+$routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
+$routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");
+$routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage");
+$routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
+$routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
+$routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/profile", "api\AdminController::profile");
 
