@@ -21,7 +21,7 @@ class AttendanceDashboardController extends ResourceController
             return null;
         }
         $role = strtolower((string) ($user->role ?? ''));
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true)) {
+        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager', 'employee'], true)) {
             return false;
         }
         return $user;
@@ -55,22 +55,38 @@ class AttendanceDashboardController extends ResourceController
             ->get()
             ->getResultArray();
 
-        $employees = $db->table('users u')
-            ->select('u.id, u.branch_id, u.department_id, ui.firstname, ui.lastname, ui.employee_id as emp_code')
-            ->join('user_info ui', 'ui.user_id = u.id', 'inner')
+        $role   = strtolower((string) ($user->role ?? ''));
+        $userId = (int) ($user->sub ?? 0);
+
+        $empJoinType = ($role === 'employee') ? 'left' : 'inner';
+        $empQuery = $db->table('users u')
+            ->select('u.id, u.branch_id, u.department_id, COALESCE(ui.firstname, u.username) as firstname, ui.lastname, ui.employee_id as emp_code')
+            ->join('user_info ui', 'ui.user_id = u.id', $empJoinType)
             ->where('u.is_deleted', 0)
             ->where('u.role !=', 'admin')
             ->where("(LOWER(ui.status) NOT IN ('inactive', 'resigned', 'fired', 'removed') OR ui.status IS NULL)")
-            ->orderBy('ui.firstname', 'ASC')
-            ->get()
-            ->getResultArray();
+            ->orderBy('firstname', 'ASC');
+
+        if ($role === 'employee') {
+            $empQuery->where('u.id', $userId);
+        } elseif ($role === 'branch_admin' && !empty($user->branch_id)) {
+            $empQuery->where('u.branch_id', (int) $user->branch_id);
+        } elseif ($role === 'department_manager') {
+            $mgr = $db->table('users')->select('department_id')->where('id', $userId)->get()->getRowArray();
+            if (!empty($mgr['department_id'])) {
+                $empQuery->where('COALESCE(u.department_id, ui.department_id)', (int) $mgr['department_id']);
+            }
+        }
+
+        $employees = $empQuery->get()->getResultArray();
 
         return view('attendence/dashboard', [
-            'branches'     => $branches,
-            'departments'  => $departments,
-            'employees'    => $employees,
-            'defaultMonth' => date('Y-m'),
-            'role'         => strtolower((string) ($user->role ?? '')),
+            'branches'      => $branches,
+            'departments'   => $departments,
+            'employees'     => $employees,
+            'defaultMonth'  => date('Y-m'),
+            'role'          => $role,
+            'currentUserId' => $userId,
         ]);
     }
 
@@ -106,12 +122,24 @@ class AttendanceDashboardController extends ResourceController
             if (!empty($mgr['department_id'])) {
                 $departmentId = (int) $mgr['department_id'];
             }
+        } elseif ($role === 'employee') {
+            $employeeId   = (int) ($user->sub ?? 0);
+            $branchId     = 0;
+            $departmentId = 0;
+            if ($employeeId <= 0) {
+                [$yNum, $mNum] = array_map('intval', explode('-', $month));
+                return $this->respond([
+                    'status' => true,
+                    'data'   => $this->emptyPayload($month, cal_days_in_month(CAL_GREGORIAN, $mNum, $yNum)),
+                ]);
+            }
         }
 
         // 1. Active staff matching filters
+        $staffJoinType = ($role === 'employee') ? 'left' : 'inner';
         $staffBuilder = $db->table('users u')
-            ->select('u.id, u.branch_id, COALESCE(u.department_id, ui.department_id) as dept_id, ui.firstname, ui.lastname, ui.employee_id as emp_code, ui.profile_image, ui.working_location, d.department_name, des.designation_name')
-            ->join('user_info ui', 'ui.user_id = u.id', 'inner')
+            ->select('u.id, u.branch_id, COALESCE(u.department_id, ui.department_id) as dept_id, COALESCE(ui.firstname, u.username) as firstname, ui.lastname, ui.employee_id as emp_code, ui.profile_image, ui.working_location, d.department_name, des.designation_name')
+            ->join('user_info ui', 'ui.user_id = u.id', $staffJoinType)
             ->join('department d', 'd.id = COALESCE(u.department_id, ui.department_id)', 'left')
             ->join('designation des', 'des.id = ui.designation_id', 'left')
             ->where('u.is_deleted', 0)
