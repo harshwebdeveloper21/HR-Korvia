@@ -191,6 +191,170 @@
         background-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
         color: var(--hr-primary-text, #0b3d2e) !important;
     }
+
+    /* Staff Today's Hours Top Card */
+    .staff-hours-card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        border: 1px solid #eef2f6;
+        margin-bottom: 16px;
+    }
+    .staff-hours-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+    .staff-hours-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+    .staff-status-pill {
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12);
+        color: var(--hr-primary-text, #0b3d2e);
+    }
+    .staff-status-pill.is-idle {
+        background: #f1f5f9;
+        color: #475569;
+    }
+    .staff-status-pill.is-lunch {
+        background: #fef3c7;
+        color: #b45309;
+    }
+    .staff-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    .staff-ring-wrap {
+        position: relative;
+        width: 136px;
+        height: 136px;
+        margin: 0 auto;
+    }
+    .staff-ring-svg {
+        transform: rotate(-90deg);
+        width: 136px;
+        height: 136px;
+    }
+    .staff-ring-bg {
+        fill: none;
+        stroke: #f1f5f9;
+        stroke-width: 10;
+    }
+    .staff-ring-fg {
+        fill: none;
+        stroke: var(--hr-primary-text, #e66136);
+        stroke-width: 10;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.4s ease;
+    }
+    .staff-ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+    .staff-ring-sub {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        color: #64748b;
+        text-transform: uppercase;
+    }
+    .staff-ring-time {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .staff-ring-pct {
+        font-size: 11px;
+        color: #64748b;
+    }
+    .staff-action-btn {
+        width: 100%;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border: 1px solid transparent;
+    }
+    .staff-action-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+    .staff-btn-checkin {
+        background: var(--hr-primary-text, #0b3d2e);
+        color: #ffffff;
+    }
+    .staff-btn-checkin:not(:disabled):hover {
+        opacity: 0.9;
+    }
+    .staff-btn-checkout {
+        background: #ffffff;
+        color: var(--hr-primary-text, #0b3d2e);
+        border-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.35);
+    }
+    .staff-btn-checkout:not(:disabled):hover {
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.06);
+    }
+    .staff-btn-lunch {
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12);
+        color: var(--hr-primary-text, #0b3d2e);
+        border-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.25);
+    }
+    .staff-btn-lunch:not(:disabled):hover {
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.2);
+    }
+    .staff-hours-metrics {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: center;
+        padding: 12px 0 10px;
+        margin-top: 12px;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .staff-metric-label {
+        font-size: 11px;
+        color: #64748b;
+        display: block;
+    }
+    .staff-metric-val {
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .staff-hours-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 11.5px;
+        color: #64748b;
+    }
     /* Compact override for the 4 main summary cards to match .exec-mini-card */
     .smheghit {
         border-radius: 12px !important;
@@ -1039,6 +1203,91 @@
                                 </div>
                             <?php endforeach; ?>
                         </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                <?php
+                    $isCheckedIn = !empty($todayHoursData['is_checked_in']);
+                    $isOnLunch   = !empty($todayHoursData['is_on_lunch']);
+                    $workedStr   = $todayHoursData['hours_worked'] ?? '00:00:00';
+                    $remainStr   = $todayHoursData['remaining_hours'] ?? ($todayHoursData['standard_hours'] ?? '08:30:00');
+                    $stdStr      = $todayHoursData['standard_hours'] ?? '08:30:00';
+                    $lunchStr    = !empty($todayHoursData['lunch_duration']) ? $todayHoursData['lunch_duration'] : '00:00:00';
+                    $workedSec   = (int)($todayHoursData['hours_worked_seconds'] ?? 0);
+                    $stdSec      = (int)($todayHoursData['standard_hours_seconds'] ?? 30600);
+                    $pctDay      = $stdSec > 0 ? min(100, round(($workedSec / $stdSec) * 100)) : 0;
+                    $circumference = 364.42;
+                    $dashOffset  = $circumference - ($circumference * $pctDay / 100);
+                    $checkInAt   = !empty($todayHoursData['check_in_time']) ? date('h:i A', strtotime($todayHoursData['check_in_time'])) : 'Not checked in';
+                ?>
+                <div class="staff-hours-card d-block d-md-none">
+                    <div class="staff-hours-header">
+                        <h5 class="staff-hours-title">Today's Hours</h5>
+                        <?php if ($isOnLunch) : ?>
+                            <span class="staff-status-pill is-lunch"><span class="staff-status-dot"></span> On Lunch Break</span>
+                        <?php elseif ($isCheckedIn) : ?>
+                            <span class="staff-status-pill"><span class="staff-status-dot"></span> Currently Working</span>
+                        <?php else : ?>
+                            <span class="staff-status-pill is-idle"><span class="staff-status-dot"></span> Not Checked In</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="row align-items-center g-2">
+                        <div class="col-5 text-center">
+                            <div class="staff-ring-wrap">
+                                <svg class="staff-ring-svg" viewBox="0 0 136 136">
+                                    <circle class="staff-ring-bg" cx="68" cy="68" r="58"></circle>
+                                    <circle class="staff-ring-fg" id="staff-ring-fg" cx="68" cy="68" r="58"
+                                        stroke-dasharray="<?= $circumference ?>"
+                                        stroke-dashoffset="<?= $dashOffset ?>"></circle>
+                                </svg>
+                                <div class="staff-ring-center">
+                                    <span class="staff-ring-sub">WORKED</span>
+                                    <span class="staff-ring-time" id="staff-worked-time"><?= esc($workedStr) ?></span>
+                                    <span class="staff-ring-pct" id="staff-worked-pct"><?= $pctDay ?>% of day</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-7">
+                            <div class="d-flex flex-column gap-2">
+                                <button type="button" class="staff-action-btn staff-btn-checkin" id="staff-btn-checkin"
+                                    <?= $isCheckedIn ? 'disabled' : '' ?>
+                                    onclick="var b=document.getElementById('check-in-btn'); if(b) b.click();">
+                                    <i class="mdi mdi-login"></i> Check In
+                                </button>
+                                <button type="button" class="staff-action-btn staff-btn-checkout" id="staff-btn-checkout"
+                                    <?= !$isCheckedIn ? 'disabled' : '' ?>
+                                    onclick="var b=document.getElementById('check-in-btn'); if(b) b.click();">
+                                    <i class="mdi mdi-logout"></i> Check Out
+                                </button>
+                                <button type="button" class="staff-action-btn staff-btn-lunch" id="staff-btn-lunch"
+                                    <?= !$isCheckedIn ? 'disabled' : '' ?>
+                                    onclick="var b=document.getElementById('lunch-btn'); if(b) b.click();">
+                                    <i class="mdi mdi-silverware-fork-knife"></i> <?= $isOnLunch ? 'End Lunch Break' : 'Lunch Break' ?>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="staff-hours-metrics">
+                        <div>
+                            <span class="staff-metric-label">Remaining</span>
+                            <span class="staff-metric-val text-danger" id="staff-remaining-time"><?= esc($remainStr) ?></span>
+                        </div>
+                        <div>
+                            <span class="staff-metric-label">Lunch</span>
+                            <span class="staff-metric-val" style="color:#b45309;" id="staff-lunch-time"><?= esc($lunchStr) ?></span>
+                        </div>
+                        <div>
+                            <span class="staff-metric-label">Standard</span>
+                            <span class="staff-metric-val text-dark"><?= esc($stdStr) ?></span>
+                        </div>
+                    </div>
+                    <div class="staff-hours-footer">
+                        <span>Checked in at <?= esc($checkInAt) ?></span>
+                        <span class="d-inline-flex align-items-center gap-1" style="color:#0284c7;font-weight:600;">
+                            <span style="width:7px;height:7px;border-radius:50%;background:#0284c7;display:inline-block;"></span> Live updates
+                        </span>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -2162,7 +2411,7 @@
 
                         <?php if ($role == 'employee') : ?>
 
-                            <div class="col-xl-4 col-lg-6 col-sm-6 d-flex flex-column grid-margin sm-grid-margin stretch-card">
+                            <div class="col-xl-4 col-lg-6 col-sm-6 d-none d-md-flex flex-column grid-margin sm-grid-margin stretch-card">
                                 <div class="card card-rounded shadow-sm">
                                     <div class="card-body">
 
@@ -2231,7 +2480,7 @@
                             </div>
 
                             <!-- Today's Hours Worked and Remaining Hours Card -->
-                            <div class="col-xl-4 col-lg-6 col-sm-6 d-flex flex-column grid-margin sm-grid-margin stretch-card">
+                            <div class="col-xl-4 col-lg-6 col-sm-6 d-none d-md-flex flex-column grid-margin sm-grid-margin stretch-card">
                                 <div class="card card-rounded shadow-sm">
                                     <div class="card-body">
                                         <!-- Header -->
@@ -3655,6 +3904,21 @@
 
                 if (hoursBadge)  hoursBadge.textContent  = fmt(totalWorked);
                 if (remainBadge) remainBadge.textContent = fmt(totalRemaining);
+
+                const staffWorkedEl = document.getElementById('staff-worked-time');
+                const staffRemainEl = document.getElementById('staff-remaining-time');
+                const staffPctEl    = document.getElementById('staff-worked-pct');
+                const staffRingEl   = document.getElementById('staff-ring-fg');
+                if (staffWorkedEl) staffWorkedEl.textContent = fmt(totalWorked);
+                if (staffRemainEl) staffRemainEl.textContent = fmt(totalRemaining);
+                if (standardHoursSeconds > 0) {
+                    const staffPct = Math.min(100, Math.round((totalWorked / standardHoursSeconds) * 100));
+                    if (staffPctEl) staffPctEl.textContent = staffPct + '% of day';
+                    if (staffRingEl) {
+                        const circ = 364.42;
+                        staffRingEl.setAttribute('stroke-dashoffset', circ - (circ * staffPct / 100));
+                    }
+                }
 
                 if (hoursBar && standardHoursSeconds > 0) {
                     const pct = Math.min(100, (totalWorked / standardHoursSeconds) * 100);

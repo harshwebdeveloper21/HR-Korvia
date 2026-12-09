@@ -528,6 +528,15 @@ $branchesList = $branchModel->getActiveBranches();
             background: transparent !important;
         }
     }
+    @media (max-width: 767.98px) {
+        .check-in-out-container,
+        .check-in-out-container:not(.role-admin),
+        #lunch-btn,
+        #check-out-btn,
+        #check-in-btn {
+            display: none !important;
+        }
+    }
 </style>
 <nav class="navbar default-layout col-lg-12 col-12 p-0 fixed-top d-flex align-items-center flex-row">
 
@@ -582,7 +591,7 @@ $branchesList = $branchModel->getActiveBranches();
         <ul class="navbar-nav ms-auto">
 
             <!-- Check-In Buttons Container -->
-            <li class="nav-item d-flex align-items-center gap-2 check-in-out-container <?= $role === 'admin' ? 'role-admin' : '' ?>">
+            <li class="nav-item d-none d-md-flex align-items-center gap-2 check-in-out-container <?= $role === 'admin' ? 'role-admin' : '' ?>">
                 <!-- Face Check In Button (Hidden - auto modal instead) -->
                 <!--
                 <button id="face-check-in-btn" class="btn d-none align-items-center" data-bs-toggle="modal" data-bs-target="#faceCheckInModal"
