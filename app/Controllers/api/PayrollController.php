@@ -3866,6 +3866,10 @@ class PayrollController extends ResourceController
             }
         }
 
+        if (!class_exists(SalaryStructureController::class, false)) {
+            require_once APPPATH . 'Controllers/api/SalaryStructureController.php';
+        }
+
         $breakdown = SalaryStructureController::calculateBreakdown(
             $grossSalary,
             (string) ($structure['formula_mode'] ?? 'korvia_statutory'),
