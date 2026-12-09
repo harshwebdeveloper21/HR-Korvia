@@ -229,7 +229,7 @@
                                                     <span id="unpaid_leaves" class="fw-bold small text-danger"></span>
                                                 </div>
                                                 <div class="d-flex justify-content-between mb-2 pb-2">
-                                                    <span class="text-muted small"><?= esc(REMAINING_LEAVE_BALANCE_LABEL) ?></span>
+                                                    <span class="text-muted small"><?= esc(defined('REMAINING_LEAVE_BALANCE_LABEL') ? REMAINING_LEAVE_BALANCE_LABEL : 'Remaining Leave Balance') ?></span>
                                                     <span id="remaining_leave_balance" class="fw-bold small text-success"></span>
                                                 </div>
                                             </div>
