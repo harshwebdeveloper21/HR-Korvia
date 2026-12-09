@@ -1889,4 +1889,87 @@ class AdminController extends ResourceController
             ]
         ]);
     }
+
+    public function missingPunchOutPage()
+    {
+        if (!$this->authService->check()) {
+            return redirect()->to('/login');
+        }
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        $userId = (int)($user->sub ?? 0);
+        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        $today = date('Y-m-d');
+        $selectedDate = $this->request->getGet('date');
+        if (empty($selectedDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $selectedDate) || $selectedDate >= $today) {
+            $selectedDate = $yesterday;
+        }
+
+        $db = \Config\Database::connect();
+        $records = [];
+        try {
+            $sql = "SELECT a.id, a.user_id, a.date, a.check_in_time, a.status,
+                           u.username, ui.firstname, ui.lastname, ui.profile_image
+                    FROM attendance a
+                    LEFT JOIN users u ON u.id = a.user_id
+                    LEFT JOIN user_info ui ON ui.user_id = a.user_id
+                    WHERE a.date = ?
+                      AND a.check_in_time IS NOT NULL
+                      AND (a.check_out_time IS NULL OR a.check_out_time = '')";
+            $binds = [$selectedDate];
+            if (!$isAdminView) {
+                $sql .= " AND a.user_id = ?";
+                $binds[] = $userId;
+            }
+            $sql .= " ORDER BY a.check_in_time ASC";
+            $records = $db->query($sql, $binds)->getResultArray();
+        } catch (\Throwable $e) {
+            $records = [];
+        }
+
+        return view('attendance/missing_punch_out', [
+            'records' => $records,
+            'selectedDate' => $selectedDate,
+            'yesterday' => $yesterday,
+            'role' => $role,
+        ]);
+    }
+
+    public function adminMissingPunchOutCheckout()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
+        }
+
+        $attendanceId = (int)($this->request->getPost('attendance_id') ?? 0);
+        $checkOutTime = trim((string)($this->request->getPost('check_out_time') ?? ''));
+
+        if ($attendanceId <= 0 || !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $checkOutTime)) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Invalid attendance ID or check-out time.'])->setStatusCode(400);
+        }
+
+        if (strlen($checkOutTime) === 5) {
+            $checkOutTime .= ':00';
+        }
+
+        $db = \Config\Database::connect();
+        $db->table('attendance')->where('id', $attendanceId)->update([
+            'check_out_time' => $checkOutTime,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Check-out time updated successfully.',
+        ]);
+    }
 }

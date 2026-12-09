@@ -362,6 +362,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Manage Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/missing-punch-out">Missing Punch Out</a></li>
                 </ul>
               </div>
             </li>

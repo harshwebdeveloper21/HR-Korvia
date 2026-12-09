@@ -160,6 +160,8 @@ $routes->get(
 );
 
 $routes->get("/dashboard", "api\AdminController::index");
+$routes->get("/missing-punch-out", "api\AdminController::missingPunchOutPage");
+$routes->post("/missing-punch-out/checkout", "api\AdminController::adminMissingPunchOutCheckout");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
@@ -463,6 +465,8 @@ $routes->post(
 $routes->get("taskcontroller/getTasks", "api\TaskController::getTasks");
 
 $routes->get("/dashboard", "api\AdminController::index");
+$routes->get("/missing-punch-out", "api\AdminController::missingPunchOutPage");
+$routes->post("/missing-punch-out/checkout", "api\AdminController::adminMissingPunchOutCheckout");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/profile", "api\AdminController::profile");
 
