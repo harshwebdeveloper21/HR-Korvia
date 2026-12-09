@@ -185,6 +185,9 @@ $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
 $routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
 $routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
+$routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
+$routes->get("/allocate-id-card", "api\AdminController::allocateIdCardPage");
+$routes->get("/employee-qr/(:num)", "api\AdminController::employeeQrProfile/$1");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
@@ -505,6 +508,8 @@ $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
 $routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
 $routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
+$routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
+$routes->get("/employee-qr/(:num)", "api\AdminController::employeeQrProfile/$1");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/profile", "api\AdminController::profile");
 
