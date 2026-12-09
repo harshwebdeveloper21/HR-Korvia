@@ -100,9 +100,10 @@
     </div>
 
     <!-- Filter Bar -->
+    <?php $isEmpRole = ($adRole === 'employee'); ?>
     <div class="ad-card p-3 mb-3 shadow-sm">
         <div class="row g-2 align-items-center">
-            <div class="col-md-3">
+            <div class="col-md-3 <?= $isEmpRole ? 'd-none' : '' ?>">
                 <select id="adBranchFilter" class="form-select form-select-sm">
                     <option value="">All Branches</option>
                     <?php foreach (($branches ?? []) as $b): ?>
@@ -110,7 +111,7 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-3 <?= $isEmpRole ? 'd-none' : '' ?>">
                 <select id="adDeptFilter" class="form-select form-select-sm">
                     <option value="">All Departments</option>
                     <?php foreach (($departments ?? []) as $d): ?>
@@ -118,17 +119,19 @@
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
-                <select id="adEmpFilter" class="form-select form-select-sm">
-                    <option value="">All Staff</option>
+            <div class="<?= $isEmpRole ? 'col-md-6' : 'col-md-3' ?>">
+                <select id="adEmpFilter" class="form-select form-select-sm" <?= $isEmpRole ? 'disabled' : '' ?>>
+                    <?php if (!$isEmpRole): ?>
+                        <option value="">All Staff</option>
+                    <?php endif; ?>
                     <?php foreach (($employees ?? []) as $e): ?>
-                        <option value="<?= (int) $e['id'] ?>">
+                        <option value="<?= (int) $e['id'] ?>" <?= $isEmpRole ? 'selected' : '' ?>>
                             <?= esc(trim(($e['emp_code'] ? $e['emp_code'] . ' - ' : '') . ($e['firstname'] ?? '') . ' ' . ($e['lastname'] ?? ''))) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="<?= $isEmpRole ? 'col-md-6' : 'col-md-3' ?>">
                 <input type="month" id="adMonthFilter" class="form-control form-control-sm" value="<?= esc($defaultMonth ?? date('Y-m')) ?>">
             </div>
         </div>
@@ -379,9 +382,22 @@
             month: document.getElementById('adMonthFilter').value,
         });
 
-        const res = await fetch('/api/attendance-dashboard/data?' + params.toString(), { headers: authHeaders });
-        const json = await res.json();
-        if (!json.status) return;
+        const apiUrl = '/api/attendance-dashboard/data?' + params.toString();
+        let json = null;
+        try {
+            let res = await fetch(apiUrl, { headers: authHeaders, credentials: 'same-origin' });
+            let ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if ((!res.ok || !ctype.includes('application/json')) && token) {
+                res = await fetch(apiUrl, { credentials: 'same-origin' });
+                ctype = (res.headers.get('content-type') || '').toLowerCase();
+            }
+            if (res.ok && ctype.includes('application/json')) {
+                json = await res.json();
+            }
+        } catch (err) {
+            console.error('Attendance dashboard fetch error:', err);
+        }
+        if (!json || !json.status || !json.data) return;
         const d = json.data;
         const k = d.kpis;
         const total = Math.max(k.total_staff, 1);
