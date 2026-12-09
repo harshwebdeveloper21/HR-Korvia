@@ -3877,7 +3877,7 @@ class PayrollController extends ResourceController
 
         $breakdown = \App\Controllers\api\SalaryStructureController::calculateBreakdown(
             $grossSalary,
-            (string) ($structure['formula_mode'] ?? 'korvia_statutory'),
+            (string) ($structure['formula_mode'] ?? 'configurable_rules'),
             (string) ($structure['esic_mode'] ?? 'basic_21000'),
             $pfEnabled,
             $esicEnabled,

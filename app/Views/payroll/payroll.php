@@ -1144,6 +1144,7 @@
                     month: month,
                     payroll_type: payrollType,
                     salary_amount: baseSalary,
+                    salary_group_id: $('#payroll_cascade_sg').val() || '',
                     usedPaidLeaves: usedPaidLeaves,
                     total_leaves: parseFloat($('#total_leaves').val()) || 0,
                     total_halfday_leaves: parseFloat($('#total_halfday_leaves').val()) || 0
@@ -1525,6 +1526,9 @@
 
             $sg.on('change', function () {
                 if ($br.val() && $dept.val()) loadEmps();
+                if ($('#user_id').val() && typeof calculatePayroll === 'function') {
+                    calculatePayroll();
+                }
             });
             $br.on('change', function () {
                 loadDepts($(this).val());
