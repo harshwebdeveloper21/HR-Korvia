@@ -87,6 +87,9 @@ class SalaryStructureController extends ResourceController
         bool $esicEnabled = true,
         ?float $customPt = null
     ): array {
+        if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
+            require_once APPPATH . 'Helpers/payroll_helper.php';
+        }
         $gross = max(round($grossSalary, 2), 0.0);
 
         // Configurable rules mode (Section 7): Basic, HRA = Basic - Bonus, Bonus 8%, PF 0.75%/0.25%
@@ -104,7 +107,9 @@ class SalaryStructureController extends ResourceController
             $professionalTax   = $customPt !== null ? max(round($customPt, 2), 0.0) : (float) $settings['pt_amount'];
             $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
             $netSalaryRaw               = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
-            $netSalary                  = (float) roundSalary($netSalaryRaw);
+            $netSalary                  = function_exists('roundSalary')
+            ? (float) roundSalary($netSalaryRaw)
+            : (float) ceil(round($netSalaryRaw, 2));
             $totalEmployerContributions = round($pfEmployer + $esicEmployer, 2);
             $companyCtc                 = round($gross + $totalEmployerContributions, 2);
             $annualCompanyCtc           = round($companyCtc * 12, 2);
@@ -193,7 +198,9 @@ class SalaryStructureController extends ResourceController
         // 6. Totals & CTC (round payable Net Salary up to next whole rupee)
         $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
         $netSalaryRaw               = round(max($gross - $totalEmployeeDeductions, 0.0), 2);
-        $netSalary                  = (float) roundSalary($netSalaryRaw);
+        $netSalary                  = function_exists('roundSalary')
+            ? (float) roundSalary($netSalaryRaw)
+            : (float) ceil(round($netSalaryRaw, 2));
         $totalEmployerContributions = round($pfEmployer + $esicEmployer, 2);
         $companyCtc                 = round($gross + $totalEmployerContributions, 2);
         $annualCompanyCtc           = round($companyCtc * 12, 2);
