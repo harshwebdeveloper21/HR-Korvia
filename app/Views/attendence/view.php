@@ -683,7 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
         const tableHeader = document.getElementById('table-header');
         const tableData = document.getElementById('table-data');
-        const defaultImagePath = "<?= base_url(env('ImagePath') . 'upload/1789966027_54c5a38ccda20f7c2bac.jpg') ?>";
+        const defaultImagePath = "<?= base_url('assets/images/default_avatar.png') ?>";
         
         // Filter users
         const startOfMonthStr = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-01`;
@@ -759,7 +759,7 @@ document.addEventListener('DOMContentLoaded', () => {
             rows += `<tr class="employee-row">
                 <td class="employee-name" data-user-id="${user.user_id}" style="cursor:pointer;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <img src="${profileImage}" alt="Profile" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                        <img src="${profileImage}" alt="Profile" onerror="this.onerror=null;this.src='${defaultImagePath}';" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
                         <span class="capitalize-text">${user.employee_name}</span>
                     </div>
                 </td>`;
