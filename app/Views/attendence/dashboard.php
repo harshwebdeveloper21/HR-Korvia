@@ -2,7 +2,19 @@
 <?= $this->section("content") ?>
 
 <style>
-    .ad-kpi-card { border-radius: 12px; border: 1px solid #eef0f4; background: #fff; padding: 14px 16px; height: 100%; }
+    .ad-kpi-card { border-radius: 12px; border: 1px solid #eef0f4; background: #fff; padding: 14px 16px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+    a.ad-kpi-card, a.ad-card-link {
+        text-decoration: none !important;
+        color: inherit !important;
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    a.ad-kpi-card:hover, a.ad-card-link:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+        border-color: #cbd5e1;
+        color: inherit !important;
+    }
     .ad-kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #6c757d; }
     .ad-kpi-val { font-size: 24px; font-weight: 800; color: #1e293b; line-height: 1.2; }
     .ad-kpi-badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
@@ -125,58 +137,58 @@
     <!-- KPI Row -->
     <div class="row g-2 mb-3">
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('attendence') ?>" class="ad-kpi-card shadow-sm" title="Open Attendance">
                 <div class="ad-kpi-title">Present / Checked In</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val" id="kpiPresent">0</span>
                     <span class="ad-kpi-badge bg-success-subtle text-success" id="kpiPresentPct">0%</span>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('attendence') ?>" class="ad-kpi-card shadow-sm" title="Open Attendance">
                 <div class="ad-kpi-title">Late Arrivals</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val" id="kpiLate">0</span>
                     <span class="ad-kpi-badge bg-warning-subtle text-warning" id="kpiLatePct">0%</span>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('attendence') ?>" class="ad-kpi-card shadow-sm" title="Open Attendance">
                 <div class="ad-kpi-title">Absent / Unlogged</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val" id="kpiAbsent">0</span>
                     <span class="ad-kpi-badge bg-danger-subtle text-danger" id="kpiAbsentPct">0%</span>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('leaveview') ?>" class="ad-kpi-card shadow-sm" title="Open Leaves">
                 <div class="ad-kpi-title">Approved Leave</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val" id="kpiLeave">0</span>
                     <span class="ad-kpi-badge bg-info-subtle text-info">Full Day</span>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('missing-punch-out') ?>" class="ad-kpi-card shadow-sm" title="Open Missing Punch Out">
                 <div class="ad-kpi-title">Missing Punch Out</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val" id="kpiMissingOut">0</span>
                     <span class="ad-kpi-badge bg-secondary-subtle text-secondary">Month</span>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-            <div class="ad-kpi-card shadow-sm">
+            <a href="<?= base_url('view-calendar') ?>" class="ad-kpi-card shadow-sm" title="Open Attendance Calendar">
                 <div class="ad-kpi-title">On Break / Week Off</div>
                 <div class="d-flex align-items-center justify-content-between mt-1">
                     <span class="ad-kpi-val"><span id="kpiBreak">0</span> / <span id="kpiWeekOff">0</span></span>
                     <span class="ad-kpi-badge bg-primary-subtle text-primary">Today</span>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
@@ -241,7 +253,7 @@
     <!-- Diagnostics & Matrix Row -->
     <div class="row g-3 mb-3">
         <div class="col-md-6 col-xl-3">
-            <div class="ad-card p-3 shadow-sm h-100">
+            <a href="<?= base_url('attendanceReport') ?>" class="ad-card ad-card-link d-block p-3 shadow-sm h-100" title="Open Attendance Report">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold mb-0 small">Punctuality Diagnostics</h6>
                     <span class="badge bg-success-subtle text-success" id="diagOnTimeBadge">100%</span>
@@ -249,28 +261,28 @@
                 <div class="fs-3 fw-bold text-success" id="diagOnTimePct">100%</div>
                 <div class="small text-muted">On-Time Entries: <strong id="diagOnTimeCount">0</strong></div>
                 <div class="small text-muted">Late Entries: <strong id="diagLateCount">0</strong></div>
-            </div>
+            </a>
         </div>
         <div class="col-md-6 col-xl-3">
-            <div class="ad-card p-3 shadow-sm h-100">
+            <a href="<?= base_url('attendanceReport') ?>" class="ad-card ad-card-link d-block p-3 shadow-sm h-100" title="Open Attendance Report">
                 <h6 class="fw-bold mb-2 small">Average Work &amp; Hours</h6>
                 <div class="fs-3 fw-bold text-primary" id="diagAvgHours">0h</div>
                 <div class="small text-muted">Avg Work Hours / Day</div>
                 <div class="small text-muted mt-1">Total Hours: <strong id="diagTotalHours">0h</strong></div>
-            </div>
+            </a>
         </div>
         <div class="col-md-6 col-xl-3">
-            <div class="ad-card p-3 shadow-sm h-100">
+            <a href="<?= base_url('attendanceReport') ?>" class="ad-card ad-card-link d-block p-3 shadow-sm h-100" title="Open Attendance Report">
                 <h6 class="fw-bold mb-2 small">Overtime Summary</h6>
                 <div class="fs-3 fw-bold text-warning" id="diagOtHours">0h</div>
                 <div class="small text-muted">Total Logged Overtime (Month)</div>
-            </div>
+            </a>
         </div>
         <div class="col-md-6 col-xl-3">
-            <div class="ad-card p-3 shadow-sm h-100">
+            <a href="<?= base_url('view-calendar') ?>" class="ad-card ad-card-link d-block p-3 shadow-sm h-100" title="Open Manage Attendance">
                 <h6 class="fw-bold mb-2 small">Dept Attendance Matrix</h6>
                 <div id="adDeptMatrix" class="small"></div>
-            </div>
+            </a>
         </div>
     </div>
 

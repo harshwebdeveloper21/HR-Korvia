@@ -145,6 +145,46 @@
         justify-content: space-between;
         box-shadow: 0 1px 6px rgba(15, 23, 42, 0.025);
     }
+    a.fd-kpi-card {
+        text-decoration: none !important;
+        color: inherit !important;
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    a.fd-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        border-color: #cbd5e1;
+        color: inherit !important;
+    }
+    a.fd-kpi-card:focus-visible {
+        outline: 2px solid #0d9488;
+        outline-offset: 2px;
+    }
+    .fd-row-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: inherit;
+        text-decoration: none;
+        padding: 2px 5px;
+        margin: 0 -5px;
+        border-radius: 6px;
+        transition: background-color 0.15s ease;
+    }
+    .fd-row-link:hover {
+        background-color: #f1f5f9;
+        color: #0f172a;
+        text-decoration: none;
+    }
+    .fd-clickable {
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .fd-clickable:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08);
+    }
     .fd-kpi-amt {
         font-size: 19px;
         font-weight: 800;
@@ -342,7 +382,7 @@
         <div class="col-xl-7">
             <div class="row g-3 h-100">
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('payrollview') ?>" class="fd-kpi-card" id="kpiSalCard" title="Open Manage Payroll">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">SALARY EXPENSES</span>
@@ -355,11 +395,11 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div id="kpiSalBar" style="width:100%;background:#06b6d4;"></div></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('expenses') ?>?year=<?= urlencode((string) $defaultYear) ?>" class="fd-kpi-card" id="kpiExpCard" title="Open Manage Expenses">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">EMPLOYEE EXPENSES</span>
@@ -372,11 +412,11 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div id="kpiExpBar" style="width:100%;background:#f59e0b;"></div></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('payrollview') ?>" class="fd-kpi-card" id="kpiAdvCard" title="Open Manage Payroll Ledger">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">ADVANCE SALARY</span>
@@ -389,11 +429,11 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div style="width:100%;background:#f97316;"></div></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('payrollview') ?>" class="fd-kpi-card" id="kpiLoanCard" title="Open Manage Payroll Ledger">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">LOAN EXPENSES</span>
@@ -406,11 +446,11 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div style="width:100%;background:#10b981;"></div></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('payrollview') ?>" class="fd-kpi-card" id="kpiAdvRetCard" title="Open Manage Payroll Ledger">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">ADVANCE SALARY RETURN</span>
@@ -423,11 +463,11 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div style="width:100%;background:#14b8a6;"></div></div>
-                    </div>
+                    </a>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="fd-kpi-card">
+                    <a href="<?= base_url('payrollview') ?>" class="fd-kpi-card" id="kpiLoanRetCard" title="Open Manage Payroll Ledger">
                         <div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fd-kicker">LOAN RETURN</span>
@@ -440,7 +480,7 @@
                             </div>
                         </div>
                         <div class="fd-kpi-bar"><div style="width:100%;background:#14b8a6;"></div></div>
-                    </div>
+                    </a>
                 </div>
             </div>
         </div>
@@ -470,12 +510,12 @@
                             <div class="text-muted" style="font-size:11.5px;">Total Net Outflow</div>
                             <div class="fw-bold mb-2" style="font-size:21px;" id="distNetOutflow">&#8377; 0.00</div>
                             <div class="d-flex flex-column gap-1" style="font-size:11.5px;">
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#06b6d4;">&#9679;</span>Salary Expenses</span><strong id="distLegSal">&#8377; 0.00 (0%)</strong></div>
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#f59e0b;">&#9679;</span>Employee Expenses</span><strong id="distLegExp">&#8377; 0.00 (0%)</strong></div>
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#3b82f6;">&#9679;</span>Advance Salary</span><strong id="distLegAdv">&#8377; 0.00 (0%)</strong></div>
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#8b5cf6;">&#9679;</span>Loan Expenses</span><strong id="distLegLoan">&#8377; 0.00 (0%)</strong></div>
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#10b981;">&#9679;</span>Advance Salary Return</span><strong class="text-success" id="distLegAdvRet">&#8377; 0.00</strong></div>
-                                <div class="d-flex justify-content-between"><span><span class="me-1" style="color:#14b8a6;">&#9679;</span>Loan Return</span><strong class="text-success" id="distLegLoanRet">- &#8377; 0.00</strong></div>
+                                <a href="<?= base_url('payrollview') ?>" class="fd-row-link"><span><span class="me-1" style="color:#06b6d4;">&#9679;</span>Salary Expenses</span><strong id="distLegSal">&#8377; 0.00 (0%)</strong></a>
+                                <a href="<?= base_url('expenses') ?>?year=<?= urlencode((string) $defaultYear) ?>" class="fd-row-link" id="distExpLink"><span><span class="me-1" style="color:#f59e0b;">&#9679;</span>Employee Expenses</span><strong id="distLegExp">&#8377; 0.00 (0%)</strong></a>
+                                <a href="<?= base_url('payrollview') ?>" class="fd-row-link"><span><span class="me-1" style="color:#3b82f6;">&#9679;</span>Advance Salary</span><strong id="distLegAdv">&#8377; 0.00 (0%)</strong></a>
+                                <a href="<?= base_url('payrollview') ?>" class="fd-row-link"><span><span class="me-1" style="color:#8b5cf6;">&#9679;</span>Loan Expenses</span><strong id="distLegLoan">&#8377; 0.00 (0%)</strong></a>
+                                <a href="<?= base_url('payrollview') ?>" class="fd-row-link"><span><span class="me-1" style="color:#10b981;">&#9679;</span>Advance Salary Return</span><strong class="text-success" id="distLegAdvRet">&#8377; 0.00</strong></a>
+                                <a href="<?= base_url('payrollview') ?>" class="fd-row-link"><span><span class="me-1" style="color:#14b8a6;">&#9679;</span>Loan Return</span><strong class="text-success" id="distLegLoanRet">- &#8377; 0.00</strong></a>
                             </div>
                         </div>
                     </div>
@@ -518,7 +558,10 @@
 
                 <div class="d-flex justify-content-between align-items-center pt-2 mt-3 border-top" style="font-size:11px;">
                     <span class="text-muted" id="salPanelFootLeft">Reporting payroll across 0 active unit(s)</span>
-                    <strong id="salPanelFootRight">Selected: Branch</strong>
+                    <div class="d-flex align-items-center gap-2">
+                        <strong id="salPanelFootRight">Selected: Branch</strong>
+                        <a href="<?= base_url('payrollview') ?>" class="text-success fw-bold text-decoration-none">View Ledger &rsaquo;</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -548,7 +591,10 @@
                         <span><span class="me-1" style="color:#06b6d4;">&#9679;</span>Monthly Actuals</span>
                         <span class="text-muted">-- Forecast Trend</span>
                     </div>
-                    <strong id="yrPanelAvg">Monthly Avg: &#8377; 0.00</strong>
+                    <div class="d-flex align-items-center gap-2">
+                        <strong id="yrPanelAvg">Monthly Avg: &#8377; 0.00</strong>
+                        <a href="<?= base_url('salaryReport') ?>" class="text-success fw-bold text-decoration-none">View Report &rsaquo;</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -583,8 +629,11 @@
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center pt-2 mt-3 border-top" style="font-size:11px;">
-                    <span class="text-muted text-truncate" style="max-width:70%;" id="catFootLeft">Categories: None</span>
-                    <strong id="catFootRight">0 Total Claims</strong>
+                    <span class="text-muted text-truncate" style="max-width:58%;" id="catFootLeft">Categories: None</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <strong id="catFootRight">0 Total Claims</strong>
+                        <a href="<?= base_url('expenses') ?>?year=<?= urlencode((string) $defaultYear) ?>" class="text-success fw-bold text-decoration-none" id="catExpViewLink">View Expenses &rsaquo;</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -615,8 +664,11 @@
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center pt-2 mt-3 border-top" style="font-size:11px;">
-                    <span class="text-muted text-truncate" style="max-width:70%;" id="expPanelFootLeft">Summary: None</span>
-                    <strong id="expPanelFootRight">0 Reporting Units</strong>
+                    <span class="text-muted text-truncate" style="max-width:58%;" id="expPanelFootLeft">Summary: None</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <strong id="expPanelFootRight">0 Reporting Units</strong>
+                        <a href="<?= base_url('expenses') ?>?year=<?= urlencode((string) $defaultYear) ?>" class="text-success fw-bold text-decoration-none" id="expUnitViewLink">View Expenses &rsaquo;</a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -784,6 +836,7 @@
 
                 <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top" style="font-size:11.5px;">
                     <span class="text-muted">Outstanding Balance: <strong class="text-dark" id="loanTrackOut">&#8377; 0.00</strong></span>
+                    <a href="<?= base_url('payrollview') ?>" class="text-success fw-bold text-decoration-none" style="font-size:11px;">View Ledger &rsaquo;</a>
                 </div>
             </div>
         </div>
@@ -847,7 +900,7 @@
         const restHtml = rest.length
             ? `<div class="row g-2">${rest.map(u => `
                 <div class="col-sm-6">
-                    <div class="fd-unit-tile">
+                    <div class="fd-unit-tile fd-clickable" onclick="window.location.href='/payrollview'">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="fw-semibold text-truncate" style="font-size:12px;max-width:110px;" title="${esc(u.name)}">${esc(u.name)}</span>
                             <span class="fd-badge fd-badge-sky">${u.pct}%</span>
@@ -860,7 +913,7 @@
         container.innerHTML = `
             <div class="row g-2 align-items-stretch">
                 <div class="col-md-5">
-                    <div class="fd-gold-card h-100">
+                    <div class="fd-gold-card h-100 fd-clickable" onclick="window.location.href='/payrollview'">
                         <div>
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="badge bg-dark bg-opacity-25 text-white" style="font-size:9.5px;">TOP CONTRIBUTOR</span>
@@ -900,12 +953,14 @@
             `<div style="width:${Math.max(it.pct, 2)}%;background:${palette[idx % palette.length]};" title="${esc(it.name)}: ${it.pct}%"></div>`
         ).join('');
 
+        const selectedYear = encodeURIComponent(currentData.year || document.getElementById('fdYearFilter').value || '');
+        const expUrl = `/expenses?year=${selectedYear}`;
         const top = items[0];
         const rest = items.slice(1, 7);
         const restHtml = rest.length
             ? `<div class="row g-2 mt-2">${rest.map(c => `
                 <div class="col-sm-4 col-6">
-                    <div class="fd-unit-tile">
+                    <div class="fd-unit-tile fd-clickable" onclick="window.location.href='${expUrl}'">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="fw-semibold text-truncate" style="font-size:11.5px;max-width:90px;" title="${esc(c.name)}">${esc(c.name)}</span>
                             <span class="text-muted" style="font-size:10.5px;">${c.pct}%</span>
@@ -916,7 +971,7 @@
             : '';
 
         container.innerHTML = `
-            <div class="fd-gold-banner d-flex justify-content-between align-items-center gap-2">
+            <div class="fd-gold-banner fd-clickable d-flex justify-content-between align-items-center gap-2" onclick="window.location.href='${expUrl}'">
                 <div>
                     <div class="d-flex align-items-center gap-2">
                         <strong style="font-size:14px;">${esc(top.name)}</strong>
@@ -1060,6 +1115,11 @@
         const d = json.data;
         currentData = d;
         const yl = d.year_label;
+        const expYearUrl = '<?= base_url('expenses') ?>?year=' + encodeURIComponent(d.year || '');
+        ['kpiExpCard', 'distExpLink', 'catExpViewLink', 'expUnitViewLink'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('href', expYearUrl);
+        });
 
         setText('fdHeaderPeriod', d.month_label);
         setText('fdActiveBranchCount', `${d.active_branches} Active Branch${d.active_branches === 1 ? '' : 'es'}`);

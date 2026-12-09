@@ -13,6 +13,18 @@
         border-radius: 14px;
         box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
     }
+    a.ed-card-link {
+        text-decoration: none !important;
+        color: inherit !important;
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    a.ed-card-link:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        border-color: #cbd5e1;
+        color: inherit !important;
+    }
     .ed-header-card {
         background: #ffffff;
         border: 1px solid #e6ecf2;
@@ -511,7 +523,7 @@
     <div class="row g-3 mb-3">
         <!-- 1. Profile & Shift Card -->
         <div class="col-xl-3 col-md-6">
-            <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between">
+            <a href="<?= $selectedEmpId > 0 ? base_url('employee/profile/view/' . (int) $selectedEmpId) : base_url('empview') ?>" id="edProfCardLink" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" title="Open Employee Profile">
                 <div>
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
                         <div class="d-flex align-items-center gap-2">
@@ -559,12 +571,12 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
 
         <!-- 2. Monthly Fulfillment / Shift Volume Quota -->
         <div class="col-xl-3 col-md-6">
-            <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between">
+            <a href="<?= base_url('view-calendar') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" title="Open Attendance Calendar">
                 <div>
                     <div class="ed-kicker">MONTHLY FULFILLMENT</div>
                     <div class="ed-card-heading">Shift Volume Quota</div>
@@ -591,12 +603,12 @@
                         <span class="fw-bold text-success" id="edQuotaLogged">00:00</span>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
 
         <!-- 3. Attendance Summary / Day Summary -->
         <div class="col-xl-3 col-md-6">
-            <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between">
+            <a href="<?= base_url('attendence') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" title="Open Attendance">
                 <div>
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
@@ -643,12 +655,12 @@
                     <span class="text-success fw-semibold"><i class="mdi mdi-information me-1"></i><span id="edSumAbsentNote">0 absent day(s)</span></span>
                     <span class="fw-bold">Rate: <span id="edSumRate">0%</span></span>
                 </div>
-            </div>
+            </a>
         </div>
 
         <!-- 4. Surplus & Overtime / Surplus & Reconciliation -->
         <div class="col-xl-3 col-md-6">
-            <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between">
+            <a href="<?= base_url('view-calendar') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" title="Open Attendance Calendar">
                 <div>
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
@@ -688,7 +700,7 @@
                         <span class="fw-bold" id="edSurplusPaidLeave">0</span>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
@@ -981,7 +993,7 @@
         <div class="row g-3">
             <!-- 1. Leave Requests -->
             <div class="col-xl-3 col-md-6">
-                <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;">
+                <a href="<?= base_url('leaveview') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;" title="Open Leaves">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="fw-bold" style="font-size:13px;"><i class="mdi mdi-calendar-check text-primary me-1"></i>Leave Requests</span>
@@ -1004,12 +1016,12 @@
                         <span class="text-muted"><span class="ed-cal-dot me-1" style="background:#2563eb;"></span>Pending Planned Leave:</span>
                         <span class="fw-bold text-primary" id="edLedLeaveFooter">0 requests (0.00 days)</span>
                     </div>
-                </div>
+                </a>
             </div>
 
             <!-- 2. Claim Expenses -->
             <div class="col-xl-3 col-md-6">
-                <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;">
+                <a href="<?= base_url('expenses') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;" title="Open Manage Expenses">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="ed-kicker text-dark"><i class="mdi mdi-receipt text-success me-1"></i>CLAIM EXPENSES</span>
@@ -1033,12 +1045,12 @@
                         <span class="text-success fw-semibold"><i class="mdi mdi-check-circle me-1"></i>Claim Audit:</span>
                         <span class="fw-bold text-success" id="edLedExpAudit">All Invoices Attached</span>
                     </div>
-                </div>
+                </a>
             </div>
 
             <!-- 3. Loan EMI -->
             <div class="col-xl-3 col-md-6">
-                <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;">
+                <a href="<?= base_url('payrollview') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;" title="Open Manage Payroll">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="ed-kicker text-dark"><i class="mdi mdi-bank text-primary me-1"></i>LOAN EMI</span>
@@ -1066,12 +1078,12 @@
                         <span class="text-success fw-semibold"><i class="mdi mdi-check-circle me-1"></i>Payroll Status:</span>
                         <span class="fw-bold text-success" id="edLedLoanPayroll">Autodeduct Clean</span>
                     </div>
-                </div>
+                </a>
             </div>
 
             <!-- 4. Advance Expense & Salary -->
             <div class="col-xl-3 col-md-6">
-                <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;">
+                <a href="<?= base_url('payrollview') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" style="background:#fcfdff;" title="Open Manage Payroll">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="ed-kicker text-dark"><i class="mdi mdi-wallet text-success me-1"></i>ADVANCE EXPENSE &amp; SALARY</span>
@@ -1097,7 +1109,7 @@
                         <span class="text-success fw-semibold"><i class="mdi mdi-bank-transfer me-1"></i>Disbursed Via:</span>
                         <span class="fw-bold text-muted" id="edLedAdvVia">-</span>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
     </div>
@@ -1184,7 +1196,7 @@
 
         <!-- Compliance & Penalties -->
         <div class="col-xl-4 col-lg-5">
-            <div class="ed-card p-3 h-100 d-flex flex-column justify-content-between">
+            <a href="<?= base_url('payrollview') ?>" class="ed-card ed-card-link p-3 h-100 d-flex flex-column justify-content-between" title="Open Manage Payroll">
                 <div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div class="ed-card-heading"><i class="mdi mdi-scale-balance text-warning me-1"></i>Compliance &amp; Penalties</div>
@@ -1224,7 +1236,7 @@
                 <div class="pt-2 mt-3 border-top" style="font-size:11px;">
                     <span class="text-success fw-semibold"><i class="mdi mdi-check-circle me-1"></i>Disciplinary Status: <strong id="edCompFlags">0 Active Flags</strong></span>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
@@ -1489,6 +1501,11 @@
 
         const d = json.data;
         currentData = d;
+
+        const profLink = document.getElementById('edProfCardLink');
+        if (profLink && empId) {
+            profLink.setAttribute('href', '<?= base_url('employee/profile/view/') ?>' + encodeURIComponent(empId));
+        }
 
         setText('edHeaderMonth', d.month_label);
         setText('edHeaderShift', d.shift_label);
