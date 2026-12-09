@@ -1429,7 +1429,7 @@
                             </div>
                         </div>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                            <div class="exec-mini-card">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                 <div class="exec-mini-top">
                                     <div class="exec-mini-left">
                                         <div class="exec-mini-icon" style="background:#fee2e2;color:#dc2626;"><i class="mdi mdi-calendar-remove-outline"></i></div>
@@ -1528,7 +1528,7 @@
                             </div>
                         </div>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                            <div class="exec-mini-card">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                 <div class="exec-mini-top">
                                     <div class="exec-mini-left">
                                         <div class="exec-mini-icon"><i class="mdi mdi-swap-horizontal"></i></div>
