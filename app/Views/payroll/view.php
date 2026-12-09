@@ -228,31 +228,27 @@
                     <h4 class="card-title">Manage Payrolls</h4>
                     <?php $role = session()->get("role"); ?>
                     <?php if ($role !== "employee"): ?>
-                        <div class="d-md-flex gap-2 attendencepaddbottom flex-wrap align-items-center">
+                        <div class="d-flex gap-2 attendencepaddbottom flex-nowrap align-items-center overflow-auto">
                             <?php
-                            $now = new DateTime();
-                            $now->modify("-1 month");
-                            $lastMonth = $now->format("Y-m");
                             $currentMonth = date("Y-m");
                             ?>
-                            <input type="month" id="payrollMonthFilter" name="payrollMonth" class="form-control w-auto"
-                                value="<?= esc($_GET["month"] ?? $lastMonth) ?>" max="<?= $currentMonth ?>" />
+                            <input type="month" id="payrollMonthFilter" name="payrollMonth" class="form-control form-control-sm w-auto"
+                                value="<?= esc($_GET["month"] ?? $currentMonth) ?>" max="<?= $currentMonth ?>" />
                             <?php if (can_view_salary()): ?>
-                            <button type="button" id="downloadMultipleBtn" class="btn hr-btnbg attendenceall"
-                                style="white-space:nowrap;">
+                            <button type="button" id="downloadMultipleBtn" class="btn btn-sm hr-btnbg attendenceall text-nowrap">
                                 <i class="mdi mdi-download iconfontsize"></i> Download Selected
                             </button>
-                            <button class="btn hr-btnbg attendenceall" id="groupsalary">
+                            <button class="btn btn-sm hr-btnbg attendenceall text-nowrap" id="groupsalary">
                                 <i class="mdi mdi-plus iconfontsize"></i> Group Salary
                             </button>
-                            <button class="btn hr-btnbg attendenceall" id="yearlySlipBtn">
+                            <button class="btn btn-sm hr-btnbg attendenceall text-nowrap" id="yearlySlipBtn">
                                 <i class="mdi mdi-download iconfontsize"></i> Yearly Slip
                             </button>
-                            <button type="button" id="btnSalarySheetView" class="btn hr-btnbg attendenceall" onclick="generateSalarySheetPDF()">
+                            <button type="button" id="btnSalarySheetView" class="btn btn-sm hr-btnbg attendenceall text-nowrap" onclick="generateSalarySheetPDF()">
                                 <i class="mdi mdi-file-pdf iconfontsize"></i> Salary Sheet
                             </button>
 
-                            <a href="/payroll" class="btn hr-btnbg attendenceall">
+                            <a href="/payroll" class="btn btn-sm hr-btnbg attendenceall text-nowrap">
                                 <i class="mdi mdi-plus iconfontsize"></i> Add Payroll
                             </a>
                             <?php endif; ?>
@@ -312,7 +308,7 @@
     $(document).ready(function () {
         // Get last month as default
         const now = new Date();
-        now.setMonth(now.getMonth() - 1);
+        // Default to current month
         const lastMonth = now.toISOString().slice(0, 7); // "YYYY-MM" format for last month
 
         // Get month from URL or use last month as default
@@ -328,7 +324,7 @@
         $('#groupsalary').on('click', function () {
             // Use last month as default for Group Salary
             const currentNow = new Date();
-            currentNow.setMonth(currentNow.getMonth() - 1);
+            // Default to current month
             const month = currentNow.toISOString().slice(0, 7); // "YYYY-MM" format for last month
             window.location.href = `/payroll/salary-details?month=${month}`;
         });
