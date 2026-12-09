@@ -143,7 +143,7 @@ class SalaryGroupController extends BaseController
 
         $db = \Config\Database::connect();
         $assignedCount = 0;
-        if ($db->tableExists('employee_salary_structures')) {
+        if ($db->tableExists('employee_salary_structures') && $db->fieldExists('salary_group_id', 'employee_salary_structures')) {
             $assignedCount += $db->table('employee_salary_structures')->where('salary_group_id', (int) $id)->countAllResults();
         }
         if ($db->tableExists('user_info') && $db->fieldExists('salary_group_id', 'user_info')) {
