@@ -2788,4 +2788,70 @@ class AdminController extends ResourceController
             ],
         ]);
     }
+
+    public function idCardTemplatesPage()
+    {
+        return $this->renderIdCards(false);
+    }
+
+    public function allocateIdCardPage()
+    {
+        return $this->renderIdCards(true);
+    }
+
+    private function renderIdCards(bool $allocate)
+    {
+        $user = $this->authService->check();
+        if (!$user) {
+            return redirect()->to('/login');
+        }
+        if (!in_array($user->role, ['admin', 'hr', 'branch_admin'], true)) {
+            return $this->response->setStatusCode(403)->setBody('Access denied.');
+        }
+
+        $employees = db_connect()->table('users u')
+            ->select('u.id, u.username, ui.firstname, ui.lastname, ui.employee_id, ui.contact_number AS phone, ui.profile_image,
+                b.id AS branch_id, b.name AS branch_name, d.id AS department_id, d.department_name, des.designation_name')
+            ->join('user_info ui', 'ui.user_id = u.id')
+            ->join('department d', new \CodeIgniter\Database\RawSql('d.id = COALESCE(NULLIF(u.department_id, 0), ui.department_id)'), 'left')
+            ->join('designation des', 'des.id = ui.designation_id', 'left')
+            ->join('branches b', 'b.id = u.branch_id', 'left')
+            ->where('u.is_deleted', 0)
+            ->where('u.role !=', 'admin');
+
+        $branchId = $this->authService->getBranchId();
+        if ($user->role === 'branch_admin' && !$branchId) {
+            return $this->response->setStatusCode(403)->setBody('No branch is assigned to this account.');
+        }
+        if ($branchId) {
+            $employees->where('u.branch_id', $branchId);
+        }
+
+        return view('id_card/templates', [
+            'employees' => $employees->orderBy('ui.firstname')->orderBy('ui.lastname')->orderBy('u.username')->get()->getResultArray(),
+            'allocate' => $allocate,
+        ]);
+    }
+
+    public function employeeQrProfile($id = null)
+    {
+        $empId = (int)$id;
+        $db = \Config\Database::connect();
+        $emp = null;
+        try {
+            $emp = $db->query("
+                SELECT u.id, u.username, u.email, ui.firstname, ui.lastname, ui.contact_number AS phone, ui.profile_image,
+                       ui.joining_date, d.department_name, des.designation_name, b.name AS branch_name
+                FROM users u
+                LEFT JOIN user_info ui ON ui.user_id = u.id
+                LEFT JOIN department d ON d.id = ui.department_id
+                LEFT JOIN designation des ON des.id = ui.designation_id
+                LEFT JOIN branches b ON b.id = u.branch_id
+                WHERE u.id = ?
+                LIMIT 1
+            ", [$empId])->getRowArray();
+        } catch (\Throwable $e) {}
+
+        return view('id_card/qr_profile', ['emp' => $emp]);
+    }
 }

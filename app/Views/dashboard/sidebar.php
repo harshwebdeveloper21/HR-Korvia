@@ -303,6 +303,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/empview">Manage Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee">Add Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/gadget-issuance">Gadget Issuance</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="<?= base_url('allocate-id-card') ?>">Allocate ID Card</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/organization-tree">Organization Tree</a></li>
                 </ul>
               </div>
@@ -799,6 +800,9 @@ $isEmployee = ($role === 'employee');
         </div>
       </li>
 
+    <?php endif; ?>
+
+    <?php if ($isAdminOrHr || $isBranchAdmin): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-settings" data-bs-toggle="collapse" href="#erpSettingsMenu" aria-expanded="false" aria-controls="erpSettingsMenu">
           <i class="mdi mdi-cog-outline menu-icon"></i>
@@ -807,6 +811,8 @@ $isEmployee = ($role === 'employee');
         </a>
         <div class="collapse" id="erpSettingsMenu">
           <ul class="nav flex-column erp-group-list">
+            <li class="nav-item erp-entry"><a class="nav-link" href="/id-card-templates"><i class="menu-icon mdi mdi-card-account-details-outline"></i><span class="menu-title">ID Card Templates</span></a></li>
+            <?php if ($isAdminOrHr): ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/locationview"><i class="menu-icon mdi mdi-map-marker"></i><span class="menu-title">Job Location</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/addressview"><i class="menu-icon mdi mdi-map"></i><span class="menu-title">Job Addresses</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/SMTPemail"><i class="menu-icon mdi mdi-email-outline"></i><span class="menu-title">SMTP Mail</span></a></li>
@@ -832,10 +838,14 @@ $isEmployee = ($role === 'employee');
               <li class="nav-item erp-entry"><a class="nav-link" href="/salary-permissions"><i class="menu-icon mdi mdi-shield-lock-outline"></i><span class="menu-title">Salary Permissions</span></a></li>
             <?php endif; ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/theme-settings"><i class="menu-icon mdi mdi-palette-outline"></i><span class="menu-title">Theme Color</span></a></li>
+            <?php endif; ?>
           </ul>
         </div>
       </li>
 
+    <?php endif; ?>
+
+    <?php if ($isAdminOrHr): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-masters" data-bs-toggle="collapse" href="#erpMastersMenu" aria-expanded="false" aria-controls="erpMastersMenu">
           <i class="mdi mdi-database-outline menu-icon"></i>
