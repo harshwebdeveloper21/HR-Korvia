@@ -1972,4 +1972,474 @@ class AdminController extends ResourceController
             'message' => 'Check-out time updated successfully.',
         ]);
     }
+
+    public function addAttendancePage()
+    {
+        if (!$this->authService->check()) {
+            return redirect()->to('/login');
+        }
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+            return redirect()->to('/dashboard');
+        }
+
+        $db = \Config\Database::connect();
+        $branches = [];
+        $departments = [];
+        $employees = [];
+
+        try {
+            $branches = $db->table('branches')->select('id, name AS branch_name')->where('deleted_at IS NULL')->orderBy('name', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {
+            try {
+                $branches = $db->table('branches')->select('id, name AS branch_name')->orderBy('name', 'ASC')->get()->getResultArray();
+            } catch (\Throwable $e2) {}
+        }
+
+        try {
+            $departments = $db->table('department')->select('id, department_name, branch_id')->orderBy('department_name', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {
+            try {
+                $departments = $db->table('department')->select('id, department_name')->orderBy('department_name', 'ASC')->get()->getResultArray();
+            } catch (\Throwable $e2) {}
+        }
+
+        try {
+            $employees = $db->query("
+                SELECT u.id, u.username, u.branch_id, ui.department_id, ui.firstname, ui.lastname
+                FROM users u
+                LEFT JOIN user_info ui ON ui.user_id = u.id
+                WHERE u.is_deleted = 0 AND u.role != 'admin'
+                ORDER BY ui.firstname ASC, u.username ASC
+            ")->getResultArray();
+        } catch (\Throwable $e) {}
+
+        return view('attendance/add_attendance', [
+            'branches' => $branches,
+            'departments' => $departments,
+            'employees' => $employees,
+            'currentMonth' => date('Y-m'),
+        ]);
+    }
+
+    public function addAttendanceData()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $employeeId = (int)($this->request->getGet('employee_id') ?? 0);
+        $monthParam = trim((string)($this->request->getGet('month') ?? date('Y-m')));
+        if (!preg_match('/^\d{4}-\d{2}$/', $monthParam)) {
+            $monthParam = date('Y-m');
+        }
+
+        if ($employeeId <= 0) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select an employee.'])->setStatusCode(400);
+        }
+
+        [$year, $month] = array_map('intval', explode('-', $monthParam));
+        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = sprintf('%04d-%02d-%02d', $year, $month, $daysInMonth);
+
+        $db = \Config\Database::connect();
+        $attendanceRows = [];
+        try {
+            $rows = $db->table('attendance')
+                ->where('user_id', $employeeId)
+                ->where('date >=', $startDate)
+                ->where('date <=', $endDate)
+                ->get()->getResultArray();
+            foreach ($rows as $r) {
+                $attendanceRows[$r['date']] = $r;
+            }
+        } catch (\Throwable $e) {}
+
+        $holidays = [];
+        try {
+            $hRows = $db->table('holiday_calendar')
+                ->where('holiday_date >=', $startDate)
+                ->where('holiday_date <=', $endDate)
+                ->get()->getResultArray();
+            foreach ($hRows as $h) {
+                $holidays[$h['holiday_date']] = $h['title'] ?? 'Holiday';
+            }
+        } catch (\Throwable $e) {}
+
+        $presentDays = 0;
+        $weekOffs = 0;
+        $holidayCount = count($holidays);
+        $lateInCount = 0;
+        $totalMinutes = 0;
+
+        $days = [];
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
+            $dow = (int)date('N', strtotime($dateStr)); // 1=Mon .. 7=Sun
+            $rec = $attendanceRows[$dateStr] ?? null;
+            $isSunday = ($dow === 7);
+            $isHoliday = isset($holidays[$dateStr]);
+
+            if ($isSunday) {
+                $weekOffs++;
+            }
+
+            $effMinutes = 0;
+            if ($rec) {
+                if (!empty($rec['check_in_time']) && !empty($rec['check_out_time'])) {
+                    $t1 = strtotime($dateStr . ' ' . $rec['check_in_time']);
+                    $t2 = strtotime($dateStr . ' ' . $rec['check_out_time']);
+                    if ($t2 > $t1) {
+                        $effMinutes = (int)round(($t2 - $t1) / 60);
+                        $totalMinutes += $effMinutes;
+                    }
+                    $presentDays++;
+                } elseif (!empty($rec['check_in_time'])) {
+                    $presentDays++;
+                }
+                if (!empty($rec['is_late']) || (!empty($rec['late_minutes']) && (int)$rec['late_minutes'] > 0)) {
+                    $lateInCount++;
+                }
+            }
+
+            $days[] = [
+                'date' => $dateStr,
+                'day' => sprintf('%02d', $d),
+                'month_short' => date('M', strtotime($dateStr)),
+                'dow' => $dow,
+                'is_sunday' => $isSunday,
+                'is_holiday' => $isHoliday,
+                'holiday_title' => $holidays[$dateStr] ?? null,
+                'attendance_id' => $rec['id'] ?? null,
+                'check_in_time' => $rec['check_in_time'] ?? null,
+                'check_out_time' => $rec['check_out_time'] ?? null,
+                'status' => $rec['status'] ?? null,
+                'is_late' => !empty($rec['is_late']),
+                'effective_str' => $effMinutes > 0 ? sprintf('%d hr %02d min', intdiv($effMinutes, 60), $effMinutes % 60) : '-',
+            ];
+        }
+
+        $workingDays = max(0, $daysInMonth - $weekOffs - $holidayCount);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'summary' => [
+                'cycle_days' => $daysInMonth,
+                'working_days' => $workingDays,
+                'present_days' => $presentDays,
+                'week_offs' => $weekOffs,
+                'holidays' => $holidayCount,
+                'total_hours_str' => sprintf('%d hr %02d min', intdiv($totalMinutes, 60), $totalMinutes % 60),
+                'total_late_in' => $lateInCount,
+            ],
+            'days' => $days,
+        ]);
+    }
+
+    public function saveAddAttendance()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
+        }
+
+        $employeeId = (int)($this->request->getPost('employee_id') ?? 0);
+        $date = trim((string)($this->request->getPost('date') ?? ''));
+        $checkIn = trim((string)($this->request->getPost('check_in_time') ?? ''));
+        $checkOut = trim((string)($this->request->getPost('check_out_time') ?? ''));
+        $status = trim((string)($this->request->getPost('status') ?? 'Present'));
+
+        if ($employeeId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Invalid employee or date.'])->setStatusCode(400);
+        }
+
+        if ($checkIn !== '' && strlen($checkIn) === 5) $checkIn .= ':00';
+        if ($checkOut !== '' && strlen($checkOut) === 5) $checkOut .= ':00';
+
+        $db = \Config\Database::connect();
+        $existing = $db->table('attendance')->where('user_id', $employeeId)->where('date', $date)->get()->getRowArray();
+
+        $isAbsent = (strtolower($status) === 'absent');
+        $payload = [
+            'user_id' => $employeeId,
+            'date' => $date,
+            'check_in_time' => (!$isAbsent && $checkIn !== '') ? $checkIn : null,
+            'check_out_time' => (!$isAbsent && $checkOut !== '') ? $checkOut : null,
+            'status' => $status !== '' ? $status : 'Present',
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        if ($existing) {
+            $db->table('attendance')->where('id', $existing['id'])->update($payload);
+        } else {
+            $payload['created_at'] = date('Y-m-d H:i:s');
+            $db->table('attendance')->insert($payload);
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Attendance saved successfully.',
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    private function getAttendanceFilterLists(): array
+    {
+        $db = \Config\Database::connect();
+        $branches = [];
+        $departments = [];
+        $employees = [];
+
+        try {
+            $branches = $db->table('branches')->select('id, name AS branch_name')->where('deleted_at IS NULL')->orderBy('name', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {}
+
+        try {
+            $departments = $db->table('department')->select('id, department_name, branch_id')->orderBy('department_name', 'ASC')->get()->getResultArray();
+        } catch (\Throwable $e) {
+            try {
+                $departments = $db->table('department')->select('id, department_name')->orderBy('department_name', 'ASC')->get()->getResultArray();
+            } catch (\Throwable $e2) {}
+        }
+
+        try {
+            $employees = $db->query("
+                SELECT u.id, u.username, u.branch_id, u.is_deleted, ui.department_id, ui.firstname, ui.lastname
+                FROM users u
+                LEFT JOIN user_info ui ON ui.user_id = u.id
+                WHERE u.role != 'admin'
+                ORDER BY ui.firstname ASC, u.username ASC
+            ")->getResultArray();
+        } catch (\Throwable $e) {}
+
+        return [$branches, $departments, $employees];
+    }
+
+    public function monthlyAttendancePage()
+    {
+        if (!$this->authService->check()) return redirect()->to('/login');
+        [$branches, $departments, $employees] = $this->getAttendanceFilterLists();
+        return view('attendance/monthly_attendance', [
+            'branches' => $branches,
+            'departments' => $departments,
+            'employees' => $employees,
+            'currentMonth' => date('Y-m'),
+        ]);
+    }
+
+    public function monthlyAttendanceData()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $employeeId = (int)($this->request->getGet('employee_id') ?? 0);
+        $monthParam = trim((string)($this->request->getGet('month') ?? date('Y-m')));
+        if (!preg_match('/^\d{4}-\d{2}$/', $monthParam)) $monthParam = date('Y-m');
+        if ($employeeId <= 0) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select an employee.'])->setStatusCode(400);
+        }
+
+        [$year, $month] = array_map('intval', explode('-', $monthParam));
+        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = sprintf('%04d-%02d-%02d', $year, $month, $daysInMonth);
+
+        $db = \Config\Database::connect();
+        $attMap = [];
+        try {
+            foreach ($db->table('attendance')->where('user_id', $employeeId)->where('date >=', $startDate)->where('date <=', $endDate)->get()->getResultArray() as $r) {
+                $attMap[$r['date']] = $r;
+            }
+        } catch (\Throwable $e) {}
+
+        $holidays = [];
+        try {
+            foreach ($db->table('holiday_calendar')->where('holiday_date >=', $startDate)->where('holiday_date <=', $endDate)->get()->getResultArray() as $h) {
+                $holidays[$h['holiday_date']] = $h['title'] ?? 'Holiday';
+            }
+        } catch (\Throwable $e) {}
+
+        $leavesCount = 0;
+        try {
+            $leavesCount = (int)$db->table('leaves')->where('user_id', $employeeId)->where('LOWER(status)', 'approved')->where('start_date <=', $endDate)->where('end_date >=', $startDate)->countAllResults();
+        } catch (\Throwable $e) {}
+
+        $presentDays = 0;
+        $absentDays = 0;
+        $halfDays = 0;
+        $weekOffs = 0;
+        $lateIn = 0;
+        $missingPunchOut = 0;
+        $loggedMinutes = 0;
+        $calendarDays = [];
+
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
+            $dow = (int)date('N', strtotime($dateStr));
+            $isSunday = ($dow === 7);
+            $isHoliday = isset($holidays[$dateStr]);
+            $rec = $attMap[$dateStr] ?? null;
+
+            $dayType = 'absent';
+            if ($rec && !empty($rec['check_in_time'])) {
+                $st = strtolower($rec['status'] ?? 'present');
+                if ($st === 'half day' || $st === 'half_day') {
+                    $halfDays++;
+                    $dayType = 'halfday';
+                } else {
+                    $presentDays++;
+                    $dayType = 'present';
+                }
+                if (!empty($rec['check_out_time'])) {
+                    $t1 = strtotime($dateStr . ' ' . $rec['check_in_time']);
+                    $t2 = strtotime($dateStr . ' ' . $rec['check_out_time']);
+                    if ($t2 > $t1) $loggedMinutes += (int)round(($t2 - $t1) / 60);
+                } else {
+                    $missingPunchOut++;
+                }
+                if (!empty($rec['is_late']) || (!empty($rec['late_minutes']) && (int)$rec['late_minutes'] > 0)) {
+                    $lateIn++;
+                }
+            } elseif ($isHoliday) {
+                $dayType = 'holiday';
+            } elseif ($isSunday) {
+                $weekOffs++;
+                $dayType = 'weekoff';
+            } else {
+                $absentDays++;
+            }
+
+            $calendarDays[] = [
+                'day' => $d,
+                'dow' => $dow,
+                'type' => $dayType,
+            ];
+        }
+
+        $workingDays = max(0, $daysInMonth - $weekOffs - count($holidays));
+        $requiredMinutes = $workingDays * 8 * 60;
+        $pct = $requiredMinutes > 0 ? min(100, round(($loggedMinutes / $requiredMinutes) * 100)) : 0;
+        $extraMinutes = max(0, $loggedMinutes - $requiredMinutes);
+        $remainMinutes = max(0, $requiredMinutes - $loggedMinutes);
+
+        $fmtHm = fn(int $m): string => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'data' => [
+                'fulfillment_pct' => $pct,
+                'required_hours' => ($workingDays * 8) . ' hr',
+                'logged_hours' => $fmtHm($loggedMinutes),
+                'working_days' => $workingDays,
+                'present_days' => $presentDays,
+                'absent_days' => $absentDays,
+                'half_days' => $halfDays,
+                'extra_hours' => $fmtHm($extraMinutes),
+                'remaining_hours' => $fmtHm($remainMinutes),
+                'late_in' => $lateIn,
+                'week_offs' => $weekOffs,
+                'holidays' => count($holidays),
+                'leaves' => $leavesCount,
+                'missing_punch_out' => $missingPunchOut,
+                'total_days' => $daysInMonth,
+                'month_label' => date('F Y', strtotime($startDate)),
+                'calendar_days' => $calendarDays,
+            ]
+        ]);
+    }
+
+    public function weeklyAttendancePage()
+    {
+        if (!$this->authService->check()) return redirect()->to('/login');
+        [$branches, $departments, $employees] = $this->getAttendanceFilterLists();
+        return view('attendance/weekly_attendance', [
+            'branches' => $branches,
+            'departments' => $departments,
+            'employees' => $employees,
+            'currentMonth' => date('Y-m'),
+        ]);
+    }
+
+    public function weeklyAttendanceData()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized'])->setStatusCode(401);
+        }
+
+        $employeeId = (int)($this->request->getGet('employee_id') ?? 0);
+        $monthParam = trim((string)($this->request->getGet('month') ?? date('Y-m')));
+        if (!preg_match('/^\d{4}-\d{2}$/', $monthParam)) $monthParam = date('Y-m');
+        if ($employeeId <= 0) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select an employee.'])->setStatusCode(400);
+        }
+
+        [$year, $month] = array_map('intval', explode('-', $monthParam));
+        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = sprintf('%04d-%02d-%02d', $year, $month, $daysInMonth);
+
+        $db = \Config\Database::connect();
+        $attMap = [];
+        try {
+            foreach ($db->table('attendance')->where('user_id', $employeeId)->where('date >=', $startDate)->where('date <=', $endDate)->get()->getResultArray() as $r) {
+                $attMap[$r['date']] = $r;
+            }
+        } catch (\Throwable $e) {}
+
+        $weeks = [];
+        $sr = 1;
+        for ($startDay = 1; $startDay <= $daysInMonth; $startDay += 7) {
+            $endDay = min($daysInMonth, $startDay + 6);
+            $wStart = sprintf('%04d-%02d-%02d', $year, $month, $startDay);
+            $wEnd = sprintf('%04d-%02d-%02d', $year, $month, $endDay);
+
+            $workedMin = 0;
+            $workingDaysInWeek = 0;
+            $history = [];
+
+            for ($d = $startDay; $d <= $endDay; $d++) {
+                $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                if ((int)date('N', strtotime($dateStr)) !== 7) {
+                    $workingDaysInWeek++;
+                }
+                $rec = $attMap[$dateStr] ?? null;
+                if ($rec && !empty($rec['check_in_time']) && !empty($rec['check_out_time'])) {
+                    $t1 = strtotime($dateStr . ' ' . $rec['check_in_time']);
+                    $t2 = strtotime($dateStr . ' ' . $rec['check_out_time']);
+                    if ($t2 > $t1) $workedMin += (int)round(($t2 - $t1) / 60);
+                }
+                $history[] = [
+                    'date' => date('d M Y', strtotime($dateStr)),
+                    'check_in' => $rec['check_in_time'] ?? '-',
+                    'check_out' => $rec['check_out_time'] ?? '-',
+                    'status' => $rec['status'] ?? ((int)date('N', strtotime($dateStr)) === 7 ? 'Week Off' : 'Absent'),
+                ];
+            }
+
+            $targetMin = $workingDaysInWeek * 8 * 60;
+            $extraMin = max(0, $workedMin - $targetMin);
+            $fewerMin = max(0, $targetMin - $workedMin);
+            $fmt = fn(int $m): string => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+
+            $weeks[] = [
+                'sr' => $sr++,
+                'range_label' => date('d F Y', strtotime($wStart)) . ' - ' . date('d F Y', strtotime($wEnd)),
+                'weekly_hours' => ($workingDaysInWeek * 8) . ' hr',
+                'working_hours' => $fmt($workedMin),
+                'extra_hours' => $fmt($extraMin),
+                'fewer_hours' => $fmt($fewerMin),
+                'history' => $history,
+            ];
+        }
+
+        return $this->response->setJSON(['status' => 'success', 'weeks' => $weeks]);
+    }
 }
