@@ -452,6 +452,8 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-live-request">Employee Leave Request</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/leavetypeview">Leave Types</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/employee-leave-balance">Employee Leave Balance</a></li>
                 </ul>
               </div>
             </li>

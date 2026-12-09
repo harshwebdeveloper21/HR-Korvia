@@ -183,6 +183,8 @@ $routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage"
 $routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
 $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
+$routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
+$routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
@@ -501,6 +503,8 @@ $routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage"
 $routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
 $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
+$routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
+$routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
 $routes->get("/profile", "api\AdminController::profile");
 

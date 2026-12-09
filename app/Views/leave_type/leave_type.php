@@ -16,10 +16,10 @@
                 <form class="form-sample" method="POST" action="" id="LeaveForm">
                      <input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>" id="csrfToken">
                     <div class="row">
-                        <div class="col-md-10">
+                        <div class="col-md-6">
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label">Leave Type</label>
-                                <div class="col-sm-8">
+                                <label class="col-sm-3 col-form-label">Leave Type</label>
+                                <div class="col-sm-9">
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text"><i class="mdi mdi-calendar fs-5"></i></span>
@@ -30,10 +30,10 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-10">
+                        <div class="col-md-6">
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label">Allow Half Day?</label>
-                                <div class="col-sm-8">
+                                <label class="col-sm-3 col-form-label">Allow Half Day?</label>
+                                <div class="col-sm-9">
                                     <select class="form-control" name="allow_half_day" id="allow_half_day">
                                         <option value="1">Yes</option>
                                         <option value="0">No</option>
@@ -43,21 +43,87 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-10">
+                        <div class="col-md-6">
                             <div class="form-group row">
-                                <label class="col-sm-4 col-form-label">Number of leaves</label>
-                                <div class="col-sm-8">
+                                <label class="col-sm-3 col-form-label">Number of leaves</label>
+                                <div class="col-sm-9">
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text"><i class="mdi mdi-calendar-range fs-5"></i></span>
                                         </div>
-
                                         <input type="number" class="form-control" name="number_of_leaves" id="number_of_leaves" placeholder="Enter Total " />
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="form-group row">
+                                <label class="col-sm-3 col-form-label">Short Name</label>
+                                <div class="col-sm-9">
+                                    <input type="text" class="form-control" name="short_name" id="short_name" placeholder="e.g. CL, FL, LOP" />
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                    <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Attachment Required</label>
+                                    <div class="col-sm-9">
+                                        <select class="form-control" name="attachment_required" id="attachment_required">
+                                            <option value="No">No</option>
+                                            <option value="Yes">Yes</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Apply on Holiday</label>
+                                    <div class="col-sm-9">
+                                        <select class="form-control" name="apply_on_holiday" id="apply_on_holiday">
+                                            <option value="No">No</option>
+                                            <option value="Yes">Yes</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Applicable To</label>
+                                    <div class="col-sm-9">
+                                        <select class="form-control" name="applicable_to" id="applicable_to">
+                                            <option value="All">All</option>
+                                            <option value="Male Only">Male Only</option>
+                                            <option value="Female Only">Female Only</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Description</label>
+                                    <div class="col-sm-9">
+                                        <textarea class="form-control" name="description" id="description" rows="2" placeholder="Leave Type Description"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group row">
+                                    <label class="col-sm-3 col-form-label">Status</label>
+                                    <div class="col-sm-9">
+                                        <select class="form-control" name="is_active" id="is_active">
+                                            <option value="1">Active</option>
+                                            <option value="0">Inactive</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     <div class="form-group text-end sm-margin">
 
                         <a href="/leavetypeview" class="btn hr-btnbg">
@@ -104,6 +170,12 @@
                         $('#number_of_leaves').val(leave.number_of_leaves);
                         $('#allow_half_day').val(leave.allow_half_day);
                         $('#requires_approval').val(leave.requires_approval);
+                        $('#short_name').val(leave.short_name || '');
+                        $('#attachment_required').val(leave.attachment_required || 'No');
+                        $('#apply_on_holiday').val(leave.apply_on_holiday || 'No');
+                        $('#applicable_to').val(leave.applicable_to || 'All');
+                        $('#description').val(leave.description || '');
+                        $('#is_active').val(leave.is_active !== undefined ? leave.is_active : '1');
                         $('#id').val(leave.id);
                         $('#submitBtn').text('Update');
                     } else {
