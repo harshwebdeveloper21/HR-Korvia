@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         $.ajax({
             url: id ? `<?= base_url('salary-groups') ?>/${id}` : '<?= base_url('salary-groups') ?>',
-            type: id ? 'PUT' : 'POST',
+            type: 'POST',
             headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             contentType: 'application/json',
             data: JSON.stringify({
@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.toggleSalaryGroupStatus = function (id, newStatus) {
         $.ajax({
             url: `<?= base_url('salary-groups') ?>/${id}`,
-            type: 'PUT',
+            type: 'POST',
             headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             contentType: 'application/json',
             data: JSON.stringify({ status: newStatus }),

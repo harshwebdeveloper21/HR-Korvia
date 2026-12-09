@@ -39,6 +39,7 @@ $routes->get('salary-groups/manage',        'api\SalaryGroupController::manage')
 $routes->get('salary-groups',               'api\SalaryGroupController::index');
 $routes->get('salary-groups/all',           'api\SalaryGroupController::all');
 $routes->post('salary-groups',              'api\SalaryGroupController::store');
+$routes->post('salary-groups/(:num)',       'api\SalaryGroupController::update/$1');
 $routes->put('salary-groups/(:num)',        'api\SalaryGroupController::update/$1');
 $routes->delete('salary-groups/(:num)',     'api\SalaryGroupController::delete/$1');
 
