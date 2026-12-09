@@ -13,7 +13,7 @@
     <div class="col-12 grid-margin">
         <div class="card">
             <div class="card-body">
-                <h4 class="card-title">Add Holiday</h4>
+                <h4 class="card-title">Edit Holiday</h4>
 
                 <form id="holidayForm">
                     <input type="hidden" name="id" id="id">
@@ -63,6 +63,27 @@
                         </div>
                     </div>
 
+                    <div class="row">
+                        <div class="col-md-10">
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label" for="holiday_group_id">Holiday Group</label>
+                                <div class="col-sm-8">
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i class="mdi mdi-calendar-multiselect fs-5"></i></span>
+                                        </div>
+                                        <select class="form-select" id="holiday_group_id" name="holiday_group_id">
+                                            <option value="">-- Select Holiday Group --</option>
+                                            <?php foreach (($holidayGroups ?? []) as $hg): ?>
+                                                <option value="<?= (int) $hg['id'] ?>"><?= esc($hg['group_name']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-group text-end sm-margin">
                         <a href="/holidays" class="btn hr-btnbg">Back</a>
                         <button type="submit" class="btn hr-btnbg" id="submitBtn">Submit</button>
@@ -102,6 +123,8 @@
                         $('#title').val(holiday.title);
                         $('#holiday_date').val(holiday.holiday_date);
                         $('#description').val(holiday.description);
+                        const gIds = Array.isArray(holiday.group_ids) ? holiday.group_ids.map(Number) : [];
+                        $('#holiday_group_id').val(gIds.length ? String(gIds[0]) : '');
 
                         $('#submitBtn').text('Update');
                     } else {
@@ -116,18 +139,21 @@
         $('#holidayForm').on('submit', function(e) {
             e.preventDefault();
 
+            const selectedGroupId = $('#holiday_group_id').val();
+            const groupIds = selectedGroupId ? [Number(selectedGroupId)] : [];
             const data = {
                 id: $('#id').val(),
-                title: $('#title').val(),
+                title: ($('#title').val() || '').trim(),
                 holiday_date: $('#holiday_date').val(),
-                description: $('#description').val()
+                description: $('#description').val(),
+                group_ids: groupIds
             };
-            if (title === '') {
+            if (!data.title) {
                 $('#responseMessage').html(`<div class="text-danger">Please enter the holiday title.</div>`);
                 return;
             }
 
-            if (holiday_date === '') {
+            if (!data.holiday_date) {
                 $('#responseMessage').html(`<div class="text-danger">Please select the holiday date.</div>`);
                 return;
             }
@@ -136,10 +162,10 @@
             $.ajax({
                 url: '/api/holidays/update',
                 method: 'POST',
-                headers: {
+                headers: token ? {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                },
+                } : { 'Content-Type': 'application/json' },
                 data: JSON.stringify(data),
                 success: function(response) {
                     if (response.status === 'success') {

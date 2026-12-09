@@ -809,7 +809,20 @@ $isEmployee = ($role === 'employee');
             <li class="nav-item erp-entry"><a class="nav-link" href="/addressview"><i class="menu-icon mdi mdi-map"></i><span class="menu-title">Job Addresses</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/SMTPemail"><i class="menu-icon mdi mdi-email-outline"></i><span class="menu-title">SMTP Mail</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/view-rules"><i class="menu-icon mdi mdi-file-document-outline"></i><span class="menu-title">Company Rules View</span></a></li>
-            <li class="nav-item erp-entry"><a class="nav-link" href="/holidays"><i class="menu-icon mdi mdi-calendar-star"></i><span class="menu-title">Holidays</span></a></li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" data-bs-toggle="collapse" href="#holidaysMenu" aria-expanded="false" aria-controls="holidaysMenu">
+                <i class="menu-icon mdi mdi-calendar-star"></i>
+                <span class="menu-title">Holidays</span>
+                <i class="menu-arrow"></i>
+              </a>
+              <div class="collapse" id="holidaysMenu">
+                <ul class="nav flex-column sub-menu">
+                  <li class="nav-item"> <a class="nav-link" href="/add">Add Holiday</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/holidays">Manage Holiday</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/holiday-groups">Holiday Group</a></li>
+                </ul>
+              </div>
+            </li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/notification-settings"><i class="menu-icon mdi mdi-bell-outline"></i><span class="menu-title">Push Notifications</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/offer-templates-view"><i class="menu-icon mdi mdi-file-document"></i><span class="menu-title">Templates</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/digital-signature"><i class="menu-icon mdi mdi-draw"></i><span class="menu-title">Digital Signature</span></a></li>
