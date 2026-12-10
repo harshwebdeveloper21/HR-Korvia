@@ -124,17 +124,15 @@ class ShiftChangeController extends ResourceController
             return [];
         }
 
+        $today = $this->istToday();
         $db = \Config\Database::connect();
         $builder = $db->table('users u')
             ->select("u.id, u.branch_id, ui.employee_id AS emp_code,
                 COALESCE(NULLIF(TRIM(CONCAT(COALESCE(ui.firstname,''), ' ', COALESCE(ui.lastname,''))), ''), u.username) AS full_name,
-                b.name AS branch_name, d.department_name,
-                es.shift_id AS current_shift_id, s.shift_name AS current_shift_name", false)
+                b.name AS branch_name, d.department_name", false)
             ->join('user_info ui', 'ui.user_id = u.id', 'left')
             ->join('branches b', 'b.id = u.branch_id', 'left')
             ->join('department d', 'd.id = COALESCE(NULLIF(u.department_id, 0), ui.department_id)', 'left')
-            ->join('employee_shifts es', 'es.employee_id = u.id AND es.effective_to IS NULL', 'left')
-            ->join('shifts s', 's.id = es.shift_id AND s.deleted_at IS NULL', 'left')
             ->where('u.is_deleted', 0)
             ->where('u.role !=', 'admin')
             ->where("(LOWER(ui.status) NOT IN ('inactive', 'resigned', 'fired', 'removed') OR ui.status IS NULL)");
@@ -145,7 +143,52 @@ class ShiftChangeController extends ResourceController
             $builder->where('u.branch_id', $branchId);
         }
 
-        return $builder->orderBy('full_name', 'ASC')->get()->getResultArray();
+        $employees = $builder->orderBy('full_name', 'ASC')->get()->getResultArray();
+        if (empty($employees)) {
+            return [];
+        }
+
+        // Batch load current shifts (including any active temporary override on today's IST date)
+        $empIds = array_map(static fn($e) => (int) $e['id'], $employees);
+        $shiftMap = [];
+        try {
+            $esRows = $db->table('employee_shifts es')
+                ->select('es.employee_id, es.shift_id, es.effective_to, s.shift_name, s.start_time, s.end_time')
+                ->join('shifts s', 's.id = es.shift_id AND s.deleted_at IS NULL', 'inner')
+                ->whereIn('es.employee_id', $empIds)
+                ->where('es.effective_from <=', $today)
+                ->groupStart()
+                    ->where('es.effective_to IS NULL')
+                    ->orWhere('es.effective_to >=', $today)
+                ->groupEnd()
+                ->orderBy('CASE WHEN es.effective_to IS NOT NULL THEN 0 ELSE 1 END', 'ASC', false)
+                ->orderBy('es.effective_from', 'DESC')
+                ->orderBy('es.id', 'DESC')
+                ->get()
+                ->getResultArray();
+
+            foreach ($esRows as $sr) {
+                $eid = (int) ($sr['employee_id'] ?? 0);
+                if ($eid > 0 && !isset($shiftMap[$eid])) {
+                    $shiftMap[$eid] = $sr;
+                }
+            }
+        } catch (\Throwable $e) {
+            $shiftMap = [];
+        }
+
+        foreach ($employees as &$emp) {
+            $eid = (int) $emp['id'];
+            $cur = $shiftMap[$eid] ?? null;
+            $emp['current_shift_id'] = $cur ? (int) $cur['shift_id'] : 0;
+            $emp['current_shift_name'] = $cur ? (string) $cur['shift_name'] : '';
+            $emp['current_shift_time'] = ($cur && !empty($cur['start_time']) && !empty($cur['end_time']))
+                ? (ShiftModel::formatTime12($cur['start_time']) . ' - ' . ShiftModel::formatTime12($cur['end_time']))
+                : '';
+        }
+        unset($emp);
+
+        return $employees;
     }
 
     /**
