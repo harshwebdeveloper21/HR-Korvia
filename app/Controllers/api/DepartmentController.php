@@ -114,6 +114,14 @@ class DepartmentController extends ResourceController
             ])->update();
         }
 
+        if ($departmentId) {
+            try {
+                (new \App\Services\ChatSyncService())->syncDepartmentGroup((int) $departmentId, false);
+            } catch (\Throwable $e) {
+                log_message('warning', 'Chat sync on department create skipped: ' . $e->getMessage());
+            }
+        }
+
         return $this->respondCreated([
             'message' => 'Department created successfully!',
             'id' => $departmentId,
@@ -184,6 +192,12 @@ class DepartmentController extends ResourceController
 
         if (!$updated) {
             return $this->failServerError('Failed to update department');
+        }
+
+        try {
+            (new \App\Services\ChatSyncService())->syncDepartmentGroup((int) $id, true);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on department update skipped: ' . $e->getMessage());
         }
 
         return $this->respond([
@@ -494,6 +508,12 @@ class DepartmentController extends ResourceController
     $departmentId = $departmentModel->insert($insertData);
 
     if ($departmentId) {
+        try {
+            (new \App\Services\ChatSyncService())->syncDepartmentGroup((int) $departmentId, false);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on quick addDepartment skipped: ' . $e->getMessage());
+        }
+
         return $this->response->setJSON([
             'success'    => true,
             'department' => [

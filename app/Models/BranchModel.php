@@ -10,7 +10,7 @@ class BranchModel extends Model
     protected $primaryKey = 'id';
 
     protected $allowedFields = [
-        'name', 'code', 'address', 'city', 'phone', 'status',
+        'name', 'code', 'address', 'city', 'phone', 'manager_id', 'status',
         'latitude', 'longitude', 'radius',
         'created_at', 'updated_at', 'deleted_at',
     ];

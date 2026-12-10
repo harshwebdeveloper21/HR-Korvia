@@ -94,6 +94,7 @@ self.addEventListener('push', (event) => {
         body: data.body || notificationData.body,
         icon: data.icon || notificationData.icon,
         badge: data.badge || notificationData.badge,
+        tag: data.tag || (data.data && data.data.tag) || 'fablead-notification',
         vibrate: data.vibrate || notificationData.vibrate,
         data: data.data || {},
         requireInteraction: data.requireInteraction || false
@@ -107,11 +108,11 @@ self.addEventListener('push', (event) => {
   // Build notification options
   const notificationOptions = {
     body: notificationData.body,
-    icon: notificationData.icon || '/public/assets/images/fab_fav_icon.png',
-    badge: notificationData.badge || '/public/assets/images/fab_fav_icon.png',
+    icon: notificationData.icon || '/assets/images/fab_fav_icon.png',
+    badge: notificationData.badge || '/assets/images/fab_fav_icon.png',
     data: notificationData.data,
     requireInteraction: notificationData.requireInteraction || false,
-    tag: 'fablead-notification',
+    tag: notificationData.tag || 'fablead-notification',
     renotify: true,
     silent: false
   };
@@ -151,13 +152,17 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
+  if (event.action === 'close') {
+    return;
+  }
+
   const data = event.notification.data || {};
+  const notificationType = (data.type || '').toLowerCase();
   
   console.log('🔔 Notification clicked - Full data:', JSON.stringify(data));
 
   // Function to determine the correct URL
   function determineUrl() {
-    const notificationType = (data.type || '').toLowerCase();
     let origin = 'https://sanvihr.fableadtech.com'; // Default origin
     
     // Try to get origin from self.location if available
@@ -171,6 +176,10 @@ self.addEventListener('notificationclick', (event) => {
       expectedPath = '/attendence';
     } else if (notificationType === 'leave_request' || notificationType === 'leave') {
       expectedPath = '/leaveview';
+    } else if (notificationType === 'chat_message' || notificationType === 'chat') {
+      expectedPath = data.conversation_id
+        ? ('/chat?conversation=' + encodeURIComponent(data.conversation_id))
+        : '/chat';
     }
     
     // Priority: Use data.url if provided (it's already an absolute URL from base_url())
@@ -190,13 +199,13 @@ self.addEventListener('notificationclick', (event) => {
         
         // Validate that the URL path matches expected path for this notification type
         const urlPath = urlObj.pathname.toLowerCase();
-        const expectedPathLower = expectedPath.toLowerCase();
+        const expectedPathLower = expectedPath.split('?')[0].toLowerCase();
         
         if (urlPath === expectedPathLower || urlPath.endsWith(expectedPathLower)) {
           console.log('🔔 URL from data.url - Valid:', finalUrl, 'Type:', notificationType);
           return finalUrl;
         } else {
-          console.warn('⚠️ URL path mismatch. Expected:', expectedPath, 'Got:', urlPath, 'Using type-based routing instead');
+          console.warn('⚠️ URL path mismatch. Expected:', expectedPathLower, 'Got:', urlPath, 'Using type-based routing instead');
           // Fall through to type-based routing
         }
       } catch (e) {
@@ -278,6 +287,16 @@ self.addEventListener('notificationclick', (event) => {
           
           if (clientUrlNormalized === targetUrlNormalized && 'focus' in client) {
             console.log('✅ Focusing existing window:', client.url);
+            if ((notificationType === 'chat_message' || notificationType === 'chat') && client.postMessage) {
+              try {
+                client.postMessage({
+                  type: 'OPEN_CHAT_CONVERSATION',
+                  conversationId: data.conversation_id || 0,
+                  url: targetUrl
+                });
+              } catch (_) {}
+              return client.focus();
+            }
             // Try to navigate to the exact URL in case of slight differences
             if (client.navigate && typeof client.navigate === 'function') {
               return client.navigate(targetUrl).then(() => client.focus()).catch(() => client.focus());
@@ -335,33 +354,36 @@ self.addEventListener('notificationclick', (event) => {
         }
       });
   }
+});
 
-  // Listen for messages from pages reporting 404 errors
-  self.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'PAGE_404') {
-      console.log('🔔 Page reported 404, redirecting to dashboard');
-      const dashboardUrl = getDashboardUrl();
-      event.waitUntil(
-        clients.matchAll({ type: 'window', includeUncontrolled: true })
-          .then((clientList) => {
-            for (let i = 0; i < clientList.length; i++) {
-              const client = clientList[i];
-              if (client.url === event.data.url || client.url.includes(event.data.url)) {
-                if (client.navigate && typeof client.navigate === 'function') {
-                  return client.navigate(dashboardUrl);
-                } else if (client.postMessage) {
-                  client.postMessage({ type: 'REDIRECT', url: dashboardUrl });
-                }
+// Listen for messages from pages reporting 404 errors
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'PAGE_404') {
+    console.log('🔔 Page reported 404, redirecting to dashboard');
+    let origin = 'https://sanvihr.fableadtech.com';
+    if (self.location && self.location.origin) {
+      origin = self.location.origin;
+    }
+    const dashboardUrl = origin + '/dashboard';
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true })
+        .then((clientList) => {
+          for (let i = 0; i < clientList.length; i++) {
+            const client = clientList[i];
+            if (client.url === event.data.url || client.url.includes(event.data.url)) {
+              if (client.navigate && typeof client.navigate === 'function') {
+                return client.navigate(dashboardUrl);
+              } else if (client.postMessage) {
+                client.postMessage({ type: 'REDIRECT', url: dashboardUrl });
               }
             }
-            // If no matching client, open new window
-            if (clients.openWindow) {
-              return clients.openWindow(dashboardUrl);
-        }
-      })
-  );
-    }
-  });
+          }
+          if (clients.openWindow) {
+            return clients.openWindow(dashboardUrl);
+          }
+        })
+    );
+  }
 });
 
 // Background sync (optional - for offline support)

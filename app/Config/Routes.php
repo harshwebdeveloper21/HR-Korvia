@@ -87,6 +87,7 @@ $routes->post("api/payroll/get-extra-day-details", "api\PayrollController::getEx
 
 //chat
 $routes->get("/chat", "api\ChatController::view");
+$routes->get("/chat-settings", "api\ChatSettingsController::view", ["filter" => "auth:admin,hr"]);
 // SMTP
 $routes->post("send-email", "EmailController::sendTestEmail");
 $routes->get("smtp-settings", "api\SmtpController::getSmtpSettings");
@@ -831,7 +832,27 @@ $routes->group(
             "ExprienceLetterController::generateExperienceLetter",
         );
 
-        //chat
+        // Chat Module API (Web & Mobile)
+        $routes->get("chat/conversations", "ChatController::conversations");
+        $routes->post("chat/conversations/direct", "ChatController::startDirect");
+        $routes->post("chat/conversations/manager", "ChatController::startManagerChat");
+        $routes->get("chat/conversations/(:num)/messages", 'ChatController::messages/$1');
+        $routes->post("chat/conversations/(:num)/messages", 'ChatController::sendConversationMessage/$1');
+        $routes->put("chat/messages/(:num)", 'ChatController::editMessage/$1');
+        $routes->post("chat/messages/(:num)/edit", 'ChatController::editMessage/$1');
+        $routes->delete("chat/messages/(:num)", 'ChatController::deleteMessage/$1');
+        $routes->post("chat/conversations/(:num)/read", 'ChatController::markRead/$1');
+        $routes->get("chat/messages/(:num)/reads", 'ChatController::messageReads/$1');
+        $routes->get("chat/contacts", "ChatController::contacts");
+        $routes->post("chat/conversations/(:num)/settings", 'ChatController::updateConversationSettings/$1');
+        $routes->get("chat/conversations/(:num)/members", 'ChatController::members/$1');
+        $routes->get("chat/sync", "ChatController::sync");
+        $routes->get("chat/unread-count", "ChatController::unreadCount");
+        $routes->post("chat/presence", "ChatController::presence");
+        $routes->get("chat/attachments/(:num)", 'ChatController::downloadAttachment/$1');
+        $routes->get("chat/settings", "ChatSettingsController::get");
+        $routes->post("chat/settings", "ChatSettingsController::updateSettings");
+        // Legacy chat routes
         $routes->get(
             "chat/getMessages/(:num)",
             'ChatController::getMessages/$1',

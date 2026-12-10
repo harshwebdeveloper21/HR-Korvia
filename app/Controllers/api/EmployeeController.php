@@ -623,6 +623,12 @@ class EmployeeController extends ResourceController
 
         $db->transComplete();
 
+        try {
+            (new \App\Services\ChatSyncService())->syncEmployee((int) $userId, true);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on employee create skipped: ' . $e->getMessage());
+        }
+
         return $this->respondCreated(['message' => 'Employee created successfully!']);
     }
 
@@ -914,6 +920,12 @@ class EmployeeController extends ResourceController
             } catch (\Throwable $e) {
                 log_message('warning', 'Shift assignment on employee update skipped: ' . $e->getMessage());
             }
+        }
+
+        try {
+            (new \App\Services\ChatSyncService())->syncEmployee((int) $id, true);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on employee update skipped: ' . $e->getMessage());
         }
 
         return $this->respond(['message' => 'Employee updated successfully!']);
@@ -1213,6 +1225,12 @@ class EmployeeController extends ResourceController
 
         if ($db->transStatus() === false) {
             return $this->failServerError('Failed to delete employee. Transaction rolled back.');
+        }
+
+        try {
+            (new \App\Services\ChatSyncService())->deactivateUserMemberships((int) $id);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on employee delete skipped: ' . $e->getMessage());
         }
 
         return $this->respond([
@@ -2131,6 +2149,12 @@ class EmployeeController extends ResourceController
         }
 
         $this->userInfoModel->where('user_id', $userId)->set($updateData)->update();
+
+        try {
+            (new \App\Services\ChatSyncService())->syncEmployee((int) $userId, true);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on status update skipped: ' . $e->getMessage());
+        }
 
         return $this->respond([
             'status' => 'success',

@@ -192,6 +192,31 @@ class AuthService
     }
 
     /**
+     * Get or mint a valid HS256 JWT token for authenticating the chat WebSocket connection.
+     */
+    public function getChatWsToken(object $user): string
+    {
+        $existing = $this->getBearerToken();
+        if ($existing) {
+            try {
+                JWT::decode($existing, new Key($this->key, 'HS256'));
+                return $existing;
+            } catch (\Throwable $e) {
+                // Re-mint below if expired or missing
+            }
+        }
+
+        $now = time();
+        return JWT::encode([
+            'iat'   => $now,
+            'exp'   => $now + 86400,
+            'sub'   => (int) ($user->sub ?? $user->id ?? 0),
+            'email' => $user->email ?? '',
+            'role'  => $user->role ?? 'employee',
+        ], $this->key, 'HS256');
+    }
+
+    /**
      * Get the branch_id for the currently authenticated user.
      * Admin users have branch_id = NULL (can access all branches).
      * HR and employee must have a branch_id.

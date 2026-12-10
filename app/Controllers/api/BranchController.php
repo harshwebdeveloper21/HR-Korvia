@@ -291,6 +291,12 @@ class BranchController extends ResourceController
         $branchService = new \App\Services\BranchService();
         $branchId = $branchService->createBranch($insertData, $admin->sub);
 
+        try {
+            (new \App\Services\ChatSyncService())->syncBranchGroup((int) $branchId, false);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on branch store skipped: ' . $e->getMessage());
+        }
+
         return $this->respond([
             'status'    => 'success',
             'message'   => 'Branch created successfully.',
@@ -340,6 +346,12 @@ class BranchController extends ResourceController
 
         $this->branchModel->update($id, $updateData);
         $this->auditLog->log($admin->sub, 'branch.update', 'Branch', (int)$id, $branch, $updateData);
+
+        try {
+            (new \App\Services\ChatSyncService())->syncBranchGroup((int) $id, true);
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on branch update skipped: ' . $e->getMessage());
+        }
 
         // Bidirectional sync: synchronize geofence settings to branch_rules
         $ruleUpdate = [
@@ -434,6 +446,15 @@ class BranchController extends ResourceController
         $this->userInfoModel->where('user_id', $userId)->set([
             'role' => 'branch_admin',
         ])->update();
+        $this->branchModel->update($branchId, ['manager_id' => $userId]);
+
+        try {
+            $chatSync = new \App\Services\ChatSyncService();
+            $chatSync->syncBranchGroup((int) $branchId, true);
+            $chatSync->syncManagersGroup();
+        } catch (\Throwable $e) {
+            log_message('warning', 'Chat sync on branch manager assign skipped: ' . $e->getMessage());
+        }
 
         $this->auditLog->log($admin->sub, 'branch.assign_manager', 'User', $userId, 
             ['old_role' => $oldRole, 'old_branch' => $oldBranchId], 

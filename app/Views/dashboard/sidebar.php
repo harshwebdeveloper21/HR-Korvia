@@ -70,6 +70,7 @@ $isEmployee = ($role === 'employee');
 }
 /* Only the current page is filled with the theme color; open parents get a soft tint. */
 #sidebar.erp-sidebar .erp-dashboard-link,
+#sidebar.erp-sidebar .erp-chat-link,
 #sidebar.erp-sidebar .erp-module-toggle {
   display: flex !important;
   align-items: center !important;
@@ -86,6 +87,7 @@ $isEmployee = ($role === 'employee');
   margin-bottom: 6px !important;
 }
 #sidebar.erp-sidebar .erp-dashboard-link .menu-icon,
+#sidebar.erp-sidebar .erp-chat-link .menu-icon,
 #sidebar.erp-sidebar .erp-module-toggle .menu-icon {
   font-size: 18px !important;
   margin-right: 10px !important;
@@ -94,6 +96,7 @@ $isEmployee = ($role === 'employee');
   background: transparent !important;
 }
 #sidebar.erp-sidebar .erp-dashboard-link:hover,
+#sidebar.erp-sidebar .erp-chat-link:hover,
 #sidebar.erp-sidebar .erp-module-toggle:hover {
   background: rgba(var(--hr-primary-rgb, 230, 97, 54), 0.06) !important;
   border-color: rgba(var(--hr-primary-rgb, 230, 97, 54), 0.2) !important;
@@ -119,9 +122,11 @@ $isEmployee = ($role === 'employee');
   color: var(--hr-primary-text, #e66136) !important;
 }
 
-/* Current page: Dashboard */
+/* Current page: Dashboard & Chat */
 #sidebar.erp-sidebar .erp-dashboard-wrap.active > .nav-link,
-#sidebar.erp-sidebar .erp-dashboard-link.active {
+#sidebar.erp-sidebar .erp-dashboard-link.active,
+#sidebar.erp-sidebar .erp-chat-wrap.active > .nav-link,
+#sidebar.erp-sidebar .erp-chat-link.active {
   background: var(--hr-primary, #e66136) !important;
   border-color: var(--hr-primary, #e66136) !important;
   color: var(--hr-on-primary, #ffffff) !important;
@@ -129,8 +134,16 @@ $isEmployee = ($role === 'employee');
 #sidebar.erp-sidebar .erp-dashboard-wrap.active > .nav-link .menu-icon,
 #sidebar.erp-sidebar .erp-dashboard-wrap.active > .nav-link .menu-title,
 #sidebar.erp-sidebar .erp-dashboard-link.active .menu-icon,
-#sidebar.erp-sidebar .erp-dashboard-link.active .menu-title {
+#sidebar.erp-sidebar .erp-dashboard-link.active .menu-title,
+#sidebar.erp-sidebar .erp-chat-wrap.active > .nav-link .menu-icon,
+#sidebar.erp-sidebar .erp-chat-wrap.active > .nav-link .menu-title,
+#sidebar.erp-sidebar .erp-chat-link.active .menu-icon,
+#sidebar.erp-sidebar .erp-chat-link.active .menu-title {
   color: var(--hr-on-primary, #ffffff) !important;
+}
+#sidebar.erp-sidebar .erp-chat-link.active #sidebar-chat-badge {
+  background: #ffffff !important;
+  color: var(--hr-primary-text, #0b3d2e) !important;
 }
 
 #sidebar.erp-sidebar .erp-group-list {
@@ -780,6 +793,16 @@ $isEmployee = ($role === 'employee');
       </div>
     </li>
 
+    <?php if (strtolower((string) ($role ?? '')) !== 'candidate'): ?>
+      <li class="nav-item erp-module erp-chat-wrap">
+        <a class="nav-link erp-chat-link" href="<?= base_url('/chat') ?>">
+          <i class="mdi mdi-forum-outline menu-icon"></i>
+          <span class="menu-title">Chat</span>
+          <span id="sidebar-chat-badge" class="badge rounded-pill ms-auto" style="background: var(--hr-primary, #0b3d2e); color: #ffffff; font-size: 11px; display: none;">0</span>
+        </a>
+      </li>
+    <?php endif; ?>
+
     <?php if ($isAdminOrHr): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-reports" data-bs-toggle="collapse" href="#erpReportsMenu" aria-expanded="false" aria-controls="erpReportsMenu">
@@ -845,6 +868,7 @@ $isEmployee = ($role === 'employee');
               </div>
             </li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/notification-settings"><i class="menu-icon mdi mdi-bell-outline"></i><span class="menu-title">Push Notifications</span></a></li>
+            <li class="nav-item erp-entry"><a class="nav-link" href="/chat-settings"><i class="menu-icon mdi mdi-message-cog-outline"></i><span class="menu-title">Chat Settings</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/offer-templates-view"><i class="menu-icon mdi mdi-file-document"></i><span class="menu-title">Templates</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/digital-signature"><i class="menu-icon mdi mdi-draw"></i><span class="menu-title">Digital Signature</span></a></li>
             <?php if (strtolower((string) ($role ?? '')) === 'admin'): ?>
