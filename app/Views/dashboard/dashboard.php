@@ -27,9 +27,9 @@
     .exec-header-card {
         background: #ffffff;
         border-radius: 14px;
-        padding: 10px 14px;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-        border: 1px solid #eef2f6;
+        padding: 14px 18px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+        border: 1px solid #e6ecf2;
         margin-bottom: 14px;
     }
     .exec-title-row {
@@ -100,8 +100,9 @@
     }
     @media (max-width: 767.98px) {
         .exec-header-card {
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 12px;
+            gap: 10px !important;
         }
         .exec-tabs-bar {
             display: grid;
@@ -213,6 +214,93 @@
         border-radius: 6px;
         background-color: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
         color: var(--hr-primary-text, #0b3d2e) !important;
+    }
+    #shiftWiseEmployeesModal .modal-dialog {
+        --bs-modal-width: 580px;
+        max-width: 580px !important;
+        width: calc(100% - 24px);
+        margin: 1rem auto;
+    }
+    #shiftWiseEmployeesModal .modal-content {
+        max-height: 76vh;
+        border-radius: 14px !important;
+    }
+    #shiftWiseEmployeesModal .modal-header {
+        padding: 12px 16px !important;
+    }
+    #shiftWiseEmployeesModal .modal-body {
+        padding: 12px 16px !important;
+    }
+    #shiftWiseEmployeesModal .modal-footer {
+        padding: 10px 16px !important;
+    }
+    .shift-modal-group {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+        margin-bottom: 10px;
+    }
+    .shift-modal-group-head {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 8px 12px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+    }
+    .shift-modal-emp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        gap: 6px;
+        padding: 9px 10px;
+    }
+    .shift-modal-emp-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 8px;
+        border: 1px solid #edf2f7;
+        border-radius: 8px;
+        background: #ffffff;
+        text-decoration: none !important;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .shift-modal-emp-item:hover {
+        border-color: var(--hr-primary, #0b3d2e);
+        background: #f0fdf4;
+    }
+    .shift-modal-avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.14);
+        color: var(--hr-primary-text, #0b3d2e);
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .shift-filter-pill {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #1e293b;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 3px 10px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .shift-filter-pill.active,
+    .shift-filter-pill:hover {
+        background: var(--hr-primary, #0b3d2e);
+        border-color: var(--hr-primary, #0b3d2e);
+        color: #ffffff;
     }
 
     /* Staff Today's Hours Top Card */
@@ -1316,17 +1404,17 @@
                 <?php endif; ?>
 
                 <!-- Executive Overview & Work Operations Header + Filter Tabs -->
-                <div class="exec-header-card">
-                    <?php /*
-                    <div class="exec-title-row">
-                        <h4 class="exec-title">Executive Overview &amp; Work Operations</h4>
-                        <span class="exec-live-badge"><span class="exec-live-dot"></span> Live System</span>
+                <div class="exec-header-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h4 class="mb-0 fw-bold" style="font-size:18px;color:#1e293b;">Main Overview</h4>
+                            <span class="exec-live-badge"><span class="exec-live-dot"></span> Live System</span>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size:12px;">
+                            <i class="mdi mdi-calendar-blank-outline me-1"></i>
+                            <span id="exec-month-label"><?= esc(date('F Y')) ?></span> &bull; Branch &amp; Dept Overview
+                        </div>
                     </div>
-                    <div class="exec-subtitle">
-                        <i class="mdi mdi-calendar-blank-outline"></i>
-                        <span id="exec-month-label"><?= date('F-Y') ?></span> &bull; Korvia Smart HR
-                    </div>
-                    */ ?>
                     <div class="exec-tabs-bar" role="tablist">
                         <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
                         <?php $execRole = strtolower((string) ($role ?? '')); if (in_array($execRole, ['admin', 'hr', 'branch_admin'], true) && ($execRole === 'admin' || can_view_salary())): ?>
@@ -1334,15 +1422,6 @@
                         <?php endif; ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
-                        <?php /*
-                        <button type="button" class="exec-tab-btn" data-exec-tab="finance">Finance</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="attendance">Attendance</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="employee-dashboard">Employee Dashboard</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="task-center">Task Center</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="sales">Sales</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="tracking-visit">Tracking &amp; Visit</button>
-                        <button type="button" class="exec-tab-btn" data-exec-tab="site">Site</button>
-                        */ ?>
                     </div>
                 </div>
 
@@ -1596,6 +1675,21 @@
                                 </div>
                                 <div class="exec-mini-bottom">
                                     <span class="exec-mini-label">Advance Expenses</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                            <div class="exec-mini-card" id="exec-shift-wise-card" onclick="window.openShiftWiseEmployeesModal && window.openShiftWiseEmployeesModal()" role="button" tabindex="0" title="Click to view shift-wise employee names">
+                                <div class="exec-mini-top">
+                                    <div class="exec-mini-left">
+                                        <div class="exec-mini-icon"><i class="mdi mdi-account-clock-outline"></i></div>
+                                        <span class="exec-mini-count" id="exec-shift-assigned">0</span>
+                                    </div>
+                                    <span class="exec-mini-pill" id="exec-shift-count-pill">0 Shifts</span>
+                                </div>
+                                <div class="exec-mini-bottom">
+                                    <span class="exec-mini-label">Shift Wise Staff</span>
+                                    <span class="exec-mini-pct">View</span>
                                 </div>
                             </div>
                         </div>
@@ -4174,6 +4268,9 @@
                     setText('exec-attendance-mod', d.attendance_modification ?? 0);
                     setText('exec-advance-salary', d.advance_salary ?? 0);
                     setText('exec-advance-expenses', d.advance_expenses ?? 0);
+                    setText('exec-shift-assigned', d.shift_assigned_employees ?? 0);
+                    const shiftCnt = parseInt(d.shift_count ?? 0, 10) || 0;
+                    setText('exec-shift-count-pill', shiftCnt + (shiftCnt === 1 ? ' Shift' : ' Shifts'));
                     setText('exec-pending-tasks', d.pending_tasks ?? 0);
                     setText('exec-open-complaints', d.open_complaints ?? 0);
                     setText('exec-active-candidates', d.active_candidates ?? 0);
@@ -4216,5 +4313,266 @@
             setInterval(loadExecutiveCounts, 60000);
         });
     })();
+</script>
+
+<!-- Shift-Wise Employee Names Modal -->
+<div class="modal fade" id="shiftWiseEmployeesModal" tabindex="-1" aria-labelledby="shiftWiseModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="--bs-modal-width: 580px; max-width: 580px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: var(--hr-primary, #0b3d2e);">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2" id="shiftWiseModalTitle">
+                        <i class="mdi mdi-account-clock-outline"></i>
+                        <span>Shift-Wise Employees</span>
+                    </h6>
+                    <small class="opacity-75" id="shiftWiseModalSubtitle" style="font-size: 11.5px;">Loading active shifts and assigned employees...</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white js-close-shift-modal" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body bg-light bg-opacity-50">
+                <div class="d-flex flex-column flex-sm-row gap-2 mb-2">
+                    <input type="text" id="shiftWiseSearchInput" class="form-control form-control-sm" placeholder="Search employee, Emp ID, shift, branch, or dept...">
+                    <button type="button" id="shiftWiseRefreshBtn" class="btn btn-sm btn-light border text-nowrap">
+                        <i class="mdi mdi-refresh me-1"></i> Refresh
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mb-2" id="shiftWiseFilterPills"></div>
+                <div id="shiftWiseModalBody">
+                    <div class="text-center py-4 text-muted">Loading shift details...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap gap-2">
+                    <?php if (in_array($role, ['admin', 'hr', 'branch_admin'])) : ?>
+                        <a href="<?= base_url('shifts') ?>" class="btn btn-sm btn-light border fw-semibold">
+                            <i class="mdi mdi-clock-outline me-1"></i> Manage Shifts
+                        </a>
+                        <a href="<?= base_url('shifts/assign') ?>" class="btn btn-sm hr-btnbg fw-semibold">
+                            <i class="mdi mdi-account-multiple-check-outline me-1"></i> Assign Shift
+                        </a>
+                    <?php endif; ?>
+                </div>
+                <button type="button" class="btn btn-sm btn-light border js-close-shift-modal" data-bs-dismiss="modal" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    let shiftWisePayload = null;
+    let selectedShiftFilter = 'all';
+
+    function escShiftHtml(str) {
+        if (str === null || str === undefined) return '';
+        const d = document.createElement('div');
+        d.textContent = String(str);
+        return d.innerHTML;
+    }
+
+    function getShiftModalEl() {
+        const el = document.getElementById('shiftWiseEmployeesModal');
+        if (el && el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+
+    function showShiftModal() {
+        const el = getShiftModalEl();
+        if (!el) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(el).show();
+        } else if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
+            window.jQuery(el).modal('show');
+        }
+    }
+
+    function hideShiftModal() {
+        const el = getShiftModalEl();
+        if (!el) return;
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(el).hide();
+        } else if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
+            window.jQuery(el).modal('hide');
+        }
+    }
+
+    function renderEmployeeCards(list, emptyMsg) {
+        if (!list || !list.length) {
+            return `<div class="px-3 py-3 text-muted small">${escShiftHtml(emptyMsg || 'No matching employees in this section.')}</div>`;
+        }
+        let html = '<div class="shift-modal-emp-grid">';
+        list.forEach(emp => {
+            const name = (emp.name || '-').trim();
+            const initial = (name.charAt(0) || 'E').toUpperCase();
+            html += `
+                <a href="<?= base_url('employee/profile/view/') ?>${emp.id}" class="shift-modal-emp-item">
+                    <span class="shift-modal-avatar">${escShiftHtml(initial)}</span>
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-dark text-truncate" style="font-size:13px;">${escShiftHtml(name)}</div>
+                        <div class="text-muted text-truncate" style="font-size:11px;">${escShiftHtml(emp.emp_code || '')} &bull; ${escShiftHtml(emp.department_name || '-')}</div>
+                    </div>
+                </a>`;
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function renderShiftModalContent() {
+        const body = document.getElementById('shiftWiseModalBody');
+        const pillsEl = document.getElementById('shiftWiseFilterPills');
+        const subtitleEl = document.getElementById('shiftWiseModalSubtitle');
+        if (!body || !shiftWisePayload) return;
+
+        const q = (document.getElementById('shiftWiseSearchInput')?.value || '').trim().toLowerCase();
+        const shifts = shiftWisePayload.shifts || [];
+        const unassigned = shiftWisePayload.unassigned_employees || [];
+
+        if (subtitleEl) {
+            subtitleEl.textContent = `${shiftWisePayload.total_shifts || 0} Active Shift(s) • ${shiftWisePayload.assigned_count || 0} Assigned • ${shiftWisePayload.unassigned_count || 0} Unassigned`;
+        }
+
+        if (pillsEl) {
+            let pillsHtml = `<button type="button" class="shift-filter-pill ${selectedShiftFilter === 'all' ? 'active' : ''}" data-filter="all">All Shifts (${shiftWisePayload.assigned_count || 0})</button>`;
+            shifts.forEach(s => {
+                const key = String(s.id);
+                pillsHtml += `<button type="button" class="shift-filter-pill ${selectedShiftFilter === key ? 'active' : ''}" data-filter="${key}">${escShiftHtml(s.shift_name)} (${s.employee_count || 0})</button>`;
+            });
+            if (unassigned.length > 0) {
+                pillsHtml += `<button type="button" class="shift-filter-pill ${selectedShiftFilter === 'unassigned' ? 'active' : ''}" data-filter="unassigned">Unassigned (${unassigned.length})</button>`;
+            }
+            pillsEl.innerHTML = pillsHtml;
+            pillsEl.querySelectorAll('.shift-filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedShiftFilter = btn.dataset.filter || 'all';
+                    renderShiftModalContent();
+                });
+            });
+        }
+
+        const empMatches = (emp, shiftObj) => {
+            if (!q) return true;
+            const hay = [
+                emp.name,
+                emp.emp_code,
+                emp.department_name,
+                emp.designation_name,
+                emp.branch_name,
+                shiftObj ? shiftObj.shift_name : 'unassigned',
+                shiftObj ? shiftObj.branch_name : ''
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+        };
+
+        let out = '';
+        if (selectedShiftFilter !== 'unassigned') {
+            shifts.forEach(s => {
+                if (selectedShiftFilter !== 'all' && String(s.id) !== selectedShiftFilter) return;
+                const filteredEmps = (s.employees || []).filter(e => empMatches(e, s));
+                const shiftHeaderMatches = !q || (`${s.shift_name} ${s.branch_name}`).toLowerCase().includes(q);
+                if (q && filteredEmps.length === 0 && !shiftHeaderMatches) return;
+
+                out += `
+                    <div class="shift-modal-group">
+                        <div class="shift-modal-group-head">
+                            <div>
+                                <div class="fw-bold text-dark d-flex flex-wrap align-items-center gap-2" style="font-size:14px;">
+                                    <span>${escShiftHtml(s.shift_name)}</span>
+                                    ${s.is_night_shift ? '<span class="badge bg-primary-subtle text-primary" style="font-size:10.5px;">Night</span>' : ''}
+                                    <span class="badge bg-light text-dark border" style="font-size:10.5px;">${escShiftHtml(s.branch_name)}</span>
+                                </div>
+                                <div class="text-muted" style="font-size:12px;">
+                                    <i class="mdi mdi-clock-outline me-1"></i>${escShiftHtml(s.time_label)} &bull; Net: ${escShiftHtml(s.net_hours)}
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill" style="background: var(--hr-primary, #0b3d2e); font-size:11.5px;">
+                                ${filteredEmps.length} Employee${filteredEmps.length === 1 ? '' : 's'}
+                            </span>
+                        </div>
+                        ${renderEmployeeCards(filteredEmps, (s.employees || []).length === 0 ? 'No employees assigned to this shift yet.' : 'No matching employees in this section.')}
+                    </div>`;
+            });
+        }
+
+        if ((selectedShiftFilter === 'all' || selectedShiftFilter === 'unassigned') && unassigned.length > 0) {
+            const filteredUn = unassigned.filter(e => empMatches(e, null));
+            if (filteredUn.length > 0 || selectedShiftFilter === 'unassigned') {
+                out += `
+                    <div class="shift-modal-group">
+                        <div class="shift-modal-group-head">
+                            <div>
+                                <div class="fw-bold text-dark" style="font-size:14px;">Unassigned Active Staff</div>
+                                <div class="text-muted" style="font-size:12px;">Employees without an active shift schedule yet</div>
+                            </div>
+                            <span class="badge rounded-pill bg-warning text-dark" style="font-size:11.5px;">
+                                ${filteredUn.length} Staff
+                            </span>
+                        </div>
+                        ${renderEmployeeCards(filteredUn)}
+                    </div>`;
+            }
+        }
+
+        if (!out) {
+            if (shifts.length === 0 && unassigned.length === 0) {
+                out = `<div class="text-center py-4 text-muted">No active shifts or employees found for this branch filter.</div>`;
+            } else {
+                out = `<div class="text-center py-4 text-muted">No shift or employee matches "${escShiftHtml(q)}".</div>`;
+            }
+        }
+
+        body.innerHTML = out;
+    }
+
+    async function loadShiftWiseData() {
+        const body = document.getElementById('shiftWiseModalBody');
+        if (body) {
+            body.innerHTML = '<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading shift-wise employees...</div>';
+        }
+        try {
+            const res = await fetch('<?= base_url('executive-shift-employees') ?>', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+            const json = await res.json();
+            if (!res.ok || !json || json.status !== 'success') {
+                if (body) body.innerHTML = '<div class="text-center py-4 text-danger">Unable to load shift-wise employees.</div>';
+                return;
+            }
+            shiftWisePayload = json.data || { shifts: [], unassigned_employees: [] };
+            renderShiftModalContent();
+        } catch (err) {
+            if (body) body.innerHTML = `<div class="text-center py-4 text-danger">${escShiftHtml(err.message || 'Network error loading shifts.')}</div>`;
+        }
+    }
+
+    window.openShiftWiseEmployeesModal = function() {
+        selectedShiftFilter = 'all';
+        const searchEl = document.getElementById('shiftWiseSearchInput');
+        if (searchEl) searchEl.value = '';
+        showShiftModal();
+        loadShiftWiseData();
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchEl = document.getElementById('shiftWiseSearchInput');
+        if (searchEl) searchEl.addEventListener('input', renderShiftModalContent);
+        const refreshEl = document.getElementById('shiftWiseRefreshBtn');
+        if (refreshEl) refreshEl.addEventListener('click', loadShiftWiseData);
+        document.querySelectorAll('.js-close-shift-modal').forEach(btn => {
+            btn.addEventListener('click', hideShiftModal);
+        });
+        const cardEl = document.getElementById('exec-shift-wise-card');
+        if (cardEl) {
+            cardEl.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    window.openShiftWiseEmployeesModal();
+                }
+            });
+        }
+    });
+})();
 </script>
 <?= $this->endSection(); ?>

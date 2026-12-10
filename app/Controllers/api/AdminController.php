@@ -1856,6 +1856,9 @@ class AdminController extends ResourceController
             return number_format(($num / $pctBase) * 100, 1) . '%';
         };
 
+        $scope = $this->resolveDashboardScope($user, $role, $userId);
+        $shiftSummary = $this->buildShiftWiseSummary($scope, $role, $userId, false);
+
         return $this->response->setJSON([
             'status' => 'success',
             'data' => [
@@ -1882,12 +1885,199 @@ class AdminController extends ResourceController
                 'attendance_modification' => $attendanceMod,
                 'advance_salary' => $advanceSalary,
                 'advance_expenses' => $advanceExpenses,
+                'shift_count' => $shiftSummary['total_shifts'],
+                'shift_assigned_employees' => $shiftSummary['assigned_count'],
                 'pending_tasks' => $pendingTasksCount,
                 'open_complaints' => $openComplaints,
                 'active_candidates' => $activeCandidates,
-                'month_label' => date('F-Y'),
+                'month_label' => date('F Y'),
             ]
         ]);
+    }
+
+    /**
+     * GET /executive-shift-employees
+     * Returns active shifts with their currently assigned employees (and unassigned staff) in caller scope.
+     */
+    public function executiveShiftEmployees()
+    {
+        if (!$this->authService->check()) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status'  => 'error',
+                'message' => 'Unauthorized',
+            ]);
+        }
+
+        $user = $this->authService->user();
+        $role = strtolower((string) ($user->role ?? 'employee'));
+        $userId = (int) ($user->sub ?? 0);
+        $scope = $this->resolveDashboardScope($user, $role, $userId);
+        $summary = $this->buildShiftWiseSummary($scope, $role, $userId, true);
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'role'   => $role,
+            'data'   => $summary,
+        ]);
+    }
+
+    /**
+     * Resolve branch, department, and staff role filters for executive dashboard helpers.
+     */
+    private function resolveDashboardScope(object $user, string $role, int $userId): array
+    {
+        $branchId = $this->authService->getBranchId();
+        $departmentId = null;
+
+        if ($role === 'branch_admin') {
+            if (empty($branchId)) {
+                $uRow = $this->userModel->find($userId);
+                $branchId = $uRow['branch_id'] ?? null;
+            }
+            $staffRoles = ['employee', 'department_manager', 'branch_admin'];
+        } elseif ($role === 'department_manager') {
+            $uInfo = $this->userInfoModel->where('user_id', $userId)->first();
+            $uRow = $this->userModel->find($userId);
+            $departmentId = $uInfo['department_id'] ?? ($uRow['department_id'] ?? null);
+            if (empty($branchId)) {
+                $branchId = $uRow['branch_id'] ?? null;
+            }
+            $staffRoles = ['employee', 'department_manager'];
+        } elseif (in_array($role, ['admin', 'hr'], true)) {
+            $staffRoles = ['employee', 'hr', 'branch_admin', 'department_manager'];
+        } else {
+            $uRow = $this->userModel->find($userId);
+            $branchId = $uRow['branch_id'] ?? null;
+            $staffRoles = ['employee'];
+        }
+
+        return [
+            'branch_id'     => !empty($branchId) ? (int) $branchId : null,
+            'department_id' => !empty($departmentId) ? (int) $departmentId : null,
+            'staff_roles'   => $staffRoles,
+        ];
+    }
+
+    /**
+     * Build shift-wise employee grouping for the dashboard KPI tile and modal.
+     */
+    private function buildShiftWiseSummary(array $scope, string $role, int $userId, bool $withEmployees = true): array
+    {
+        \App\Models\ShiftModel::ensureTablesExist();
+        $db = \Config\Database::connect();
+        $isManagement = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true);
+
+        $shiftBuilder = $db->table('shifts s')
+            ->select("s.id, s.branch_id, s.shift_name, s.start_time, s.end_time, s.lunch_start_time, s.lunch_end_time, s.grace_minutes, s.is_night_shift, COALESCE(b.name, '-') AS branch_name", false)
+            ->join('branches b', 'b.id = s.branch_id', 'left')
+            ->where('s.deleted_at IS NULL', null, false)
+            ->where('s.status', 'active');
+
+        if (!empty($scope['branch_id'])) {
+            $shiftBuilder->where('s.branch_id', (int) $scope['branch_id']);
+        }
+
+        $shiftRows = $shiftBuilder
+            ->orderBy('b.name', 'ASC')
+            ->orderBy('s.start_time', 'ASC')
+            ->orderBy('s.shift_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $shiftsById = [];
+        foreach ($shiftRows as $sRow) {
+            $sid = (int) $sRow['id'];
+            $calc = \App\Models\ShiftModel::calculateShiftMetrics(
+                $sRow['start_time'],
+                $sRow['end_time'],
+                $sRow['lunch_start_time'] ?? null,
+                $sRow['lunch_end_time'] ?? null
+            );
+            $shiftsById[$sid] = [
+                'id'             => $sid,
+                'shift_name'     => $sRow['shift_name'],
+                'branch_id'      => (int) $sRow['branch_id'],
+                'branch_name'    => $sRow['branch_name'],
+                'time_label'     => \App\Models\ShiftModel::formatTime12($sRow['start_time']) . ' - ' . \App\Models\ShiftModel::formatTime12($sRow['end_time']),
+                'net_hours'      => $calc['net_formatted'],
+                'is_night_shift' => (int) $sRow['is_night_shift'] === 1,
+                'grace_minutes'  => (int) $sRow['grace_minutes'],
+                'employee_count' => 0,
+                'employees'      => [],
+            ];
+        }
+
+        $empBuilder = $db->table('users u')
+            ->select("u.id, u.username, ui.employee_id AS emp_code,
+                COALESCE(NULLIF(TRIM(CONCAT(COALESCE(ui.firstname, ''), ' ', COALESCE(ui.lastname, ''))), ''), u.username) AS full_name,
+                COALESCE(b.name, '-') AS branch_name,
+                COALESCE(d.department_name, '-') AS department_name,
+                COALESCE(des.designation_name, '-') AS designation_name,
+                es.effective_from,
+                s.id AS active_shift_id", false)
+            ->join('user_info ui', 'ui.user_id = u.id', 'left')
+            ->join('branches b', 'b.id = u.branch_id', 'left')
+            ->join('department d', 'd.id = COALESCE(NULLIF(u.department_id, 0), ui.department_id)', 'left')
+            ->join('designation des', 'des.id = ui.designation_id', 'left')
+            ->join('employee_shifts es', 'es.employee_id = u.id AND es.effective_to IS NULL', 'left')
+            ->join('shifts s', "s.id = es.shift_id AND s.deleted_at IS NULL AND s.status = 'active'", 'left')
+            ->where('u.is_deleted', 0)
+            ->whereIn('u.role', $scope['staff_roles'])
+            ->where("(ui.status IS NULL OR LOWER(ui.status) NOT IN ('inactive', 'resigned', 'fired', 'removed'))", null, false)
+            ->where('(ui.last_working_day IS NULL OR ui.last_working_day >= CURDATE())', null, false);
+
+        if (!$isManagement) {
+            $empBuilder->where('u.id', $userId);
+        } else {
+            if (!empty($scope['branch_id'])) {
+                $empBuilder->where('u.branch_id', (int) $scope['branch_id']);
+            }
+            if (!empty($scope['department_id'])) {
+                $empBuilder->where('COALESCE(NULLIF(u.department_id, 0), ui.department_id)', (int) $scope['department_id'], false);
+            }
+        }
+
+        $empRows = $empBuilder->orderBy('full_name', 'ASC')->get()->getResultArray();
+
+        $assignedCount = 0;
+        $unassignedEmployees = [];
+        foreach ($empRows as $eRow) {
+            $uid = (int) $eRow['id'];
+            $sid = (int) ($eRow['active_shift_id'] ?? 0);
+            $empPayload = $withEmployees ? [
+                'id'               => $uid,
+                'emp_code'         => !empty($eRow['emp_code']) ? $eRow['emp_code'] : ('K-' . sprintf('%04d', $uid)),
+                'name'             => $eRow['full_name'],
+                'branch_name'      => $eRow['branch_name'],
+                'department_name'  => $eRow['department_name'],
+                'designation_name' => $eRow['designation_name'],
+                'effective_from'   => $eRow['effective_from'] ?? null,
+            ] : null;
+
+            if ($sid > 0 && isset($shiftsById[$sid])) {
+                $shiftsById[$sid]['employee_count']++;
+                $assignedCount++;
+                if ($withEmployees && $empPayload !== null) {
+                    $shiftsById[$sid]['employees'][] = $empPayload;
+                }
+            } elseif ($withEmployees && $empPayload !== null) {
+                $unassignedEmployees[] = $empPayload;
+            }
+        }
+
+        $shiftList = array_values($shiftsById);
+        if (!$isManagement) {
+            $shiftList = array_values(array_filter($shiftList, static fn ($s) => $s['employee_count'] > 0));
+        }
+
+        return [
+            'total_shifts'         => count($shiftList),
+            'assigned_count'       => $assignedCount,
+            'unassigned_count'     => max(0, count($empRows) - $assignedCount),
+            'total_staff'          => count($empRows),
+            'shifts'               => $shiftList,
+            'unassigned_employees' => $withEmployees ? $unassignedEmployees : [],
+        ];
     }
 
     public function missingPunchOutPage()

@@ -359,6 +359,7 @@
                                 <th class="desktop-only-col">Department</th>
                                 <th class="desktop-only-col">Role</th>
                                 <th class="desktop-only-col text-center" style="width: 85px;">Branch</th>
+                                <th class="desktop-only-col text-center" style="width: 115px;">Shift</th>
                                 <th class="desktop-only-col text-center" style="width: 90px;">Status</th>
                                 <th class="desktop-only-col text-center action-column" style="width: 95px;">Action</th>
                                 <th class="mobile-expand-col" style="width: 50px;">Details</th>
@@ -790,6 +791,10 @@
                                                         <span class="detail-label">Branch:</span>
                                                         <span class="detail-value">${employee.user_info?.branch_name || 'N/A'}</span>
                                                     </div>
+                                                    <div class="detail-row">
+                                                        <span class="detail-label">Shift:</span>
+                                                        <span class="detail-value">${employee.user_info?.shift_name ? `${employee.user_info.shift_name} (${employee.user_info.shift_time || ''})` : 'Not Assigned'}</span>
+                                                    </div>
                                                     <div class="detail-actions">
                                                         <a href="#" data-id="${employee.user.id}" data-name="${empName}" data-status="${empStatus}" data-reason="${empReason}" data-lastday="${empLastDay}" class="btn btn-sm btn-info open-status-modal" title="Change Status"><i class="mdi mdi-account-cog"></i> Status</a>
                                                         ${<?= can_view_salary() ? 'true' : 'false' ?> && !isInactive ? `<a href="#" data-id="${employee.user.id}" data-name="${empName}" data-salary="${employee.user_info?.salary || 0}" data-last-date="${employee.user_info?.last_increment_date || ''}" class="btn btn-sm btn-success open-increment-modal" title="Add Increment"><i class="mdi mdi-cash-plus"></i> Increment</a>` : ''}
@@ -812,6 +817,11 @@
                                         </td>
                                         <td class="desktop-only-col">${roleBadgeHtml}</td>
                                         <td class="desktop-only-col text-center">${employee.user_info?.branch_name || 'N/A'}</td>
+                                        <td class="desktop-only-col text-center">
+                                            ${employee.user_info?.shift_name
+                                                ? `<span class="badge bg-info-subtle text-info border border-info-subtle" title="${employee.user_info.shift_time || ''}">${employee.user_info.shift_name}</span>`
+                                                : '<span class="text-muted small">Not Assigned</span>'}
+                                        </td>
                                         <td class="desktop-only-col text-center">${statusBadge}</td>
                                         <td class="desktop-only-col text-center">
                                             <div class="d-flex align-items-center justify-content-center gap-1">
@@ -928,8 +938,8 @@
                                 ],
                                 columnDefs: [
                                     { targets: 0, visible: false, searchable: false },
-                                    { targets: 8, orderable: false, searchable: false },
-                                    { targets: 9, orderable: false, searchable: false }
+                                    { targets: 9, orderable: false, searchable: false },
+                                    { targets: 10, orderable: false, searchable: false }
                                 ],
                                 language: {
                                     search: "",
@@ -951,7 +961,7 @@
                     } else {
                         $('#employee-table-body').html(`
                             <tr>
-                                <td colspan="10" class="text-center text-muted">No employees found</td>
+                                <td colspan="11" class="text-center text-muted">No employees found</td>
                             </tr>
                         `);
                     }

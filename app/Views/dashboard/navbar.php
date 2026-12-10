@@ -537,7 +537,64 @@ $branchesList = $branchModel->getActiveBranches();
             display: none !important;
         }
     }
+    .navbar .navbar-menu-wrapper .navbar-nav .nav-item.nav-profile img.js-round-avatar {
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 50% !important;
+        background-color: #ffffff !important;
+        border: 2px solid rgba(255, 255, 255, 0.95) !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        object-fit: cover;
+        object-position: center;
+        box-sizing: border-box;
+        overflow: hidden;
+        display: block;
+        flex-shrink: 0;
+    }
+    .navbar .navbar-menu-wrapper .navbar-nav .nav-item.nav-profile img.js-round-avatar.is-wide-logo,
+    img.js-round-avatar.is-wide-logo {
+        object-fit: contain !important;
+        background-color: #ffffff !important;
+        object-position: center !important;
+    }
+    .navbar .navbar-menu-wrapper .navbar-nav .nav-item.nav-profile .dropdown-header img.js-round-avatar {
+        width: 52px !important;
+        height: 52px !important;
+        margin: 0 auto;
+        border: 2px solid #e2e8f0 !important;
+        box-shadow: none;
+    }
+    @media (max-width: 767.98px) {
+        .navbar .navbar-menu-wrapper .navbar-nav .nav-item.nav-profile img.js-round-avatar {
+            width: 36px !important;
+            height: 36px !important;
+        }
+    }
 </style>
+<script>
+    window.applyRoundAvatarFit = function(img) {
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+        const ratio = img.naturalWidth / img.naturalHeight;
+        const pad = parseInt(img.getAttribute('data-logo-pad') || '4', 10);
+        if (ratio > 1.15) {
+            img.classList.add('is-wide-logo');
+            img.style.objectFit = 'contain';
+            img.style.padding = pad + 'px';
+            img.style.backgroundColor = '#ffffff';
+        } else {
+            img.classList.remove('is-wide-logo');
+            img.style.objectFit = 'cover';
+            img.style.padding = '0px';
+        }
+    };
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('img.js-round-avatar').forEach(function(img) {
+            if (img.complete && img.naturalWidth > 0) {
+                window.applyRoundAvatarFit(img);
+            }
+        });
+    });
+</script>
 <nav class="navbar default-layout col-lg-12 col-12 p-0 fixed-top d-flex align-items-center flex-row">
 
     <div class="navbar-brand-wrapper d-flex align-items-center justify-content-start">
@@ -713,11 +770,11 @@ $branchesList = $branchModel->getActiveBranches();
                         $navProfileUrl = getUserProfileImage($navProfileImg);
                         $defaultProfileUrl = getDefaultProfileImage();
                     ?>
-                    <img class="img-xs rounded-circle" src="<?= $navProfileUrl ?>" alt="Profile image" onerror="this.onerror=null; this.src='<?= $defaultProfileUrl ?>';">
+                    <img class="img-xs rounded-circle js-round-avatar" data-logo-pad="4" src="<?= $navProfileUrl ?>" alt="Profile image" onload="window.applyRoundAvatarFit(this)" onerror="this.onerror=null; this.src='<?= $defaultProfileUrl ?>';">
                 </a>
                 <div class="dropdown-menu dropdown-menu-end navbar-dropdown" aria-labelledby="UserDropdown">
                     <div class="dropdown-header text-center">
-                        <img class="img-fluid rounded-circle" src="<?= $navProfileUrl ?>" alt="Profile image" style="width: 50px; height: 50px; object-fit: cover;" onerror="this.onerror=null; this.src='<?= $defaultProfileUrl ?>';">
+                        <img class="img-fluid rounded-circle js-round-avatar" data-logo-pad="5" src="<?= $navProfileUrl ?>" alt="Profile image" style="width: 52px; height: 52px; object-fit: cover;" onload="window.applyRoundAvatarFit(this)" onerror="this.onerror=null; this.src='<?= $defaultProfileUrl ?>';">
 
                         <!-- Display username -->
 

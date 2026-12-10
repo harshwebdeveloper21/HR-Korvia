@@ -608,6 +608,19 @@ class EmployeeController extends ResourceController
             ]);
         }
 
+        // Assign shift if selected during employee creation
+        if (!empty($data['shift_id']) && (int) $data['shift_id'] > 0) {
+            try {
+                $empShiftModel = new \App\Models\EmployeeShiftModel();
+                $creatorRoleForShift = $user ? strtolower((string) ($user->role ?? 'employee')) : 'employee';
+                $restrictedBranch = ($creatorRoleForShift === 'branch_admin') ? (int) ($assignBranchId ?? 0) : null;
+                $effectiveDate = !empty($data['effective_from']) ? (string) $data['effective_from'] : date('Y-m-d');
+                $empShiftModel->assignShiftToEmployees([(int) $userId], (int) $data['shift_id'], $effectiveDate, (int) $user->sub, $restrictedBranch);
+            } catch (\Throwable $e) {
+                log_message('warning', 'Shift assignment on employee create skipped: ' . $e->getMessage());
+            }
+        }
+
         $db->transComplete();
 
         return $this->respondCreated(['message' => 'Employee created successfully!']);
@@ -887,6 +900,22 @@ class EmployeeController extends ResourceController
             $emailService->sendEmail($id, $originalPassword);
         }
 
+        // Update shift assignment if changed
+        if (!empty($data['shift_id']) && (int) $data['shift_id'] > 0) {
+            try {
+                $newShiftId = (int) $data['shift_id'];
+                $empShiftModel = new \App\Models\EmployeeShiftModel();
+                $curShift = $empShiftModel->getCurrentShiftForEmployee((int) $id);
+                if ((int) ($curShift['shift_id'] ?? 0) !== $newShiftId) {
+                    $restrictedBranch = ($creatorRole === 'branch_admin') ? (int) ($this->authService->getBranchId() ?? 0) : null;
+                    $effectiveDate = !empty($data['effective_from']) ? (string) $data['effective_from'] : date('Y-m-d');
+                    $empShiftModel->assignShiftToEmployees([(int) $id], $newShiftId, $effectiveDate, (int) $user->sub, $restrictedBranch);
+                }
+            } catch (\Throwable $e) {
+                log_message('warning', 'Shift assignment on employee update skipped: ' . $e->getMessage());
+            }
+        }
+
         return $this->respond(['message' => 'Employee updated successfully!']);
     }
 
@@ -901,9 +930,14 @@ class EmployeeController extends ResourceController
         $role = $user->role;
         $departmentId = $this->request->getGet('department_id');
 
+        \App\Models\ShiftModel::ensureTablesExist();
+
         // Build query with join
         $builder = $this->userModel
             ->select('users.*, user_info.employee_id, user_info.status, user_info.status_reason, user_info.last_working_day, user_info.firstname, user_info.lastname, user_info.profile_image, user_info.joining_date, user_info.id as user_info_id, user_info.salary, user_info.last_increment_date, user_info.last_increment_amount, department.department_name, users.department_id, employee_leaves.paid_leave, employee_leaves.casual_leave, branches.name as branch_name, '
+                . '(SELECT s.id FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_id, '
+                . '(SELECT s.shift_name FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_name, '
+                . '(SELECT CONCAT(TIME_FORMAT(s.start_time, "%h:%i %p"), " - ", TIME_FORMAT(s.end_time, "%h:%i %p")) FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_time, '
                 . '(SELECT MAX(iv.id) FROM interviews iv WHERE iv.convert_to_employee = 1 AND (iv.email = users.email OR iv.candidate_id IN (SELECT cx.id FROM candidate cx WHERE cx.email = users.email))) as interview_id, '
                 . '(SELECT MAX(ia.id) FROM interview_assessments ia JOIN interviews iv2 ON iv2.id = ia.interview_id WHERE iv2.convert_to_employee = 1 AND (iv2.email = users.email OR iv2.candidate_id IN (SELECT cy.id FROM candidate cy WHERE cy.email = users.email))) as assessment_id, '
                 . '(SELECT MAX(cz.id) FROM candidate cz WHERE cz.email = users.email) as candidate_id', false)
@@ -1002,6 +1036,9 @@ class EmployeeController extends ResourceController
                     'department_id' => $row['department_id'],
                     'department_name' => $row['department_name'],
                     'branch_name' => $row['branch_name'],
+                    'shift_id' => !empty($row['current_shift_id']) ? (int) $row['current_shift_id'] : null,
+                    'shift_name' => $row['current_shift_name'] ?? null,
+                    'shift_time' => $row['current_shift_time'] ?? null,
                     'salary' => mask_salary_value((float) ($row['salary'] ?? 0), (int) $row['id'], $user),
                     'status' => $statusNormalized,
                     'status_reason' => $row['status_reason'] ?? '',
@@ -1074,9 +1111,18 @@ class EmployeeController extends ResourceController
             $userInfo = mask_salary_fields($userInfo, ['salary', 'last_increment_amount'], (int) $id, $this->authService->check());
         }
 
+        $empShiftModel = new \App\Models\EmployeeShiftModel();
+        $currentShift = $empShiftModel->getCurrentShiftForEmployee((int) $id);
+        if ($userInfo) {
+            $userInfo['shift_id']   = $currentShift['shift_id'] ?? null;
+            $userInfo['shift_name'] = $currentShift['shift_name'] ?? null;
+            $userInfo['shift_time'] = $currentShift['shift_time_formatted'] ?? null;
+        }
+
         return $this->respond([
             'user' => $user,
-            'user_info' => $userInfo
+            'user_info' => $userInfo,
+            'current_shift' => $currentShift,
         ]);
     }
 
@@ -1259,6 +1305,12 @@ class EmployeeController extends ResourceController
             ? base_url('upload/' . $user['profile_image'])
             : base_url('assets/images/default_avatar.png');
         $user['salary'] = mask_salary_value($user['salary'] ?? 0, (int) ($user['user_id'] ?? 0));
+        $currentShift = !empty($user['user_id'])
+            ? (new \App\Models\EmployeeShiftModel())->getCurrentShiftForEmployee((int) $user['user_id'])
+            : null;
+        $user['current_shift'] = $currentShift;
+        $user['shift_name']    = $currentShift['shift_name'] ?? 'Not Assigned';
+        $user['shift_time']    = $currentShift['shift_time_formatted'] ?? '';
 
         return $this->response->setJSON([
             'success' => true,

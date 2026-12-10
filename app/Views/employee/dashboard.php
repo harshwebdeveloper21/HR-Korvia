@@ -463,14 +463,14 @@
                 <h4 class="mb-0 fw-bold" style="font-size:18px;">Employee Dashboard</h4>
                 <span class="ed-pill-live" id="edTopStatusPill">
                     <span class="dot"></span>
-                    <span id="edTopStatusText"><?= $canSwitchEmployee ? 'All Employees' : 'My Profile' ?></span>
+                    <span id="edTopStatusText">Live System</span>
                 </span>
             </div>
             <div class="text-muted mt-1" style="font-size:12px;">
                 <i class="mdi mdi-calendar-blank-outline me-1"></i>
                 <span id="edHeaderMonth"><?= esc(date('F Y', strtotime($defaultMonth . '-01'))) ?></span>
                 &nbsp;&bull;&nbsp;
-                Shift: <span id="edHeaderShift">09:00 AM – 06:00 PM</span>
+                Branch &amp; Dept Employee Audit &bull; Shift: <span id="edHeaderShift">09:00 AM – 06:00 PM</span>
             </div>
         </div>
 
