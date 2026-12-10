@@ -15,7 +15,7 @@
     .elb-stat-val { font-size:20px; font-weight:700; margin-top:2px; }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <h4 class="fw-bold mb-3">Employee Leave Balance</h4>
 
     <div class="elb-card">

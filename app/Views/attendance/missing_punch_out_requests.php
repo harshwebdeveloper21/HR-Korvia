@@ -16,7 +16,7 @@
     .mpr-rejected { background:#fee2e2; color:#b91c1c; }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <?php if ($isAdminView) : ?>
         <div class="mpr-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

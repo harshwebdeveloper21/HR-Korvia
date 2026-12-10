@@ -122,7 +122,7 @@
     .aa-edit-btn:hover { background: #f1f5f9; }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <h4 class="fw-bold mb-3">Add Attendance</h4>
 
     <!-- Filter Bar -->

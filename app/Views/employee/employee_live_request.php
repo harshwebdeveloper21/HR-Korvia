@@ -146,7 +146,7 @@
     }
 </style>
 
-<div class="row">
+<div class="row hr-compact-mobile-page">
     <div class="col-12">
         <div class="card">
             <div class="card-body">

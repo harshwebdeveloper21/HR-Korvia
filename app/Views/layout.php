@@ -523,6 +523,75 @@
                 padding: 1.25rem 0.85rem 1.5rem 0.85rem !important;
             }
 
+            /* Compact Mobile Pages (full-width cards without redundant outer/inner gaps) */
+            .content-wrapper:has(.hr-compact-mobile-page) {
+                padding: 0 0 74px 0 !important;
+                overflow-x: clip !important;
+            }
+            .hr-compact-mobile-page {
+                padding: 0 !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+            }
+            .hr-compact-mobile-page > [class*="col-"] {
+                padding: 0 !important;
+                margin-bottom: 0 !important;
+            }
+            .hr-compact-mobile-page > h4,
+            .hr-compact-mobile-page > .d-flex {
+                padding: 10px 12px 6px 12px !important;
+                margin-bottom: 0 !important;
+                background: #ffffff;
+            }
+            .hr-compact-mobile-page > .card,
+            .hr-compact-mobile-page > [class*="col-"] > .card,
+            .hr-compact-mobile-page .elb-card,
+            .hr-compact-mobile-page .mpr-card,
+            .hr-compact-mobile-page .mpo-card,
+            .hr-compact-mobile-page .wa-card,
+            .hr-compact-mobile-page .ma-card,
+            .hr-compact-mobile-page .aa-card {
+                margin: 0 0 8px 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                border-left: 0 !important;
+                border-right: 0 !important;
+            }
+            .hr-compact-mobile-page > .card:last-child,
+            .hr-compact-mobile-page > [class*="col-"] > .card:last-child,
+            .hr-compact-mobile-page .elb-card:last-child,
+            .hr-compact-mobile-page .mpr-card:last-child,
+            .hr-compact-mobile-page .mpo-card:last-child,
+            .hr-compact-mobile-page .wa-card:last-child,
+            .hr-compact-mobile-page .ma-card:last-child,
+            .hr-compact-mobile-page .aa-card:last-child {
+                margin-bottom: 0 !important;
+            }
+            .hr-compact-mobile-page > .card > .card-body,
+            .hr-compact-mobile-page > [class*="col-"] > .card > .card-body {
+                padding: 12px 12px 14px 12px !important;
+            }
+            .hr-compact-mobile-page .elb-card,
+            .hr-compact-mobile-page .mpr-card,
+            .hr-compact-mobile-page .mpo-card,
+            .hr-compact-mobile-page .wa-card,
+            .hr-compact-mobile-page .ma-card,
+            .hr-compact-mobile-page .aa-card {
+                padding: 12px !important;
+            }
+            .hr-compact-mobile-page .row.g-3 {
+                --bs-gutter-x: 0.6rem;
+                --bs-gutter-y: 0.6rem;
+            }
+            .hr-compact-mobile-page .mb-4 {
+                margin-bottom: 0.75rem !important;
+            }
+            .hr-compact-mobile-page .mb-3 {
+                margin-bottom: 0.6rem !important;
+            }
+
             .sidebar {
                 position: fixed !important;
                 top: 0 !important;
@@ -573,6 +642,91 @@
             background: #e66136;
         }
 
+        /* Shared Contained Select Dropdown (prevents oversized OS native popup on mobile) */
+        .hr-select-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .hr-select-native {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .hr-select-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            cursor: pointer;
+            background-color: #ffffff;
+            padding-right: 2.1rem;
+        }
+        .hr-select-trigger:disabled {
+            background-color: #e9ecef;
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
+        .hr-select-trigger .hr-select-label {
+            display: block;
+            width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .hr-select-menu {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            width: 100%;
+            max-width: 100%;
+            max-height: 230px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+            padding: 4px;
+            z-index: 1060;
+            display: none;
+        }
+        .hr-select-wrap.open .hr-select-menu {
+            display: block;
+        }
+        .hr-select-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            background: transparent;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 7px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .hr-select-option:hover,
+        .hr-select-option:focus-visible {
+            background: #f1f5f9;
+            color: #0f172a;
+            outline: none;
+        }
+        .hr-select-option.active {
+            background: #ecfdf5;
+            color: var(--hr-primary-text, #0b3d2e);
+            font-weight: 600;
+        }
+
     </style>
 </head>
 
@@ -606,6 +760,160 @@
     </div>
     <?= $this->include('dashboard/mobile_bottom_nav.php'); ?>
     <?= $this->include('dashboard/footer_link.php'); ?>
+    <script>
+    (function () {
+        function closeAllKorviaSelects(exceptWrap) {
+            document.querySelectorAll('.hr-select-wrap.open').forEach(function (w) {
+                if (w === exceptWrap) return;
+                w.classList.remove('open');
+                var trig = w.querySelector('.hr-select-trigger');
+                if (trig) trig.setAttribute('aria-expanded', 'false');
+                var host = w.closest('.ad-card, .fd-filter-card, .ed-filter-card, .idc-employee');
+                if (host) {
+                    host.style.position = '';
+                    host.style.zIndex = '';
+                }
+            });
+        }
+
+        window.enhanceKorviaSelect = function (target) {
+            var list = [];
+            if (!target) return;
+            if (typeof target === 'string') {
+                list = Array.from(document.querySelectorAll(target));
+            } else if (target instanceof HTMLSelectElement) {
+                list = [target];
+            } else if (target.length !== undefined) {
+                list = Array.from(target);
+            }
+
+            list.forEach(function (nativeSelect) {
+                if (!nativeSelect || nativeSelect.tagName !== 'SELECT') return;
+                if (nativeSelect.dataset.korviaSelectInit === '1' || nativeSelect.multiple) return;
+                nativeSelect.dataset.korviaSelectInit = '1';
+
+                var wrap = document.createElement('div');
+                wrap.className = 'hr-select-wrap';
+                nativeSelect.parentNode.insertBefore(wrap, nativeSelect);
+                wrap.appendChild(nativeSelect);
+
+                var baseClass = nativeSelect.className
+                    .replace(/\bhr-select-native\b/g, '')
+                    .trim();
+                nativeSelect.classList.add('hr-select-native');
+                nativeSelect.tabIndex = -1;
+                nativeSelect.setAttribute('aria-hidden', 'true');
+
+                var trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = (baseClass || 'form-select form-select-sm') + ' hr-select-trigger';
+                trigger.setAttribute('aria-haspopup', 'listbox');
+                trigger.setAttribute('aria-expanded', 'false');
+
+                var labelSpan = document.createElement('span');
+                labelSpan.className = 'hr-select-label';
+                trigger.appendChild(labelSpan);
+
+                var menu = document.createElement('div');
+                menu.className = 'hr-select-menu';
+                menu.setAttribute('role', 'listbox');
+
+                wrap.appendChild(trigger);
+                wrap.appendChild(menu);
+
+                function renderOptions() {
+                    trigger.disabled = Boolean(nativeSelect.disabled);
+                    menu.innerHTML = '';
+                    var selectedVal = nativeSelect.value;
+                    var selectedText = '';
+
+                    Array.from(nativeSelect.options).forEach(function (opt) {
+                        var isSelected = (opt.value === selectedVal);
+                        if (isSelected) selectedText = opt.textContent;
+                        if (opt.hidden) return;
+
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'hr-select-option' + (isSelected ? ' active' : '');
+                        btn.setAttribute('role', 'option');
+                        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+                        btn.disabled = Boolean(opt.disabled);
+
+                        var optSpan = document.createElement('span');
+                        optSpan.className = 'text-truncate';
+                        optSpan.textContent = opt.textContent;
+                        btn.appendChild(optSpan);
+
+                        if (isSelected && opt.value !== '') {
+                            var chk = document.createElement('i');
+                            chk.className = 'mdi mdi-check';
+                            btn.appendChild(chk);
+                        }
+
+                        btn.addEventListener('click', function () {
+                            if (nativeSelect.disabled || opt.disabled) return;
+                            var changed = (nativeSelect.value !== opt.value);
+                            nativeSelect.value = opt.value;
+                            renderOptions();
+                            closeAllKorviaSelects(null);
+                            if (changed) {
+                                nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                        });
+
+                        menu.appendChild(btn);
+                    });
+
+                    if (!selectedText && nativeSelect.options.length > 0) {
+                        var firstVisible = Array.from(nativeSelect.options).find(function (o) { return !o.hidden; });
+                        if (firstVisible) selectedText = firstVisible.textContent;
+                    }
+                    labelSpan.textContent = selectedText;
+                }
+
+                nativeSelect._korviaRefreshSelect = renderOptions;
+                nativeSelect.addEventListener('change', renderOptions);
+
+                if (typeof MutationObserver !== 'undefined') {
+                    var obs = new MutationObserver(renderOptions);
+                    obs.observe(nativeSelect, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['disabled', 'hidden']
+                    });
+                }
+
+                trigger.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (nativeSelect.disabled) return;
+                    var willOpen = !wrap.classList.contains('open');
+                    closeAllKorviaSelects(willOpen ? wrap : null);
+                    wrap.classList.toggle('open', willOpen);
+                    trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    var host = wrap.closest('.ad-card, .fd-filter-card, .ed-filter-card, .idc-employee');
+                    if (host) {
+                        host.style.position = willOpen ? 'relative' : '';
+                        host.style.zIndex = willOpen ? '60' : '';
+                    }
+                });
+
+                renderOptions();
+            });
+        };
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.hr-select-wrap')) {
+                closeAllKorviaSelects(null);
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeAllKorviaSelects(null);
+            }
+        });
+    })();
+    </script>
     <?= $this->renderSection('scripts'); ?>
 <?php
     $appBasePath = rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/');

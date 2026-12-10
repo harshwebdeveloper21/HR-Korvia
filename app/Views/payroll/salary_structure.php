@@ -41,7 +41,7 @@
     }
 </style>
 
-<div class="row">
+<div class="row hr-compact-mobile-page">
     <div class="col-12 grid-margin">
         <div class="card">
             <div class="card-body">
@@ -50,7 +50,7 @@
                         <h4 class="card-title mb-1">Korvia Smart – Salary Structure (PF &amp; ESIC)</h4>
                         <small class="text-muted">Indian Statutory PF, ESIC, Professional Tax &amp; Company CTC Calculator</small>
                     </div>
-                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <button type="button" id="manageGroupsBtn" class="btn btn-sm btn-outline-dark text-nowrap" data-bs-toggle="modal" data-bs-target="#salaryGroupModal">
                             <i class="mdi mdi-account-group-outline me-1"></i> Manage Salary Groups
                         </button>

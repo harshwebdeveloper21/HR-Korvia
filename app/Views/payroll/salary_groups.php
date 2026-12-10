@@ -1,7 +1,7 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">

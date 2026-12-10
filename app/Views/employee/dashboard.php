@@ -5,7 +5,7 @@
     .ed-page {
         font-family: "Manrope", "Poppins", sans-serif;
         color: #1e293b;
-        overflow-x: hidden;
+        overflow-x: clip;
     }
     .ed-card {
         background: #ffffff;
@@ -1718,8 +1718,15 @@
             sel.appendChild(opt);
         }
         sel.value = nextVal;
+        if (typeof sel._korviaRefreshSelect === 'function') {
+            sel._korviaRefreshSelect();
+        }
         activeLocateFlag = '';
         loadDashboard();
+    }
+
+    if (typeof window.enhanceKorviaSelect === 'function') {
+        window.enhanceKorviaSelect('.ed-filter-card select');
     }
 
     document.getElementById('edEmpFilter').addEventListener('change', () => {

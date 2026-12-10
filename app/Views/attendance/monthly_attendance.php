@@ -25,7 +25,7 @@
     .ma-cal-day.weekoff { background:#e2e8f0; color:#475569; }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="fw-bold mb-0">Monthly Attendance</h4>
         <a href="<?= base_url('weekly-attendance') ?>" class="ma-btn text-decoration-none" style="padding:7px 16px;font-size:12px;">VIEW WEEKLY</a>

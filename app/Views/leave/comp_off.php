@@ -1,7 +1,7 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
@@ -58,7 +58,7 @@
 
         <div class="card border-0 shadow-sm">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h5 class="fw-bold mb-0">Monthly Comp-Off &amp; Leave Summary</h5>
                     <input type="month" id="coFilterMonth" class="form-control w-auto" value="<?= date('Y-m') ?>">
                 </div>

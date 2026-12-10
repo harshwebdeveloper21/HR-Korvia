@@ -89,7 +89,7 @@
         text-transform: capitalize;
     }
 </style>
-<div class="row">
+<div class="row hr-compact-mobile-page">
     <div class="col-lg-12 grid-margin stretch-card">
         <div class="card">
             <div class="card-body">

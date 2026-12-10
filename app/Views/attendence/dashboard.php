@@ -103,7 +103,7 @@
     @media (max-width: 991.98px) {
         .ad-page-wrap {
             padding: 0 0 74px 0 !important;
-            overflow-x: hidden;
+            overflow-x: clip;
         }
         .ad-page-wrap .exec-header-card {
             margin-bottom: 10px !important;
@@ -566,6 +566,9 @@
             : 'No employees exceed 3 absent days.';
     }
 
+    if (typeof window.enhanceKorviaSelect === 'function') {
+        window.enhanceKorviaSelect('.ad-page-wrap select');
+    }
     ['adBranchFilter', 'adDeptFilter', 'adEmpFilter', 'adMonthFilter'].forEach(id => {
         document.getElementById(id).addEventListener('change', loadDashboard);
     });
