@@ -36,6 +36,10 @@ class EmployeeShiftModel extends Model
             return null;
         }
 
+        $targetDate = ($onDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $onDate))
+            ? $onDate
+            : (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+
         $builder = $this->db->table('employee_shifts es')
             ->select('es.id AS assignment_id, es.employee_id, es.shift_id, es.effective_from, es.effective_to, es.assigned_by,
                 s.branch_id, s.shift_name, s.start_time, s.end_time, s.lunch_start_time, s.lunch_end_time,
@@ -43,27 +47,39 @@ class EmployeeShiftModel extends Model
                 b.name AS branch_name')
             ->join('shifts s', 's.id = es.shift_id AND s.deleted_at IS NULL', 'inner')
             ->join('branches b', 'b.id = s.branch_id', 'left')
-            ->where('es.employee_id', $employeeId);
+            ->where('es.employee_id', $employeeId)
+            ->where('es.effective_from <=', $targetDate)
+            ->groupStart()
+                ->where('es.effective_to IS NULL')
+                ->orWhere('es.effective_to >=', $targetDate)
+            ->groupEnd();
 
-        if ($onDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $onDate)) {
-            $builder->where('es.effective_from <=', $onDate)
-                ->groupStart()
-                    ->where('es.effective_to IS NULL')
-                    ->orWhere('es.effective_to >=', $onDate)
-                ->groupEnd();
-        } else {
-            $builder->where('es.effective_to IS NULL');
-        }
-
-        $row = $builder->orderBy('es.effective_from', 'DESC')
+        // Prefer active temporary overrides (effective_to IS NOT NULL) during their window over open-ended assignments
+        $row = $builder
+            ->orderBy('CASE WHEN es.effective_to IS NOT NULL THEN 0 ELSE 1 END', 'ASC', false)
+            ->orderBy('es.effective_from', 'DESC')
             ->orderBy('es.id', 'DESC')
             ->limit(1)
             ->get()
             ->getRowArray();
 
         if (!$row && $onDate === null) {
-            return null;
+            $row = $this->db->table('employee_shifts es')
+                ->select('es.id AS assignment_id, es.employee_id, es.shift_id, es.effective_from, es.effective_to, es.assigned_by,
+                    s.branch_id, s.shift_name, s.start_time, s.end_time, s.lunch_start_time, s.lunch_end_time,
+                    s.grace_minutes, s.working_days, s.is_night_shift, s.status AS shift_status,
+                    b.name AS branch_name')
+                ->join('shifts s', 's.id = es.shift_id AND s.deleted_at IS NULL', 'inner')
+                ->join('branches b', 'b.id = s.branch_id', 'left')
+                ->where('es.employee_id', $employeeId)
+                ->where('es.effective_to IS NULL')
+                ->orderBy('es.effective_from', 'DESC')
+                ->orderBy('es.id', 'DESC')
+                ->limit(1)
+                ->get()
+                ->getRowArray();
         }
+
         if (!$row) {
             return null;
         }
@@ -199,6 +215,89 @@ class EmployeeShiftModel extends Model
             'assigned_count' => $assignedCount,
             'shift'          => $shift,
             'message'        => "{$assignedCount} employee(s) assigned to {$shift['shift_name']} successfully.",
+        ];
+    }
+
+    /**
+     * Assign a temporary date-bounded shift override without removing the employee's baseline permanent shift.
+     */
+    public function assignTemporaryShiftForEmployee(
+        int $employeeId,
+        int $shiftId,
+        string $effectiveFrom,
+        string $effectiveTo,
+        ?int $assignedBy = null,
+        ?int $restrictedBranchId = null
+    ): array {
+        ShiftModel::ensureTablesExist();
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveFrom) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveTo) || $effectiveTo < $effectiveFrom) {
+            return ['status' => false, 'code' => 422, 'message' => 'Effective To date must be on or after Effective From date.'];
+        }
+
+        $shift = $this->db->table('shifts')
+            ->where('id', $shiftId)
+            ->where('deleted_at IS NULL')
+            ->get()
+            ->getRowArray();
+
+        if (!$shift) {
+            return ['status' => false, 'code' => 404, 'message' => 'Selected shift was not found.'];
+        }
+        if (strtolower((string) ($shift['status'] ?? '')) !== 'active') {
+            return ['status' => false, 'code' => 422, 'message' => 'Cannot assign an inactive shift.'];
+        }
+        if ($restrictedBranchId !== null && $restrictedBranchId > 0 && (int) $shift['branch_id'] !== $restrictedBranchId) {
+            return ['status' => false, 'code' => 403, 'message' => 'You can only assign shifts belonging to your branch.'];
+        }
+
+        $emp = $this->db->table('users u')
+            ->select('u.id, u.branch_id, ui.status AS emp_status')
+            ->join('user_info ui', 'ui.user_id = u.id', 'left')
+            ->where('u.id', $employeeId)
+            ->where('u.is_deleted', 0)
+            ->where('u.role !=', 'admin')
+            ->get()
+            ->getRowArray();
+
+        if (!$emp) {
+            return ['status' => false, 'code' => 404, 'message' => 'Employee not found.'];
+        }
+        if ((int) ($emp['branch_id'] ?? 0) !== (int) $shift['branch_id']) {
+            return ['status' => false, 'code' => 422, 'message' => 'Selected shift must belong to the employee\'s branch.'];
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $this->db->transStart();
+
+        // Remove any prior temporary override overlapping the requested window
+        $this->db->table('employee_shifts')
+            ->where('employee_id', $employeeId)
+            ->where('effective_to IS NOT NULL')
+            ->where('effective_from <=', $effectiveTo)
+            ->where('effective_to >=', $effectiveFrom)
+            ->delete();
+
+        $this->db->table('employee_shifts')->insert([
+            'employee_id'    => $employeeId,
+            'shift_id'       => $shiftId,
+            'effective_from' => $effectiveFrom,
+            'effective_to'   => $effectiveTo,
+            'assigned_by'    => $assignedBy,
+            'created_at'     => $now,
+            'updated_at'     => $now,
+        ]);
+
+        $this->db->transComplete();
+        if ($this->db->transStatus() === false) {
+            return ['status' => false, 'code' => 500, 'message' => 'Database error while saving temporary shift assignment.'];
+        }
+
+        return [
+            'status'  => true,
+            'code'    => 200,
+            'shift'   => $shift,
+            'message' => "Temporary shift {$shift['shift_name']} applied from {$effectiveFrom} to {$effectiveTo}.",
         ];
     }
 

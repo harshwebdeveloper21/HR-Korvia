@@ -1799,6 +1799,19 @@ class AdminController extends ResourceController
             }
         };
 
+        $scope = $this->resolveDashboardScope($user, $role, $userId);
+        $shiftChange = 0;
+        try {
+            $shiftChange = (new \App\Models\ShiftChangeRequestModel())->getScopedPendingCount(
+                $role,
+                $userId,
+                $scope['branch_id'] ?? null,
+                $scope['department_id'] ?? null
+            );
+        } catch (\Throwable $e) {
+            $shiftChange = 0;
+        }
+
         if ($isAdminView) {
             $totalEmployees = $safeCount("SELECT COUNT(*) AS cnt FROM users WHERE is_deleted = 0 AND role != 'admin'");
             $presentToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today]);
@@ -1815,7 +1828,6 @@ class AdminController extends ResourceController
             $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$today, $today]);
             $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses");
             $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$currentMonth, $currentYear]);
-            $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE LOWER(status) = 'pending'");
             $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')");
             $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
             $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
@@ -1839,7 +1851,6 @@ class AdminController extends ResourceController
             $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE user_id = ? AND date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$userId, $today, $today]);
             $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE created_by = ?", [$userId]);
             $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE user_id = ? AND MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$userId, $currentMonth, $currentYear]);
-            $shiftChange = $safeCount("SELECT COUNT(*) AS cnt FROM shift_change_requests WHERE user_id = ? AND LOWER(status) = 'pending'", [$userId]);
             $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE user_id = ? AND LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')", [$userId]);
             $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE user_id = ? AND MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$userId, $currentMonth, $currentYear]);
             $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE user_id = ? AND MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$userId, $currentMonth, $currentYear]);
@@ -1856,7 +1867,6 @@ class AdminController extends ResourceController
             return number_format(($num / $pctBase) * 100, 1) . '%';
         };
 
-        $scope = $this->resolveDashboardScope($user, $role, $userId);
         $shiftSummary = $this->buildShiftWiseSummary($scope, $role, $userId, false);
 
         return $this->response->setJSON([

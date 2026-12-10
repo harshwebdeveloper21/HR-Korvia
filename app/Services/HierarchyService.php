@@ -399,4 +399,123 @@ class HierarchyService
             log_message('error', 'HierarchyService push notification failed: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Dispatch in-app + push notifications for a new Shift Change Request along org hierarchy.
+     */
+    public function dispatchShiftChangeRequestNotification(
+        int $requestId,
+        int $userId,
+        string $shiftName,
+        string $changeType,
+        string $effectiveFrom,
+        ?string $effectiveTo = null
+    ): void {
+        try {
+            $user = $this->getUserDetails($userId);
+            if (!$user) {
+                return;
+            }
+
+            $fullName = trim(($user['firstname'] ?? '') . ' ' . ($user['lastname'] ?? '')) ?: $user['username'];
+            $role     = strtolower((string) ($user['role'] ?? 'employee'));
+            $deptId   = (int) ($user['department_id'] ?: $user['ui_department_id'] ?: 0);
+            $branchId = (int) ($user['branch_id'] ?? 0);
+
+            $dateLabel = date('d M Y', strtotime($effectiveFrom));
+            if ($changeType === 'temporary' && !empty($effectiveTo)) {
+                $dateLabel .= ' to ' . date('d M Y', strtotime($effectiveTo));
+            }
+            $typeLabel = $changeType === 'temporary' ? 'Temporary' : 'Permanent';
+            $message   = "{$fullName} requested a {$typeLabel} shift change to {$shiftName} ({$dateLabel}).";
+            $payload   = [
+                'type'             => 'shift_change_request',
+                'shift_request_id' => $requestId,
+                'user_id'          => $userId,
+                'url'              => base_url('/shift-change'),
+            ];
+
+            $recipientIds = [];
+            if ($role === 'employee') {
+                $mgr = $this->getDepartmentManager($deptId, $branchId);
+                if ($mgr && (int) $mgr['id'] !== $userId) {
+                    $recipientIds[] = (int) $mgr['id'];
+                }
+                $branchAdmin = $this->getBranchAdmin($branchId);
+                if ($branchAdmin && (int) $branchAdmin['id'] !== $userId) {
+                    $recipientIds[] = (int) $branchAdmin['id'];
+                }
+            } elseif ($role === 'department_manager') {
+                $branchAdmin = $this->getBranchAdmin($branchId);
+                if ($branchAdmin && (int) $branchAdmin['id'] !== $userId) {
+                    $recipientIds[] = (int) $branchAdmin['id'];
+                }
+            }
+
+            $hr = $this->getGlobalHr();
+            if ($hr && (int) $hr['id'] !== $userId) {
+                $recipientIds[] = (int) $hr['id'];
+            }
+            foreach ($this->getSuperAdmins() as $adm) {
+                if ((int) $adm['id'] !== $userId) {
+                    $recipientIds[] = (int) $adm['id'];
+                }
+            }
+
+            foreach (array_values(array_unique(array_filter($recipientIds))) as $rid) {
+                $this->sendDualNotification(
+                    $userId,
+                    (int) $rid,
+                    'New Shift Change Request',
+                    $message,
+                    $payload
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'HierarchyService dispatchShiftChangeRequestNotification error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Dispatch in-app + push notifications to the employee when a shift change is approved, rejected, or applied directly.
+     */
+    public function dispatchShiftChangeDecisionNotification(
+        int $actorId,
+        int $employeeId,
+        string $decision,
+        string $shiftName,
+        string $effectiveFrom,
+        ?string $effectiveTo = null,
+        string $remark = ''
+    ): void {
+        try {
+            $dateLabel = date('d M Y', strtotime($effectiveFrom));
+            if (!empty($effectiveTo)) {
+                $dateLabel .= ' to ' . date('d M Y', strtotime($effectiveTo));
+            }
+
+            $decLower = strtolower($decision);
+            if ($decLower === 'direct') {
+                $title = 'Shift Updated';
+                $msg   = "Your shift has been changed to {$shiftName} starting {$dateLabel}.";
+            } elseif ($decLower === 'approved') {
+                $title = 'Shift Change Approved';
+                $msg   = "Your shift change request to {$shiftName} ({$dateLabel}) has been approved.";
+            } else {
+                $title = 'Shift Change Rejected';
+                $msg   = "Your shift change request to {$shiftName} ({$dateLabel}) was rejected.";
+            }
+
+            if ($remark !== '') {
+                $msg .= " Note: {$remark}";
+            }
+
+            $this->sendDualNotification($actorId, $employeeId, $title, $msg, [
+                'type' => 'shift_change_decision',
+                'url'  => base_url('/shift-change'),
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'HierarchyService dispatchShiftChangeDecisionNotification error: ' . $e->getMessage());
+        }
+    }
 }

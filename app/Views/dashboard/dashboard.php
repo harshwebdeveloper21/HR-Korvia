@@ -1607,7 +1607,7 @@
                             </div>
                         </div>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>shift-change'">
                                 <div class="exec-mini-top">
                                     <div class="exec-mini-left">
                                         <div class="exec-mini-icon"><i class="mdi mdi-swap-horizontal"></i></div>

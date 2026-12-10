@@ -437,6 +437,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"><a class="nav-link" href="/attendence">My Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
                   <li class="nav-item"><a class="nav-link" href="/late-attendance">Late Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/shift-change">Shift Change</a></li>
                 </ul>
               </div>
             </li>
@@ -451,6 +452,12 @@ $isEmployee = ($role === 'employee');
               <a class="nav-link" href="<?= base_url('/missing-punch-out-requests') ?>">
                 <i class="menu-icon mdi mdi-clock-alert-outline"></i>
                 <span class="menu-title">Missing Punch Out Request</span>
+              </a>
+            </li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/shift-change') ?>">
+                <i class="menu-icon mdi mdi-swap-horizontal"></i>
+                <span class="menu-title">Shift Change Request</span>
               </a>
             </li>
           <?php endif; ?>
@@ -847,6 +854,43 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"><a class="nav-link" href="/shifts">Shifts</a></li>
                   <li class="nav-item"><a class="nav-link" href="/shifts/assign">Assign Shift</a></li>
+                  <?php
+                    $scPendingCount = 0;
+                    try {
+                        $scRoleKey  = strtolower((string) ($role ?? 'employee'));
+                        $scUserId   = (int) ($user->sub ?? 0);
+                        $scBranchId = $authService->getBranchId();
+                        if ($scUserId > 0) {
+                            $scPendingCount = (new \App\Models\ShiftChangeRequestModel())->getScopedPendingCount($scRoleKey, $scUserId, $scBranchId ? (int) $scBranchId : null);
+                        }
+                    } catch (\Throwable $e) {
+                        $scPendingCount = 0;
+                    }
+                  ?>
+                  <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center justify-content-between" href="/shift-change">
+                      <span>Shift Change</span>
+                      <span id="sc-sidebar-badge" class="badge rounded-pill" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.15); color: var(--hr-primary-text, #0b3d2e); font-size: 11px; <?= $scPendingCount > 0 ? '' : 'display:none;' ?>"><?= $scPendingCount ?></span>
+                    </a>
+                  </li>
+                  <script>
+                  (function() {
+                      function refreshScBadge() {
+                          fetch('<?= base_url('shift-change/count') ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                              .then(r => r.json())
+                              .then(d => {
+                                  var b = document.getElementById('sc-sidebar-badge');
+                                  if (!b || !d) return;
+                                  var c = parseInt(d.count || 0, 10);
+                                  b.textContent = c;
+                                  b.style.display = c > 0 ? 'inline-block' : 'none';
+                              })
+                              .catch(() => {});
+                      }
+                      refreshScBadge();
+                      setInterval(refreshScBadge, 20000);
+                  })();
+                  </script>
                 </ul>
               </div>
             </li>
