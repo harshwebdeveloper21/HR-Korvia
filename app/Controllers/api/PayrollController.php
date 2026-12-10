@@ -40,6 +40,8 @@ class PayrollController extends ResourceController
         if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
             require_once APPPATH . 'Helpers/payroll_helper.php';
         }
+        \App\Models\EmployeeSalaryStructureModel::ensureSchemaColumns();
+        PayrollModel::ensureStatutoryColumns();
         $this->payrollModel = new PayrollModel();
         $this->authService = new AuthService(service("request"));
     }

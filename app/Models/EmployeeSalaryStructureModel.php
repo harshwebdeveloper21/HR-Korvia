@@ -40,4 +40,34 @@ class EmployeeSalaryStructureModel extends Model
         'annual_company_ctc',
         'created_by',
     ];
+
+    /**
+     * Defensive column sync fallback for environments where migration 2026-12-08-000001 has not been applied yet.
+     */
+    public static function ensureSchemaColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('employee_salary_structures')) {
+                return;
+            }
+            if (!$db->fieldExists('salary_group_id', 'employee_salary_structures')) {
+                $db->query("ALTER TABLE `employee_salary_structures` ADD COLUMN `salary_group_id` INT(11) UNSIGNED NULL AFTER `employee_id`");
+            }
+            if (!$db->fieldExists('salary_type', 'employee_salary_structures')) {
+                $db->query("ALTER TABLE `employee_salary_structures` ADD COLUMN `salary_type` VARCHAR(50) NOT NULL DEFAULT 'fixed_monthly' AFTER `salary_group_id`");
+            }
+            if (!$db->fieldExists('daily_rate', 'employee_salary_structures')) {
+                $db->query("ALTER TABLE `employee_salary_structures` ADD COLUMN `daily_rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER `gross_salary`");
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'EmployeeSalaryStructureModel::ensureSchemaColumns error: ' . $e->getMessage());
+        }
+    }
 }
