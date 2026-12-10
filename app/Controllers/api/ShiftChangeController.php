@@ -263,23 +263,38 @@ class ShiftChangeController extends ResourceController
         $myBranchShifts = $this->getActiveShiftsForBranch($ctx['own_branch_id']);
         $directEmployees = $this->getDirectChangeEmployees($ctx, $filterBranchId);
 
-        // Preload shifts map grouped by branch_id for Direct Shift Change modal
+        // Preload active shifts grouped by branch_id (and full list with branch names for Admin/HR)
         $shiftsByBranch = [];
+        $allActiveShiftsList = [];
         if ($ctx['can_direct_change']) {
-            $allActiveShifts = $db->table('shifts')
-                ->select('id, branch_id, shift_name, start_time, end_time')
-                ->where('status', 'active')
-                ->where('deleted_at IS NULL')
-                ->orderBy('start_time', 'ASC')
+            $shiftBuilder = $db->table('shifts s')
+                ->select("s.id, s.branch_id, s.shift_name, s.start_time, s.end_time, COALESCE(b.name, 'Branch') AS branch_name", false)
+                ->join('branches b', 'b.id = s.branch_id', 'left')
+                ->where('s.status', 'active')
+                ->where('s.deleted_at IS NULL');
+
+            if ($ctx['role'] === 'branch_admin' && !empty($ctx['scoped_branch_id'])) {
+                $shiftBuilder->where('s.branch_id', (int) $ctx['scoped_branch_id']);
+            }
+
+            $allActiveShifts = $shiftBuilder
+                ->orderBy('b.name', 'ASC')
+                ->orderBy('s.start_time', 'ASC')
+                ->orderBy('s.shift_name', 'ASC')
                 ->get()
                 ->getResultArray();
+
             foreach ($allActiveShifts as $s) {
                 $bid = (int) $s['branch_id'];
-                $shiftsByBranch[$bid][] = [
-                    'id'         => (int) $s['id'],
-                    'shift_name' => $s['shift_name'],
-                    'time_label' => ShiftModel::formatTime12($s['start_time']) . ' - ' . ShiftModel::formatTime12($s['end_time']),
+                $item = [
+                    'id'          => (int) $s['id'],
+                    'branch_id'   => $bid,
+                    'branch_name' => (string) ($s['branch_name'] ?? 'Branch'),
+                    'shift_name'  => (string) $s['shift_name'],
+                    'time_label'  => ShiftModel::formatTime12($s['start_time']) . ' - ' . ShiftModel::formatTime12($s['end_time']),
                 ];
+                $shiftsByBranch[$bid][] = $item;
+                $allActiveShiftsList[]  = $item;
             }
         }
 
@@ -295,6 +310,7 @@ class ShiftChangeController extends ResourceController
             'myBranchShifts'  => $myBranchShifts,
             'directEmployees' => $directEmployees,
             'shiftsByBranch'  => $shiftsByBranch,
+            'allActiveShifts' => $allActiveShiftsList,
         ]);
     }
 
@@ -383,6 +399,7 @@ class ShiftChangeController extends ResourceController
         }
 
         $restrictedBranchId = ($ctx['role'] === 'branch_admin') ? $ctx['scoped_branch_id'] : null;
+        $allowCrossBranch   = in_array($ctx['role'], ['admin', 'hr'], true);
         if ($restrictedBranchId !== null && (int) ($emp['branch_id'] ?? 0) !== $restrictedBranchId) {
             return $this->jsonError('You can only change shifts for employees in your branch.', 403);
         }
@@ -390,7 +407,7 @@ class ShiftChangeController extends ResourceController
         $currentShift = $this->employeeShiftModel->getCurrentShiftForEmployee($employeeId, $effectiveFrom);
         $currentShiftId = !empty($currentShift['shift_id']) ? (int) $currentShift['shift_id'] : null;
 
-        if ($changeType === 'permanent' && $currentShiftId === $requestedShiftId) {
+        if ($currentShiftId === $requestedShiftId) {
             return $this->jsonError('Employee is already assigned to the selected shift.', 422);
         }
 
@@ -401,7 +418,8 @@ class ShiftChangeController extends ResourceController
                 $effectiveFrom,
                 (string) $effectiveTo,
                 $ctx['user_id'],
-                $restrictedBranchId
+                $restrictedBranchId,
+                $allowCrossBranch
             );
         } else {
             $applyResult = $this->employeeShiftModel->assignShiftToEmployees(
@@ -409,7 +427,8 @@ class ShiftChangeController extends ResourceController
                 $requestedShiftId,
                 $effectiveFrom,
                 $ctx['user_id'],
-                $restrictedBranchId
+                $restrictedBranchId,
+                $allowCrossBranch
             );
         }
 
