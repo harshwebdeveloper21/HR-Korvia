@@ -199,6 +199,30 @@ $layouts = [
     .idc-allocation-filters .idc-employee { width: 100%; }
     .idc-gallery[hidden], .idc-tile[hidden] { display: none; }
     .idc-gallery.idc-allocation-preview { grid-template-columns: minmax(0, 260px); }
+    @media (max-width: 991.98px) {
+        .idc-page {
+            padding: 0 0 74px 0 !important;
+            overflow-x: clip;
+        }
+        .idc-toolbar {
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+        .idc-allocation-filters {
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .idc-demo-bar {
+            padding: 8px 10px;
+            margin-bottom: 10px;
+        }
+        .idc-gallery {
+            gap: 10px;
+        }
+        .idc-gallery.idc-allocation-preview {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
     @container (min-width: 500px) {
         .idc-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -293,7 +317,7 @@ $layouts = [
                             <path fill="var(--accent)" d="M0 78Q112 142 224 78V93Q112 157 0 94Z" />
                         </svg>
                     <?php endif; ?>
-                    <img class="idc-logo" src="<?= esc($companyLogo, 'attr') ?>" alt="">
+                    <img class="idc-logo" src="<?= esc($companyLogo, 'attr') ?>" onerror="this.onerror=null;this.src='<?= esc(base_url(env('ImagePath') . 'assets/images/fab_logo.png'), 'attr') ?>';" alt="">
                     <div class="idc-avatar js-idc-avatar" aria-hidden="true">D</div>
                     <div class="idc-identity">
                         <div class="idc-name js-idc-name">Demo Employee</div>
@@ -465,6 +489,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (currentEmp && matches.some(o => o.value === currentEmp)) {
                 select.value = currentEmp;
             }
+            if (typeof select._korviaRefreshSelect === 'function') select._korviaRefreshSelect();
             updateCards();
         }
 
@@ -477,6 +502,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (currentDept && matches.some(o => o.dataset.departmentId === currentDept)) {
                 department.value = currentDept;
             }
+            if (typeof department._korviaRefreshSelect === 'function') department._korviaRefreshSelect();
             updateEmployees();
         }
 
@@ -491,22 +517,28 @@ document.addEventListener('DOMContentLoaded', function () {
             const cardId = tile.dataset.cardId;
             tile.querySelector('.idc-preview')?.addEventListener('click', () => {
                 template.value = (template.value === cardId) ? '' : cardId;
+                if (typeof template._korviaRefreshSelect === 'function') template._korviaRefreshSelect();
                 updateCards();
             });
             tile.querySelector('.js-idc-select')?.addEventListener('click', () => {
                 template.value = (template.value === cardId) ? '' : cardId;
+                if (typeof template._korviaRefreshSelect === 'function') template._korviaRefreshSelect();
                 updateCards();
             });
         });
         if (showAllBtn) {
             showAllBtn.addEventListener('click', () => {
                 template.value = '';
+                if (typeof template._korviaRefreshSelect === 'function') template._korviaRefreshSelect();
                 updateCards();
             });
         }
         updateDepartments();
     } else {
         select.addEventListener('change', updateCards);
+    }
+    if (typeof window.enhanceKorviaSelect === 'function') {
+        window.enhanceKorviaSelect('.idc-page select');
     }
     updateCards();
 

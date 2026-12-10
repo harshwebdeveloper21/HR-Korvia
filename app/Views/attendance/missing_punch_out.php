@@ -113,7 +113,7 @@
     }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <div class="mpo-card">
         <div class="mpo-header">
             <div>

@@ -13,7 +13,7 @@
     .wa-eye-btn { background:rgba(var(--hr-primary-rgb,11,61,46),.12); color:var(--hr-primary-text,#0b3d2e); border:none; border-radius:8px; padding:6px 10px; cursor:pointer; }
 </style>
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-3 hr-compact-mobile-page">
     <h4 class="fw-bold mb-3">Weekly Attendance</h4>
 
     <div class="wa-card">

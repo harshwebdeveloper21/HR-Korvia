@@ -5,7 +5,7 @@
     .fd-page {
         font-family: "Manrope", "Poppins", sans-serif;
         color: #1e293b;
-        overflow-x: hidden;
+        overflow-x: clip;
     }
     .fd-card {
         background: #ffffff;
@@ -1223,6 +1223,10 @@
         renderCharts(d);
     }
 
+    if (typeof window.enhanceKorviaSelect === 'function') {
+        window.enhanceKorviaSelect('.fd-filter-card select');
+    }
+
     // Filter department options when branch changes
     document.getElementById('fdBranchFilter').addEventListener('change', function () {
         const bId = parseInt(this.value || '0', 10);
@@ -1237,6 +1241,9 @@
         });
         if (deptSel.selectedOptions[0] && deptSel.selectedOptions[0].hidden) {
             deptSel.value = '0';
+        }
+        if (typeof deptSel._korviaRefreshSelect === 'function') {
+            deptSel._korviaRefreshSelect();
         }
         loadDashboard();
     });

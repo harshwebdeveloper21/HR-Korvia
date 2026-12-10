@@ -215,20 +215,15 @@
             padding: 6px;
         }
         
-        /* Table responsive adjustments - Remove side padding */
-        .card > .card-body {
-            padding-left: 15px;
-            padding-right: 15px;
-        }
-        
+        /* Table responsive adjustments - stay cleanly inside card width */
         .table-responsive {
             max-height: 500px;
             overflow-x: auto;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            width: calc(100% + 30px);
-            margin-left: -15px;
-            margin-right: -15px;
+            width: 100%;
+            margin-left: 0;
+            margin-right: 0;
             padding: 0;
             box-sizing: border-box;
         }
@@ -269,11 +264,6 @@
         .badge {
             font-size: 7px;
             padding: 1px 2px;
-        }
-        
-        /* Card body padding */
-        .card-body {
-            padding: 15px;
         }
     }
     
@@ -400,7 +390,7 @@
     }
 </style>
 
-<div class="row">
+<div class="row hr-compact-mobile-page">
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
@@ -418,7 +408,7 @@
 
                 <!-- Statistics - Only show for HR/Admin users -->
                 <?php if (isset($role) && ($role === 'hr' || $role === 'admin')): ?>
-                <div class="row mb-4">
+                <div class="row g-2 mb-3">
                     <!-- <div class="col-md-3">
                         <div class="card bg-primary text-white">
                             <div class="card-body">
