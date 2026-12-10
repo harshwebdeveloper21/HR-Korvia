@@ -181,19 +181,36 @@ class AtsController extends BaseController
 
         $this->atsService->logHistory((int) $invId, null, 'Invitation Sent', null, 'invitation_sent', 'Invitation emailed to ' . $email, $userId);
 
+        $db     = \Config\Database::connect();
+        $branch = !empty($input['branch_id']) ? ($db->table('branches')->where('id', (int) $input['branch_id'])->get()->getRowArray()['name'] ?? '-') : '-';
+        $dept   = !empty($input['department_id']) ? ($db->table('department')->where('id', (int) $input['department_id'])->get()->getRowArray()['department_name'] ?? '-') : '-';
+        $desg   = !empty($input['designation_id']) ? ($db->table('designation')->where('id', (int) $input['designation_id'])->get()->getRowArray()['designation_name'] ?? '-') : '-';
+        $sg     = !empty($input['salary_group_id']) ? ((new SalaryGroupModel())->find((int) $input['salary_group_id'])['group_name'] ?? '-') : '-';
+        $ctc    = !empty($input['salary_ctc']) ? '₹' . number_format((float) $input['salary_ctc'], 2) : 'As per offer';
+
+        $metaRows = [
+            'Branch'                => $branch,
+            'Department'            => $dept,
+            'Designation'           => $desg,
+            'Employment Type'       => trim((string) ($input['employment_type'] ?? 'Full-Time')),
+            'Proposed Joining Date' => !empty($input['joining_date']) ? $input['joining_date'] : 'To be confirmed',
+            'Salary / CTC'          => $ctc,
+            'Salary Group'          => $sg,
+        ];
+        if (!empty(trim((string) ($input['additional_notes'] ?? '')))) {
+            $metaRows['Additional Notes'] = trim((string) $input['additional_notes']);
+        }
+
         $onboardingUrl = base_url('onboarding/' . $token);
         $this->atsService->sendEmail($email, 'Employment Invitation & Onboarding Registration', [
             'title'         => 'Employment Invitation',
             'heading'       => 'You are Invited to Complete Employee Onboarding',
             'candidateName' => $name,
-            'messageBody'   => "We are pleased to invite you to complete your employee onboarding registration. Please click the button below to fill out your details and upload the required documents.",
+            'messageBody'   => "We are pleased to invite you to complete your employee onboarding registration. Please review your offer details below and click the button to fill out your details and upload the required documents.",
             'actionUrl'     => $onboardingUrl,
             'actionText'    => 'Complete Employee Registration',
             'expiryNote'    => 'This link will expire on ' . date('d M Y, h:i A', strtotime($expiresAt)) . '.',
-            'metaRows'      => [
-                'Employment Type' => trim((string) ($input['employment_type'] ?? 'Full-Time')),
-                'Joining Date'    => !empty($input['joining_date']) ? $input['joining_date'] : 'To be confirmed',
-            ],
+            'metaRows'      => $metaRows,
         ]);
 
         return $this->respondCreated([
