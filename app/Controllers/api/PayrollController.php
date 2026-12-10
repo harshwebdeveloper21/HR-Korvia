@@ -199,9 +199,13 @@ class PayrollController extends ResourceController
         $userId = $data["user_id"] ?? null;
         $paymentDate = $data["payment_date"] ?? null;
 
-        $year = date("Y", strtotime($paymentDate));
-        $month = date("m", strtotime($paymentDate));
-        $monthYear = sprintf("%04d-%02d", $year, $month);
+        if (!empty($data["month_year"]) && preg_match('/^\d{4}-\d{2}$/', (string) $data["month_year"])) {
+            $monthYear = (string) $data["month_year"];
+        } elseif (!empty($paymentDate) && strtotime($paymentDate)) {
+            $monthYear = date("Y-m", strtotime($paymentDate));
+        } else {
+            $monthYear = date("Y-m");
+        }
         $existingPayroll = $this->payrollModel
             ->where("user_id", $userId)
             ->where("month_year", $monthYear)
@@ -275,6 +279,19 @@ class PayrollController extends ResourceController
         }
         $data["created_by"] = $user->sub;
         $data["total_half_day"] = $data["total_halfday_leaves"] ?? 0;
+
+        $overrideGroupId    = !empty($data["salary_group_id"]) ? (int) $data["salary_group_id"] : null;
+        $overrideSalaryType = !empty($data["salary_type"]) ? (string) $data["salary_type"] : null;
+        $statutory          = $this->resolveStatutoryForEmployee((int) $data["user_id"], (float) ($data["salary_amount"] ?? 0), $overrideGroupId, $overrideSalaryType);
+        $data["salary_group_id"] = $statutory["salary_group_id"];
+        $data["salary_type"]     = $statutory["salary_type"] ?: ($data["payroll_type"] ?? "monthly_per_day");
+        $data["basic_salary"]    = isset($data["basic_salary"]) && $data["basic_salary"] !== "" ? (float) $data["basic_salary"] : (float) ($statutory["basic_salary"] ?? 0);
+        $data["hra"]             = isset($data["hra"]) && $data["hra"] !== "" ? (float) $data["hra"] : (float) ($statutory["hra"] ?? 0);
+        $data["statutory_bonus"] = isset($data["statutory_bonus"]) && $data["statutory_bonus"] !== "" ? (float) $data["statutory_bonus"] : (float) ($statutory["statutory_bonus"] ?? 0);
+        $data["pf_employee"]     = isset($data["pf_employee"]) && $data["pf_employee"] !== "" ? (float) $data["pf_employee"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employee"] ?? 0) : 0.0);
+        $data["pf_employer"]     = isset($data["pf_employer"]) && $data["pf_employer"] !== "" ? (float) $data["pf_employer"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employer"] ?? 0) : 0.0);
+        $data["esic_employee"]   = isset($data["esic_employee"]) && $data["esic_employee"] !== "" ? (float) $data["esic_employee"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["esic_employee"] ?? 0) : 0.0);
+        $data["pt_amount"]       = isset($data["pt_amount"]) && $data["pt_amount"] !== "" ? (float) $data["pt_amount"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : 0.0);
 
         $monthlyIncentive = $this->getEmployeeMonthlyIncentive((int) $data["user_id"], (string) $data["month_year"]);
         if (!isset($data["incentive_amount"]) || $data["incentive_amount"] === "") {

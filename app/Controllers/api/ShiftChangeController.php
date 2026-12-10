@@ -698,6 +698,7 @@ class ShiftChangeController extends ResourceController
 
         if ($action === 'approve') {
             $restrictedBranchId = ($ctx['role'] === 'branch_admin') ? $ctx['scoped_branch_id'] : null;
+            $allowCrossBranch   = in_array($ctx['role'], ['admin', 'hr'], true);
             if ($req['change_type'] === 'temporary' && !empty($req['effective_to'])) {
                 $applyRes = $this->employeeShiftModel->assignTemporaryShiftForEmployee(
                     $targetUserId,
@@ -705,7 +706,8 @@ class ShiftChangeController extends ResourceController
                     (string) $req['effective_from'],
                     (string) $req['effective_to'],
                     $ctx['user_id'],
-                    $restrictedBranchId
+                    $restrictedBranchId,
+                    $allowCrossBranch
                 );
             } else {
                 $applyRes = $this->employeeShiftModel->assignShiftToEmployees(
@@ -713,7 +715,8 @@ class ShiftChangeController extends ResourceController
                     (int) $req['requested_shift_id'],
                     (string) $req['effective_from'],
                     $ctx['user_id'],
-                    $restrictedBranchId
+                    $restrictedBranchId,
+                    $allowCrossBranch
                 );
             }
 
@@ -764,11 +767,25 @@ class ShiftChangeController extends ResourceController
 
     private function extractPayload(): array
     {
-        $json = $this->request->getJSON(true);
-        if (is_array($json) && !empty($json)) {
-            return $json;
+        $post = $this->request->getPost();
+        if (is_array($post) && !empty($post)) {
+            return $post;
         }
-        return $this->request->getPost() ?: [];
+
+        $contentType = strtolower((string) $this->request->getHeaderLine('Content-Type'));
+        $rawBody     = trim((string) $this->request->getBody());
+        if ($rawBody !== '' && (str_contains($contentType, 'application/json') || str_starts_with($rawBody, '{') || str_starts_with($rawBody, '['))) {
+            try {
+                $json = $this->request->getJSON(true);
+                if (is_array($json)) {
+                    return $json;
+                }
+            } catch (\Throwable $e) {
+                return [];
+            }
+        }
+
+        return [];
     }
 
     private function jsonSuccess(string $message, array $extra = [])

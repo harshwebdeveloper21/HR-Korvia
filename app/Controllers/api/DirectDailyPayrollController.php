@@ -14,6 +14,9 @@ class DirectDailyPayrollController extends ResourceController
 
     public function __construct()
     {
+        if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
+            require_once APPPATH . 'Helpers/payroll_helper.php';
+        }
         $this->directPayrollModel = new DirectDailyPayrollModel();
         $this->authService        = new AuthService(service('request'));
     }
@@ -116,6 +119,9 @@ class DirectDailyPayrollController extends ResourceController
             return $this->failValidationErrors(['payable_days' => 'Payable days must be greater than 0.']);
         }
 
+        if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
+            require_once APPPATH . 'Helpers/payroll_helper.php';
+        }
         $calculatedAmount = round($dailyRate * $payableDays, 2);
         $roundedTotal     = (float) roundSalary($calculatedAmount);
         $monthYear        = date('Y-m', strtotime($paymentDate));
