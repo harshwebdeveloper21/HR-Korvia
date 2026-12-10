@@ -34,6 +34,20 @@ $routes->post('api/branches/set-active',   'api\BranchController::setActiveBranc
 $routes->get('branches/(:num)/departments', 'api\BranchController::departmentsByBranch/$1');
 $routes->get('employees',                   'api\EmployeeController::filterEmployees');
 
+// ── ATS & Employee Onboarding ──────────────────────────────────────────────
+$routes->get('ats',                              'api\AtsController::index');
+$routes->get('ats/review/(:num)',                'api\AtsController::review/$1');
+$routes->get('api/ats/list',                     'api\AtsController::list');
+$routes->post('api/ats/invite',                  'api\AtsController::invite');
+$routes->post('api/ats/accept/(:num)',           'api\AtsController::accept/$1');
+$routes->post('api/ats/send-welcome/(:num)',     'api\AtsController::sendWelcome/$1');
+$routes->post('api/ats/reject/(:num)',           'api\AtsController::reject/$1');
+$routes->post('api/ats/request-correction/(:num)','api\AtsController::requestCorrection/$1');
+$routes->get('api/ats/document/(:num)',          'api\AtsController::document/$1');
+
+$routes->get('onboarding/(:segment)',            'api\AtsPublicController::show/$1');
+$routes->post('onboarding/(:segment)/submit',    'api\AtsPublicController::submit/$1');
+
 // ── Dynamic Salary Groups ────────────────────────────────────────────────────
 $routes->get('salary-groups/manage',        'api\SalaryGroupController::manage');
 $routes->get('salary-groups',               'api\SalaryGroupController::index');
