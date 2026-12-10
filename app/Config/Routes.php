@@ -540,6 +540,11 @@ $routes->get("shifts", "api\ShiftController::index");
 $routes->get("shifts/create", "api\ShiftController::create");
 $routes->get("shifts/edit/(:num)", 'api\ShiftController::edit/$1');
 $routes->get("shifts/assign", "api\ShiftController::assignPage");
+$routes->get("shift-change", "api\ShiftChangeController::index");
+$routes->post("shift-change/request", "api\ShiftChangeController::submit");
+$routes->post("shift-change/action", "api\ShiftChangeController::action");
+$routes->post("shift-change/direct", "api\ShiftChangeController::directChange");
+$routes->get("shift-change/count", "api\ShiftChangeController::pendingCount");
 
 $routes->get("view-rules", "api\CompanyRulesController::display_rules");
 $routes->get("/creates-rules", "api\CompanyRulesController::create_rules");
@@ -657,6 +662,9 @@ $routes->group(
         $routes->delete("shifts/(:num)", 'ShiftController::delete/$1');
         $routes->get("employee/(:num)/current-shift", 'ShiftController::employeeCurrentShift/$1');
         $routes->get("employee/(:num)/shift-history", 'ShiftController::employeeShiftHistory/$1');
+        $routes->get("shift-change-requests", "ShiftChangeController::apiList");
+        $routes->post("shift-change-requests", "ShiftChangeController::apiCreate");
+        $routes->post("shift-change-requests/(:num)/action", 'ShiftChangeController::apiAction/$1');
         $routes->get("dashboardData", "AdminController::DashboardData");
         $routes->post(
             "upload_profile_image_admin",
