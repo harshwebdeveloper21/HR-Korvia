@@ -965,17 +965,28 @@
         return d.innerHTML;
     }
 
+    function parseChatDate(dtStr) {
+        if (!dtStr) return null;
+        let s = String(dtStr).trim();
+        if (!s) return null;
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
+            s = s.replace(' ', 'T') + 'Z';
+        } else {
+            s = s.replace(' ', 'T');
+        }
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
     function fmtTime(dtStr) {
-        if (!dtStr) return '';
-        const d = new Date(dtStr.replace(' ', 'T'));
-        if (isNaN(d.getTime())) return '';
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const d = parseChatDate(dtStr);
+        if (!d) return '';
+        return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
     }
 
     function fmtDateLabel(dtStr) {
-        if (!dtStr) return '';
-        const d = new Date(dtStr.replace(' ', 'T'));
-        if (isNaN(d.getTime())) return '';
+        const d = parseChatDate(dtStr);
+        if (!d) return '';
         const today = new Date();
         const yest = new Date(Date.now() - 86400000);
         const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -1197,6 +1208,27 @@
 
     // ---- Conversations List ----
 
+    function syncActiveHeaderFromList(convs) {
+        if (!state.activeConvId || !state.activeConv || !Array.isArray(convs)) return;
+        const fresh = convs.find(c => Number(c.id) === Number(state.activeConvId));
+        if (!fresh) return;
+        let changed = false;
+        if (Boolean(state.activeConv.is_online) !== Boolean(fresh.is_online)) {
+            state.activeConv.is_online = fresh.is_online;
+            changed = true;
+        }
+        if ((state.activeConv.last_seen || '') !== (fresh.last_seen || '')) {
+            state.activeConv.last_seen = fresh.last_seen;
+            changed = true;
+        }
+        if (Number(state.activeConv.member_count || 0) !== Number(fresh.member_count || 0)) {
+            state.activeConv.member_count = fresh.member_count;
+            state.activeConv.subtitle = fresh.subtitle;
+            changed = true;
+        }
+        if (changed) updateActiveHeader();
+    }
+
     async function loadConversations() {
         const deptWrap = document.getElementById('chatEmpDeptFilterWrap');
         if (deptWrap) deptWrap.classList.toggle('d-none', state.tab !== 'employees');
@@ -1211,6 +1243,7 @@
             const json = await apiFetch('/api/chat/conversations?' + params.toString());
             state.conversations = json.data || [];
             renderConversations();
+            syncActiveHeaderFromList(state.conversations);
 
             const unread = parseInt(json.total_unread || 0, 10) || 0;
             window.dispatchEvent(new CustomEvent('korvia:chat-unread', { detail: { count: unread } }));
@@ -1235,6 +1268,7 @@
             ]);
             const contacts = contactsJson.contacts || [];
             const directConvs = convsJson.data || [];
+            syncActiveHeaderFromList(directConvs);
             const byPeerId = new Map();
             directConvs.forEach(c => { if (c.peer_id) byPeerId.set(Number(c.peer_id), c); });
             window.dispatchEvent(new CustomEvent('korvia:chat-unread', {

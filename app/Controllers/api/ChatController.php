@@ -636,6 +636,7 @@ class ChatController extends ResourceController
             'sender_id'         => $ctx['user_id'],
         ]);
 
+        helper('company');
         $preview = $body !== '' ? $body : ($msgType === 'image' ? 'Sent a photo' : ('Sent ' . ($fileName ?: 'a file')));
         $rt->pushMessageNotifications(
             $convId,
@@ -645,7 +646,7 @@ class ChatController extends ResourceController
             $conv['type'],
             $preview,
             (int) $msgId,
-            date('H:i:s', strtotime($now))
+            formatChatDisplayTime($now)
         );
 
         return $this->respond([
@@ -682,7 +683,8 @@ class ChatController extends ResourceController
         if ((int) $msg['is_deleted'] === 1 || $msg['message_type'] !== 'text') {
             return $this->respond(['status' => 'error', 'message' => 'Only active text messages can be edited.'], 422);
         }
-        if ((time() - strtotime((string) $msg['created_at'])) > ChatMessageModel::EDIT_WINDOW_SECONDS) {
+        helper('company');
+        if ((time() - parseChatStorageTimestamp((string) $msg['created_at'])) > ChatMessageModel::EDIT_WINDOW_SECONDS) {
             return $this->respond(['status' => 'error', 'message' => 'Edit window expired (15 minutes limit).'], 422);
         }
 
@@ -756,8 +758,9 @@ class ChatController extends ResourceController
             return $this->respond(['status' => 'error', 'message' => 'System messages cannot be deleted for everyone.'], 422);
         }
 
+        helper('company');
         $isSender = ((int) $msg['sender_id'] === $ctx['user_id']);
-        $within15 = ((time() - strtotime((string) $msg['created_at'])) <= ChatMessageModel::EDIT_WINDOW_SECONDS);
+        $within15 = ((time() - parseChatStorageTimestamp((string) $msg['created_at'])) <= ChatMessageModel::EDIT_WINDOW_SECONDS);
         $isGroupAdmin = ($conv['type'] !== 'direct' && ($membership['role'] === 'admin' || in_array($ctx['role'], ['admin', 'hr'], true)));
 
         if (!(($isSender && $within15) || $isGroupAdmin)) {
@@ -923,11 +926,11 @@ class ChatController extends ResourceController
         }
 
         $rows = $builder->orderBy('full_name', 'ASC')->get()->getResultArray();
-        $cutoff = strtotime('-2 minutes');
+        $cutoff = time() - 120;
 
         $contacts = array_map(static function ($r) use ($cutoff) {
             $uid = (int) $r['id'];
-            $lastTs = !empty($r['last_activity']) ? strtotime($r['last_activity']) : 0;
+            $lastTs = parseChatStorageTimestamp($r['last_activity'] ?? null);
             return [
                 'id'               => $uid,
                 'name'             => $r['full_name'],
@@ -940,6 +943,7 @@ class ChatController extends ResourceController
                 'designation_name' => $r['designation_name'],
                 'avatar_url'       => getUserProfileImage($r['profile_image'] ?? null),
                 'is_online'        => ($r['chat_status'] === 'online') && ($lastTs >= $cutoff),
+                'last_seen'        => formatChatApiTimestamp($r['last_activity'] ?? null),
             ];
         }, $rows);
 

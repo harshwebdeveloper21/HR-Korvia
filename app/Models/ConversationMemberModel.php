@@ -71,13 +71,15 @@ class ConversationMemberModel extends Model
             ->get()
             ->getResultArray();
 
-        $cutoff = strtotime('-2 minutes');
+        $cutoff = time() - 120;
         foreach ($rows as &$r) {
             $r['employee_id'] = (int) $r['employee_id'];
             $r['emp_code']    = !empty($r['emp_code']) ? $r['emp_code'] : ('K-' . sprintf('%04d', $r['employee_id']));
             $r['avatar_url']  = getUserProfileImage($r['profile_image'] ?? null);
-            $lastTs           = !empty($r['last_activity']) ? strtotime($r['last_activity']) : 0;
+            $lastTs           = parseChatStorageTimestamp($r['last_activity'] ?? null);
             $r['is_online']   = ($r['chat_status'] === 'online') && ($lastTs >= $cutoff);
+            $r['joined_at']   = formatChatApiTimestamp($r['joined_at'] ?? null);
+            $r['last_activity'] = formatChatApiTimestamp($r['last_activity'] ?? null);
         }
         unset($r);
 

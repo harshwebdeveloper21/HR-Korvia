@@ -176,3 +176,55 @@ if (!function_exists('getUserProfileImage')) {
     }
 }
 
+if (!function_exists('parseChatStorageTimestamp')) {
+    function parseChatStorageTimestamp(?string $dt): int
+    {
+        $dt = trim((string) $dt);
+        if ($dt === '' || $dt === '0000-00-00 00:00:00') {
+            return 0;
+        }
+        $storageTz = config(\Config\App::class)->appTimezone ?: 'UTC';
+        try {
+            return (new \DateTimeImmutable($dt, new \DateTimeZone($storageTz)))->getTimestamp();
+        } catch (\Throwable $e) {
+            return (int) (strtotime($dt) ?: 0);
+        }
+    }
+}
+
+if (!function_exists('formatChatApiTimestamp')) {
+    function formatChatApiTimestamp(?string $dt): ?string
+    {
+        $dt = trim((string) $dt);
+        if ($dt === '' || $dt === '0000-00-00 00:00:00') {
+            return null;
+        }
+        if (preg_match('/(?:Z|[+\-]\d{2}:?\d{2})$/', $dt)) {
+            return str_replace(' ', 'T', $dt);
+        }
+        $storageTz = config(\Config\App::class)->appTimezone ?: 'UTC';
+        try {
+            return (new \DateTimeImmutable($dt, new \DateTimeZone($storageTz)))->format(DATE_ATOM);
+        } catch (\Throwable $e) {
+            return $dt;
+        }
+    }
+}
+
+if (!function_exists('formatChatDisplayTime')) {
+    function formatChatDisplayTime(?string $dt, string $targetTz = 'Asia/Kolkata'): string
+    {
+        $ts = parseChatStorageTimestamp($dt);
+        if ($ts <= 0) {
+            $ts = time();
+        }
+        try {
+            return (new \DateTimeImmutable('@' . $ts))
+                ->setTimezone(new \DateTimeZone($targetTz))
+                ->format('h:i:s A');
+        } catch (\Throwable $e) {
+            return date('h:i:s A', $ts);
+        }
+    }
+}
+

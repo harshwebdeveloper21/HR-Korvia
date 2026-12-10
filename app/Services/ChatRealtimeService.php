@@ -97,8 +97,9 @@ class ChatRealtimeService
                 return;
             }
 
+            helper('company');
             $recipientIds = array_map(static fn ($r) => (int) $r['employee_id'], $rows);
-            $timeLabel = $timeStr ?: date('H:i:s');
+            $timeLabel = $timeStr ?: formatChatDisplayTime(date('Y-m-d H:i:s'));
             $title = ($conversationType === 'direct')
                 ? ("New Message - " . $senderName)
                 : ($conversationName ?: 'Group Chat');

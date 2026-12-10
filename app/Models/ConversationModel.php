@@ -100,6 +100,7 @@ class ConversationModel extends Model
         if ($userId <= 0) {
             return null;
         }
+        helper('company');
 
         $builder = $this->db->table('conversation_members cm')
             ->select("m.id, m.conversation_id, m.sender_id, m.message_type, m.body, m.file_name, m.created_at,
@@ -154,8 +155,8 @@ class ConversationModel extends Model
             'sender_id'         => (int) $row['sender_id'],
             'sender_name'       => $senderName,
             'preview'           => $preview,
-            'created_at'        => $row['created_at'],
-            'time'              => !empty($row['created_at']) ? date('H:i:s', strtotime($row['created_at'])) : date('H:i:s'),
+            'created_at'        => formatChatApiTimestamp($row['created_at'] ?? null),
+            'time'              => formatChatDisplayTime($row['created_at'] ?? null),
         ];
     }
 
@@ -266,7 +267,7 @@ class ConversationModel extends Model
 
         $searchLower = mb_strtolower(trim($search));
         $result = [];
-        $onlineCutoff = strtotime('-2 minutes');
+        $onlineCutoff = time() - 120;
 
         foreach ($rows as $row) {
             $cid = (int) $row['id'];
@@ -300,9 +301,9 @@ class ConversationModel extends Model
                 $peerId = (int) $peer['peer_id'];
                 $displayName = $peer['peer_name'];
                 $avatarUrl = getUserProfileImage($peer['profile_image'] ?? null);
-                $lastActTs = !empty($peer['last_activity']) ? strtotime($peer['last_activity']) : 0;
+                $lastActTs = parseChatStorageTimestamp($peer['last_activity'] ?? null);
                 $isOnline = ($peer['chat_status'] === 'online') && ($lastActTs >= $onlineCutoff);
-                $lastSeen = $peer['last_activity'] ?? null;
+                $lastSeen = formatChatApiTimestamp($peer['last_activity'] ?? null);
                 $subtitleParts = array_filter([$peer['peer_emp_code'] ?: null, $peer['peer_dept_name'] ?: null, $peer['peer_branch_name'] ?: null]);
                 $subtitle = implode(' • ', $subtitleParts);
             } elseif ($type === 'department_group') {
@@ -350,8 +351,8 @@ class ConversationModel extends Model
                 'unread_count'         => $unreadMap[$cid] ?? 0,
                 'last_message_id'      => !empty($row['last_msg_id']) ? (int) $row['last_msg_id'] : null,
                 'last_message_preview' => $lastPreview,
-                'last_message_time'    => $lastTime,
-                'last_message_at'      => $lastTime,
+                'last_message_time'    => formatChatApiTimestamp($lastTime),
+                'last_message_at'      => formatChatApiTimestamp($lastTime),
             ];
         }
 
