@@ -1464,7 +1464,7 @@
                             </div>
                         </div>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
-                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
+                            <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>late-attendance'">
                                 <div class="exec-mini-top">
                                     <div class="exec-mini-left">
                                         <div class="exec-mini-icon" style="background:#ffedd5;color:#ea580c;"><i class="mdi mdi-clock-alert-outline"></i></div>

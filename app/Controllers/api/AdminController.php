@@ -2128,6 +2128,239 @@ class AdminController extends ResourceController
         ]);
     }
 
+    /**
+     * GET /late-attendance
+     * Render today's (or any selected date's) late punch-in attendance records.
+     */
+    public function lateAttendancePage()
+    {
+        if (!$this->authService->check()) {
+            return redirect()->to('/login');
+        }
+
+        $user = $this->authService->user();
+        $role = strtolower($user->role ?? 'employee');
+        $userId = (int) ($user->sub ?? 0);
+        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true);
+        $scope = $this->resolveDashboardScope($user, $role, $userId);
+
+        $istTz = new \DateTimeZone('Asia/Kolkata');
+        $nowIst = new \DateTimeImmutable('now', $istTz);
+        $today = $nowIst->format('Y-m-d');
+        $yesterday = $nowIst->modify('-1 day')->format('Y-m-d');
+
+        $selectedDate = trim((string) $this->request->getGet('date'));
+        if ($selectedDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $selectedDate) || $selectedDate > $today) {
+            $selectedDate = $today;
+        }
+
+        $branchQuery = $this->request->getGet('branch_id');
+        if ($role === 'admin' || $role === 'hr') {
+            if ($branchQuery !== null) {
+                $selectedBranchId = $branchQuery === '' ? null : ((int) $branchQuery ?: null);
+            } else {
+                $selectedBranchId = $scope['branch_id'];
+            }
+        } else {
+            $selectedBranchId = $scope['branch_id'];
+        }
+
+        $deptQuery = $this->request->getGet('department_id');
+        if ($role === 'department_manager') {
+            $selectedDepartmentId = $scope['department_id'];
+        } else {
+            $selectedDepartmentId = ($deptQuery !== null && $deptQuery !== '') ? ((int) $deptQuery ?: null) : null;
+        }
+
+        $db = \Config\Database::connect();
+        $branches = [];
+        $departments = [];
+
+        if ($role === 'admin' || $role === 'hr') {
+            try {
+                $branches = $db->table('branches')->select('id, name AS branch_name')->where('deleted_at IS NULL')->orderBy('name', 'ASC')->get()->getResultArray();
+            } catch (\Throwable $e) {
+                try {
+                    $branches = $db->table('branches')->select('id, name AS branch_name')->orderBy('name', 'ASC')->get()->getResultArray();
+                } catch (\Throwable $e2) {}
+            }
+        }
+
+        if ($isAdminView && $role !== 'department_manager') {
+            try {
+                $deptBuilder = $db->table('department')->select('id, department_name, branch_id')->orderBy('department_name', 'ASC');
+                if ($selectedBranchId !== null) {
+                    $deptBuilder->where('branch_id', $selectedBranchId);
+                }
+                $departments = $deptBuilder->get()->getResultArray();
+            } catch (\Throwable $e) {
+                try {
+                    $departments = $db->table('department')->select('id, department_name')->orderBy('department_name', 'ASC')->get()->getResultArray();
+                } catch (\Throwable $e2) {}
+            }
+        }
+
+        $records = $this->fetchLateAttendanceRecords($db, $selectedDate, $isAdminView, $userId, $selectedBranchId, $selectedDepartmentId);
+
+        // Compute late summary counts and formatted duration breakdown
+        $uniqueUserIds = [];
+        $totalLateMinutes = 0;
+        $maxLateMinutes = 0;
+        foreach ($records as &$rec) {
+            $uid = (int) ($rec['user_id'] ?? 0);
+            if ($uid > 0) {
+                $uniqueUserIds[$uid] = true;
+            }
+            $lateMins = max(0, (int) ($rec['late_minutes'] ?? 0));
+            if ($lateMins === 0 && !empty($rec['check_in_time']) && !empty($rec['shift_start_time'])) {
+                $checkInTs = strtotime($rec['check_in_time']);
+                $shiftStartTs = strtotime($selectedDate . ' ' . $rec['shift_start_time']);
+                $graceMins = max(0, (int) ($rec['shift_grace_minutes'] ?? 0));
+                if ($checkInTs !== false && $shiftStartTs !== false && $checkInTs > ($shiftStartTs + $graceMins * 60)) {
+                    $lateMins = (int) floor(($checkInTs - $shiftStartTs) / 60);
+                }
+            }
+            $rec['computed_late_minutes'] = $lateMins;
+            $totalLateMinutes += $lateMins;
+            if ($lateMins > $maxLateMinutes) {
+                $maxLateMinutes = $lateMins;
+            }
+        }
+        unset($rec);
+
+        $recordCount = count($records);
+        $summary = [
+            'late_employees' => count($uniqueUserIds),
+            'late_punches'   => $recordCount,
+            'avg_late_mins'  => $recordCount > 0 ? (int) round($totalLateMinutes / $recordCount) : 0,
+            'max_late_mins'  => $maxLateMinutes,
+        ];
+
+        return view('attendance/late_attendance', [
+            'records'              => $records,
+            'selectedDate'         => $selectedDate,
+            'today'                => $today,
+            'yesterday'            => $yesterday,
+            'role'                 => $role,
+            'isAdminView'          => $isAdminView,
+            'branches'             => $branches,
+            'departments'          => $departments,
+            'selectedBranchId'     => $selectedBranchId,
+            'selectedDepartmentId' => $selectedDepartmentId,
+            'summary'              => $summary,
+        ]);
+    }
+
+    /**
+     * Query late check-in records for a given date with branch/department/role scoping.
+     */
+    private function fetchLateAttendanceRecords($db, string $selectedDate, bool $isAdminView, int $userId, ?int $branchId, ?int $departmentId): array
+    {
+        $binds = [$selectedDate];
+        $whereSql = '';
+        if (!$isAdminView) {
+            $whereSql .= ' AND a.user_id = ?';
+            $binds[] = $userId;
+        }
+        if ($branchId !== null) {
+            $whereSql .= ' AND COALESCE(NULLIF(a.branch_id, 0), u.branch_id) = ?';
+            $binds[] = $branchId;
+        }
+        if ($departmentId !== null) {
+            $whereSql .= ' AND ui.department_id = ?';
+            $binds[] = $departmentId;
+        }
+
+        $records = [];
+        try {
+            $sql = "SELECT a.id, a.user_id, a.date, a.check_in_time, a.check_out_time, a.status,
+                           a.is_late, a.late_minutes, a.checkin_method, a.shift_id,
+                           COALESCE(NULLIF(a.branch_id, 0), u.branch_id) AS effective_branch_id,
+                           u.username, ui.employee_id AS emp_code, ui.firstname, ui.lastname, ui.profile_image,
+                           ui.department_id, b.name AS branch_name, d.department_name,
+                           s.shift_name, s.start_time AS shift_start_time, s.end_time AS shift_end_time,
+                           s.grace_minutes AS shift_grace_minutes
+                    FROM attendance a
+                    LEFT JOIN users u ON u.id = a.user_id
+                    LEFT JOIN user_info ui ON ui.user_id = a.user_id
+                    LEFT JOIN branches b ON b.id = COALESCE(NULLIF(a.branch_id, 0), u.branch_id)
+                    LEFT JOIN department d ON d.id = ui.department_id
+                    LEFT JOIN shifts s ON s.id = a.shift_id
+                    WHERE a.date = ?
+                      AND (a.is_late = 1 OR a.late_minutes > 0)
+                      {$whereSql}
+                    ORDER BY a.late_minutes DESC, a.check_in_time ASC";
+            $records = $db->query($sql, $binds)->getResultArray();
+        } catch (\Throwable $e) {
+            // Fallback query in case shifts table is unavailable in this environment
+            try {
+                $sqlFallback = "SELECT a.id, a.user_id, a.date, a.check_in_time, a.check_out_time, a.status,
+                                       a.is_late, a.late_minutes, a.checkin_method, a.shift_id,
+                                       COALESCE(NULLIF(a.branch_id, 0), u.branch_id) AS effective_branch_id,
+                                       u.username, ui.employee_id AS emp_code, ui.firstname, ui.lastname, ui.profile_image,
+                                       ui.department_id, b.name AS branch_name, d.department_name,
+                                       NULL AS shift_name, NULL AS shift_start_time, NULL AS shift_end_time,
+                                       0 AS shift_grace_minutes
+                                FROM attendance a
+                                LEFT JOIN users u ON u.id = a.user_id
+                                LEFT JOIN user_info ui ON ui.user_id = a.user_id
+                                LEFT JOIN branches b ON b.id = COALESCE(NULLIF(a.branch_id, 0), u.branch_id)
+                                LEFT JOIN department d ON d.id = ui.department_id
+                                WHERE a.date = ?
+                                  AND (a.is_late = 1 OR a.late_minutes > 0)
+                                  {$whereSql}
+                                ORDER BY a.late_minutes DESC, a.check_in_time ASC";
+                $records = $db->query($sqlFallback, $binds)->getResultArray();
+            } catch (\Throwable $e2) {
+                $records = [];
+            }
+        }
+
+        // Backfill assigned shift info if attendance.shift_id was null
+        $missingShiftUsers = [];
+        foreach ($records as $rec) {
+            if (empty($rec['shift_name']) && !empty($rec['user_id'])) {
+                $missingShiftUsers[] = (int) $rec['user_id'];
+            }
+        }
+        $missingShiftUsers = array_values(array_unique($missingShiftUsers));
+        if (!empty($missingShiftUsers)) {
+            try {
+                $placeholders = implode(',', array_fill(0, count($missingShiftUsers), '?'));
+                $shiftBinds = array_merge($missingShiftUsers, [$selectedDate, $selectedDate]);
+                $esRows = $db->query("
+                    SELECT es.employee_id, s.shift_name, s.start_time, s.end_time, s.grace_minutes
+                    FROM employee_shifts es
+                    INNER JOIN shifts s ON s.id = es.shift_id
+                    WHERE es.employee_id IN ({$placeholders})
+                      AND es.effective_from <= ?
+                      AND (es.effective_to IS NULL OR es.effective_to >= ?)
+                    ORDER BY es.effective_from DESC, es.id DESC
+                ", $shiftBinds)->getResultArray();
+
+                $shiftByUser = [];
+                foreach ($esRows as $sr) {
+                    $eid = (int) ($sr['employee_id'] ?? 0);
+                    if ($eid > 0 && !isset($shiftByUser[$eid])) {
+                        $shiftByUser[$eid] = $sr;
+                    }
+                }
+                foreach ($records as &$rec) {
+                    $uid = (int) ($rec['user_id'] ?? 0);
+                    if (empty($rec['shift_name']) && isset($shiftByUser[$uid])) {
+                        $rec['shift_name'] = $shiftByUser[$uid]['shift_name'];
+                        $rec['shift_start_time'] = $shiftByUser[$uid]['start_time'];
+                        $rec['shift_end_time'] = $shiftByUser[$uid]['end_time'];
+                        $rec['shift_grace_minutes'] = $shiftByUser[$uid]['grace_minutes'];
+                    }
+                }
+                unset($rec);
+            } catch (\Throwable $e) {}
+        }
+
+        return $records;
+    }
+
     public function adminMissingPunchOutCheckout()
     {
         if (!$this->authService->check()) {

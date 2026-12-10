@@ -387,6 +387,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"><a class="nav-link" href="/add-attendance">Add Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/monthly-attendance">Monthly Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/weekly-attendance">Weekly Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/late-attendance">Late Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/missing-punch-out">Missing Punch Out</a></li>
                   <?php
                     $mprPendingCount = 0;
@@ -435,6 +436,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Dept Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">My Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/late-attendance">Late Attendance</a></li>
                 </ul>
               </div>
             </li>
