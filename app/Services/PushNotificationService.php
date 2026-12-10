@@ -159,15 +159,7 @@ class PushNotificationService
                     ]
                 ]);
 
-                $payload = json_encode([
-                    'title' => $title,
-                    'body' => $message,
-                    'icon' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'badge' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'data' => $data,
-                    'requireInteraction' => false,
-                    'vibrate' => [200, 100, 200]
-                ]);
+                $payload = $this->buildPushPayload($title, $message, is_array($data) ? $data : []);
 
                 $webPush->queueNotification($pushSubscription, $payload);
             } catch (\Exception $e) {
@@ -221,11 +213,44 @@ class PushNotificationService
      */
     public function notifyUser($userId, $title, $message, $data = [])
     {
-        $subscriptions = $this->pushSubscriptionModel->getUserSubscriptions($userId);
-        
+        return $this->notifyUserIds([(int) $userId], (string) $title, (string) $message, is_array($data) ? $data : []);
+    }
+
+    /**
+     * Send push notification to a specific list of user IDs (used by Chat, etc.)
+     */
+    public function notifyUserIds(array $userIds, string $title, string $message, array $data = []): array
+    {
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (empty($userIds)) {
+            return ['success' => 0, 'failed' => 0, 'errors' => []];
+        }
+
+        $subscriptions = $this->pushSubscriptionModel->whereIn('user_id', $userIds)->findAll();
         if (empty($subscriptions)) {
             return ['success' => 0, 'failed' => 0, 'errors' => []];
         }
+
+        return $this->sendToSubscriptions($subscriptions, $title, $message, $data);
+    }
+
+    private function buildPushPayload(string $title, string $message, array $data = []): string
+    {
+        $defaultIcon = base_url(env('ImagePath') . 'assets/images/fab_logo.jpg');
+        return (string) json_encode([
+            'title'              => $title,
+            'body'               => $message,
+            'icon'               => $data['icon'] ?? $defaultIcon,
+            'badge'              => $data['badge'] ?? ($data['icon'] ?? $defaultIcon),
+            'tag'                => $data['tag'] ?? null,
+            'data'               => $data,
+            'requireInteraction' => (bool) ($data['requireInteraction'] ?? false),
+            'vibrate'            => [200, 100, 200],
+        ]);
+    }
+
+    private function sendToSubscriptions(array $subscriptions, string $title, string $message, array $data = []): array
+    {
 
         $webPush = $this->createWebPushClient();
         
@@ -245,15 +270,7 @@ class PushNotificationService
                     ]
                 ]);
 
-                $payload = json_encode([
-                    'title' => $title,
-                    'body' => $message,
-                    'icon' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'badge' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'data' => $data,
-                    'requireInteraction' => false,
-                    'vibrate' => [200, 100, 200]
-                ]);
+                $payload = $this->buildPushPayload($title, $message, is_array($data) ? $data : []);
 
                 $webPush->queueNotification($pushSubscription, $payload);
             } catch (\Exception $e) {
@@ -359,15 +376,7 @@ class PushNotificationService
                     ]
                 ]);
 
-                $payload = json_encode([
-                    'title' => $title,
-                    'body' => $message,
-                    'icon' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'badge' => base_url(env('ImagePath') . 'assets/images/fab_logo.jpg'),
-                    'data' => $data,
-                    'requireInteraction' => false,
-                    'vibrate' => [200, 100, 200]
-                ]);
+                $payload = $this->buildPushPayload($title, $message, is_array($data) ? $data : []);
 
                 $webPush->queueNotification($pushSubscription, $payload);
             } catch (\Exception $e) {

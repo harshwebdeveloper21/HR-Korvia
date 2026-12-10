@@ -1,0 +1,12 @@
+{
+  "name": "korvia-hr-chat-realtime",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js WebSocket server for Korvia HR real-time chat",
+  "main": "chat-server.js",
+  "scripts": {
+    "start": "node chat-server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

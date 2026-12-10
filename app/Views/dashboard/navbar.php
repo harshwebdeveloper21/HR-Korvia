@@ -798,6 +798,74 @@ $branchesList = $branchModel->getActiveBranches();
 
 
 <script>
+    window.__chatUnreadCount = 0;
+    window.__notifUnreadCount = 0;
+
+    function updateCombinedBellBadge() {
+        const total = (window.__notifUnreadCount || 0) + (window.__chatUnreadCount || 0);
+        $('.count').text(total);
+        const sb = document.getElementById('sidebar-chat-badge');
+        if (sb) {
+            const c = window.__chatUnreadCount || 0;
+            sb.textContent = c > 99 ? '99+' : String(c);
+            sb.style.display = c > 0 ? 'inline-block' : 'none';
+        }
+    }
+
+    function playChatDingSound() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.29);
+        } catch (e) {}
+    }
+    window.playChatDingSound = playChatDingSound;
+
+    window.refreshGlobalChatBadge = function(suppressAlert) {
+        fetch('<?= base_url('api/chat/unread-count') ?>', {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Authorization': 'Bearer ' + (localStorage.getItem('token') || '')
+            },
+            credentials: 'same-origin'
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (!d || d.status !== 'success') return;
+            const prev = window.__chatUnreadCount || 0;
+            const next = parseInt(d.unread_count || 0, 10) || 0;
+            window.__chatUnreadCount = next;
+            updateCombinedBellBadge();
+            if (!suppressAlert && next > prev && document.hidden) {
+                playChatDingSound();
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('Korvia HR Chat', {
+                        body: `You have ${next} unread chat message${next === 1 ? '' : 's'}.`,
+                    });
+                }
+            }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('korvia:chat-unread', function(e) {
+        if (e && e.detail && typeof e.detail.count !== 'undefined') {
+            window.__chatUnreadCount = parseInt(e.detail.count || 0, 10) || 0;
+            updateCombinedBellBadge();
+        }
+    });
+
     function loadNotifications() {
         $.ajax({
             url: '<?= base_url('api/notifications/getNotifications') ?>',
@@ -806,9 +874,19 @@ $branchesList = $branchModel->getActiveBranches();
                 'Authorization': 'Bearer ' + localStorage.getItem('token') // JWT from local storage
             },
             success: function(response) {
-                $('.count').text(response.count);
+                window.__notifUnreadCount = parseInt(response.count || 0, 10) || 0;
+                updateCombinedBellBadge();
 
                 let dropdown = '';
+                if ((window.__chatUnreadCount || 0) > 0) {
+                    dropdown += `<a href="<?= base_url('/chat') ?>" class="dropdown-item preview-item py-2 border-bottom bg-light">
+                        <div class="preview-thumbnail"><i class="mdi mdi-forum text-success m-auto"></i></div>
+                        <div class="preview-item-content">
+                            <h6 class="preview-subject fw-bold text-dark mb-0">${window.__chatUnreadCount} unread chat message(s)</h6>
+                            <p class="fw-light small-text mb-0 text-success">Click to open Chat</p>
+                        </div>
+                    </a>`;
+                }
                 if (response.notifications.length > 0) {
                     dropdown += `<div class="dropdown-item py-3 border-bottom d-flex justify-content-between align-items-center">
                      <p class="mb-0 fw-medium float-start">You have ${response.count} new notifications</p>
@@ -948,7 +1026,7 @@ $branchesList = $branchModel->getActiveBranches();
 
                     });
 
-                } else {
+                } else if ((window.__chatUnreadCount || 0) === 0) {
                     dropdown += `<a class="dropdown-item py-3 text-center text-muted">No new notifications</a>`;
                 }
 
@@ -1037,10 +1115,12 @@ $branchesList = $branchModel->getActiveBranches();
     });
 
 
-    // Load on page load and every 30 seconds
+    // Load on page load and every 10 seconds
     $(document).ready(function() {
         loadNotifications();
+        window.refreshGlobalChatBadge(true);
         setInterval(loadNotifications, 10000);
+        setInterval(function() { window.refreshGlobalChatBadge(false); }, 10000);
 
         // Initialize push notifications for all authenticated roles
         <?php if (in_array($role, ['admin', 'employee', 'hr', 'branch_admin', 'department_manager'])) : ?>

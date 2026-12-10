@@ -193,6 +193,12 @@ class StaffTransferController extends ResourceController
                 ['branch_id' => $fromBranchId],
                 ['branch_id' => $toBranchId, 'effective_date' => $effectiveDate]);
 
+            try {
+                (new \App\Services\ChatSyncService())->syncEmployee((int) $staffId, true);
+            } catch (\Throwable $e) {
+                log_message('warning', 'Chat sync on staff transfer skipped: ' . $e->getMessage());
+            }
+
             return $this->respond([
                 'status'  => 'success',
                 'message' => 'Staff transferred successfully. New branch rules apply from ' . $effectiveDate . '.',
