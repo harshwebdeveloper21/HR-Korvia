@@ -15,6 +15,45 @@ class PayrollModel extends Model
     ];
     protected $useTimestamps = true;
 
+    /**
+     * Defensive column sync fallback for environments where migration 2026-12-08-000001 has not been applied yet.
+     */
+    public static function ensureStatutoryColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('payroll')) {
+                return;
+            }
+            $defs = [
+                'salary_group_id' => 'INT(11) UNSIGNED NULL',
+                'salary_type'     => "VARCHAR(50) NOT NULL DEFAULT 'monthly_per_day'",
+                'payable_days'    => 'DECIMAL(8,2) NOT NULL DEFAULT 0.00',
+                'basic_salary'    => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'hra'             => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'statutory_bonus' => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'pf_employee'     => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'pf_employer'     => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'esic_employee'   => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'pt_amount'       => 'DECIMAL(12,2) NOT NULL DEFAULT 0.00',
+                'comp_off_used'   => 'DECIMAL(8,2) NOT NULL DEFAULT 0.00',
+            ];
+            foreach ($defs as $col => $sqlDef) {
+                if (!$db->fieldExists($col, 'payroll')) {
+                    $db->query("ALTER TABLE `payroll` ADD COLUMN `{$col}` {$sqlDef}");
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'PayrollModel::ensureStatutoryColumns error: ' . $e->getMessage());
+        }
+    }
+
     public function getPayrollReport($departmentId = null, $employeeId = null, $startDate = null, $endDate = null, $year = null, $month = null)
     {
         $query = $this->select('user_info.firstname, user_info.lastname, department.department_name, payroll.salary_amount, payroll.net_salary, payroll.bonuses, payroll.tax_deduction, payroll.salary_deduction, payroll.pf_employee, payroll.pt_amount, payroll.basic_salary, payroll.hra, payroll.statutory_bonus, payroll.salary_type, payroll.payment_date, payroll.month_year')

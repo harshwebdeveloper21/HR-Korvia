@@ -19,6 +19,7 @@ class SalaryStructureController extends ResourceController
 
     public function __construct()
     {
+        EmployeeSalaryStructureModel::ensureSchemaColumns();
         $this->structureModel = new EmployeeSalaryStructureModel();
         $this->authService    = new AuthService(service('request'));
     }
