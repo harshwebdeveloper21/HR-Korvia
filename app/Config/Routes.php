@@ -44,6 +44,8 @@ $routes->post('api/ats/send-welcome/(:num)',     'api\AtsController::sendWelcome
 $routes->post('api/ats/reject/(:num)',           'api\AtsController::reject/$1');
 $routes->post('api/ats/request-correction/(:num)','api\AtsController::requestCorrection/$1');
 $routes->get('api/ats/document/(:num)',          'api\AtsController::document/$1');
+$routes->delete('api/ats/delete/(:num)',         'api\AtsController::delete/$1');
+$routes->post('api/ats/delete/(:num)',           'api\AtsController::delete/$1');
 
 $routes->get('onboarding/(:segment)',            'api\AtsPublicController::show/$1');
 $routes->post('onboarding/(:segment)/submit',    'api\AtsPublicController::submit/$1');
