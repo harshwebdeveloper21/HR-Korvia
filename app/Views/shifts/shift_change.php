@@ -303,20 +303,55 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         .sc-select { flex: 1 1 calc(50% - 6px); min-width: 0; }
         .sc-search-wrap { flex: 1 1 100%; }
     }
+    .sc-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+    }
     .sc-modal .modal-content {
         border: none;
         border-radius: 14px;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 1.5rem);
         box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    }
+    .sc-modal .modal-content > form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
     }
     .sc-modal .modal-header {
         background: var(--hr-primary-text, #0b3d2e);
         color: #fff;
-        padding: 14px 20px;
+        padding: 12px 18px;
         border-bottom: none;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .sc-modal-x {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 20px;
+        line-height: 1;
+        padding: 2px 6px;
+        cursor: pointer;
+        border-radius: 6px;
+    }
+    .sc-modal-x:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.12) !important;
     }
     .sc-modal .modal-body {
-        padding: 18px 20px;
+        padding: 14px 18px;
+        overflow-y: auto;
+        flex: 1 1 auto;
+        min-height: 0;
     }
     .sc-modal .form-select,
     .sc-modal .form-control {
@@ -324,10 +359,10 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         border-radius: 8px;
         font-size: 13px;
         color: #1e293b;
-        min-height: 40px;
+        min-height: 38px;
     }
     .sc-modal textarea.form-control {
-        min-height: 74px;
+        min-height: 58px;
     }
     .sc-modal .form-select:focus,
     .sc-modal .form-control:focus {
@@ -385,13 +420,14 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         line-height: 1.2;
     }
     .sc-modal .modal-footer {
-        padding: 12px 20px;
+        padding: 10px 18px;
         border-top: 1px solid #eef2f6;
         background: #fafbfc;
         display: flex;
         align-items: center;
         justify-content: flex-end;
         gap: 10px;
+        flex-shrink: 0;
     }
     .sc-modal .modal-footer .sc-modal-close,
     .sc-modal .modal-footer .sc-btn-primary {
@@ -725,11 +761,11 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
 <?php if ($canRequestSelf): ?>
 <!-- Employee / Manager Request Shift Change Modal -->
 <div class="modal fade sc-modal" id="scRequestModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold mb-0"><i class="mdi mdi-swap-horizontal me-1"></i> Request Shift Change</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="sc-modal-x" data-bs-dismiss="modal" aria-label="Close"><i class="mdi mdi-close"></i></button>
             </div>
             <form id="scRequestForm">
                 <div class="modal-body">
@@ -738,7 +774,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                             return (int) ($sh['id'] ?? 0) !== $currentShiftId;
                         }));
                     ?>
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-2">
                         <div class="col-12 col-sm-5">
                             <label class="form-label fw-semibold small">Current Shift</label>
                             <div class="p-2 rounded h-auto" style="background:#f8fafc;border:1px solid #cbd5e1;min-height:40px;">
@@ -766,7 +802,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-2">
                         <label class="form-label fw-semibold small">Change Type <span class="text-danger">*</span></label>
                         <div class="sc-radio-group">
                             <label class="sc-radio-card is-selected" id="reqPermCard" for="reqTypePerm">
@@ -786,7 +822,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         </div>
                     </div>
 
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-2">
                         <div class="col">
                             <label class="form-label fw-semibold small">Effective From <span class="text-danger">*</span></label>
                             <input type="date" name="effective_from" id="reqFromDate" class="form-control" min="<?= esc($today) ?>" value="<?= esc($today) ?>" required>
@@ -819,11 +855,11 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold mb-0"><i class="mdi mdi-swap-horizontal-bold me-1"></i> Direct Shift Change</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="sc-modal-x" data-bs-dismiss="modal" aria-label="Close"><i class="mdi mdi-close"></i></button>
             </div>
             <form id="scDirectForm">
                 <div class="modal-body">
-                    <div class="mb-3">
+                    <div class="mb-2">
                         <label class="form-label fw-semibold small">Select Employee <span class="text-danger">*</span></label>
                         <select name="employee_id" id="directEmpId" class="form-select" required onchange="onDirectEmployeeChange()">
                             <option value="">Choose Employee</option>
@@ -840,7 +876,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         </select>
                     </div>
 
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-2">
                         <div class="col-12 col-sm-5">
                             <label class="form-label fw-semibold small">Current Shift</label>
                             <div class="p-2 rounded" id="directCurrShiftBox" style="background:#f8fafc;border:1px solid #cbd5e1;min-height:40px;">
@@ -863,7 +899,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-2">
                         <label class="form-label fw-semibold small">Change Type <span class="text-danger">*</span></label>
                         <div class="sc-radio-group">
                             <label class="sc-radio-card is-selected" id="directPermCard" for="directTypePerm">
@@ -883,7 +919,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         </div>
                     </div>
 
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-2">
                         <div class="col">
                             <label class="form-label fw-semibold small">Effective From <span class="text-danger">*</span></label>
                             <input type="date" name="effective_from" id="directFromDate" class="form-control" value="<?= esc($today) ?>" required>
@@ -1027,6 +1063,37 @@ function showScAlert(icon, title, text) {
     return Promise.resolve();
 }
 
+function postShiftChangeJson(url, payload) {
+    const bodyObj = Object.assign({}, payload || {});
+    bodyObj['<?= csrf_token() ?>'] = scCsrfToken;
+    return fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': scCsrfToken
+        },
+        body: JSON.stringify(bodyObj)
+    }).then(function (r) {
+        return r.text().then(function (txt) {
+            try {
+                return JSON.parse(txt);
+            } catch (e) {
+                return { status: 'error', message: 'Unexpected server response (HTTP ' + r.status + ').' };
+            }
+        });
+    });
+}
+
+function formToObject(form) {
+    const fd = new FormData(form);
+    const obj = {};
+    fd.forEach(function (v, k) {
+        obj[k] = v;
+    });
+    return obj;
+}
+
 function handleShiftAction(requestId, action, empName, shiftName) {
     const isApprove = action === 'approve';
     const isCancel = action === 'cancel';
@@ -1040,18 +1107,11 @@ function handleShiftAction(requestId, action, empName, shiftName) {
             : ('Reject shift change request from ' + empName + '?'));
 
     const proceed = function (remarkVal) {
-        const fd = new FormData();
-        fd.append('<?= csrf_token() ?>', scCsrfToken);
-        fd.append('request_id', requestId);
-        fd.append('action', action);
-        if (remarkVal) fd.append('remark', remarkVal);
-
-        fetch('<?= base_url('shift-change/action') ?>', {
-            method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            body: fd
+        postShiftChangeJson('<?= base_url('shift-change/action') ?>', {
+            request_id: requestId,
+            action: action,
+            remark: remarkVal || ''
         })
-        .then(r => r.json())
         .then(d => {
             if (d && d.csrf_hash) scCsrfToken = d.csrf_hash;
             if (d && d.status === 'success') {
@@ -1103,24 +1163,23 @@ document.addEventListener('DOMContentLoaded', function () {
     if (reqForm) {
         reqForm.addEventListener('submit', function (e) {
             e.preventDefault();
-            const fd = new FormData(reqForm);
-            fd.append('<?= csrf_token() ?>', scCsrfToken);
-            fetch('<?= base_url('shift-change/request') ?>', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(r => r.json())
+            const btn = reqForm.querySelector('button[type="submit"]');
+            if (btn) btn.disabled = true;
+            postShiftChangeJson('<?= base_url('shift-change/request') ?>', formToObject(reqForm))
             .then(d => {
                 if (d && d.csrf_hash) scCsrfToken = d.csrf_hash;
                 if (d && d.status === 'success') {
                     Swal.fire({ icon: 'success', title: 'Submitted', text: d.message, timer: 1400, showConfirmButton: false })
                         .then(() => location.reload());
                 } else {
+                    if (btn) btn.disabled = false;
                     showScAlert('error', 'Validation Error', (d && d.message) || 'Could not submit request.');
                 }
             })
-            .catch(() => showScAlert('error', 'Error', 'Request failed. Please try again.'));
+            .catch(() => {
+                if (btn) btn.disabled = false;
+                showScAlert('error', 'Error', 'Request failed. Please try again.');
+            });
         });
     }
 
@@ -1128,24 +1187,23 @@ document.addEventListener('DOMContentLoaded', function () {
     if (directForm) {
         directForm.addEventListener('submit', function (e) {
             e.preventDefault();
-            const fd = new FormData(directForm);
-            fd.append('<?= csrf_token() ?>', scCsrfToken);
-            fetch('<?= base_url('shift-change/direct') ?>', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(r => r.json())
+            const btn = document.getElementById('directSubmitBtn');
+            if (btn) btn.disabled = true;
+            postShiftChangeJson('<?= base_url('shift-change/direct') ?>', formToObject(directForm))
             .then(d => {
                 if (d && d.csrf_hash) scCsrfToken = d.csrf_hash;
                 if (d && d.status === 'success') {
                     Swal.fire({ icon: 'success', title: 'Shift Updated', text: d.message, timer: 1400, showConfirmButton: false })
                         .then(() => location.reload());
                 } else {
+                    if (btn) btn.disabled = false;
                     showScAlert('error', 'Could Not Update', (d && d.message) || 'Failed to apply shift change.');
                 }
             })
-            .catch(() => showScAlert('error', 'Error', 'Request failed. Please try again.'));
+            .catch(() => {
+                if (btn) btn.disabled = false;
+                showScAlert('error', 'Error', 'Request failed. Please try again.');
+            });
         });
     }
 
