@@ -64,9 +64,12 @@ class AttendanceController extends ResourceController
             return ['net_seconds' => 0, 'work_hours' => '00:00:00', 'status' => 'absent'];
         }
 
-        // 1. Gross window: last check-out − first check-in
+        // 1. Gross window: last check-out - first check-in
         $inSec  = $this->timeToSeconds($firstIn);
         $outSec = $this->timeToSeconds($lastOut);
+        if ($outSec < $inSec && !empty($rule['is_night_shift'])) {
+            $outSec += 86400;
+        }
         if ($outSec <= $inSec) {
             return ['net_seconds' => 0, 'work_hours' => '00:00:00', 'status' => 'absent'];
         }
@@ -173,6 +176,113 @@ class AttendanceController extends ResourceController
         return $branchRulesModel->getDefaultRules();
     }
 
+    private ?bool $attShiftColsAvailable = null;
+
+    private function attendanceHasShiftColumns(): bool
+    {
+        if ($this->attShiftColsAvailable === null) {
+            try {
+                $db = \Config\Database::connect();
+                $this->attShiftColsAvailable = $db->tableExists('attendance')
+                    && $db->fieldExists('shift_id', 'attendance')
+                    && $db->fieldExists('is_early_leave', 'attendance')
+                    && $db->fieldExists('early_leave_minutes', 'attendance');
+            } catch (\Throwable $e) {
+                $this->attShiftColsAvailable = false;
+            }
+        }
+        return $this->attShiftColsAvailable;
+    }
+
+    /**
+     * Resolve effective attendance rules for an employee on a date:
+     * prefers active assigned shift from employee_shifts/shifts, falling back to branch rules.
+     */
+    private function getEffectiveRulesForUser(int $userId, ?string $date = null, ?array $baseRule = null): array
+    {
+        $rule = $baseRule ?? $this->getBranchRulesForUser($userId);
+        $rule['shift_id']           = null;
+        $rule['shift_name']         = null;
+        $rule['has_assigned_shift'] = false;
+        $rule['is_night_shift']     = 0;
+
+        try {
+            $empShiftModel = new \App\Models\EmployeeShiftModel();
+            $shift = $empShiftModel->getCurrentShiftForEmployee($userId, $date ?: date('Y-m-d'));
+            if ($shift && strtolower((string) ($shift['shift_status'] ?? 'active')) === 'active') {
+                $rule['shift_id']           = (int) $shift['shift_id'];
+                $rule['shift_name']         = $shift['shift_name'] ?? '';
+                $rule['start_time']         = $shift['start_time'];
+                $rule['end_time']           = $shift['end_time'];
+                $rule['grace_minutes']      = (int) ($shift['grace_minutes'] ?? 0);
+                $rule['grace_period']       = (int) ($shift['grace_minutes'] ?? 0);
+                $rule['is_night_shift']     = (int) ($shift['is_night_shift'] ?? 0);
+                $rule['lunch_start_time']   = $shift['lunch_start_time'] ?? null;
+                $rule['lunch_end_time']     = $shift['lunch_end_time'] ?? null;
+                $rule['lunch_break']        = $shift['lunch_duration_time'] ?? '00:00:00';
+                $rule['shift_working_days'] = $shift['working_days_array'] ?? [];
+                $rule['has_assigned_shift'] = true;
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Shift lookup fallback to branch rules: ' . $e->getMessage());
+        }
+
+        return $rule;
+    }
+
+    private function computeLateFromRule(string $checkInTime, array $rule): array
+    {
+        $startSec = $this->timeToSeconds($rule['start_time'] ?? '09:30:00');
+        $endSec   = $this->timeToSeconds($rule['end_time'] ?? '18:00:00');
+        $graceMin = (int) ($rule['grace_minutes'] ?? ($rule['grace_period'] ?? 0));
+        $graceSec = max(0, $graceMin) * 60;
+        $inSec    = $this->timeToSeconds($checkInTime);
+
+        if (!empty($rule['is_night_shift']) && $endSec < $startSec && $inSec < $endSec) {
+            $inSec += 86400;
+        }
+
+        $deadline = $startSec + $graceSec;
+        if ($inSec > $deadline) {
+            return [
+                'is_late'      => 1,
+                'late_minutes' => (int) ceil(($inSec - $deadline) / 60),
+            ];
+        }
+        return ['is_late' => 0, 'late_minutes' => 0];
+    }
+
+    private function computeEarlyLeaveFromRule(?string $checkOutTime, array $rule): array
+    {
+        if (empty($checkOutTime) || empty($rule['end_time'])) {
+            return ['is_early_leave' => 0, 'early_leave_minutes' => 0];
+        }
+
+        $startSec = $this->timeToSeconds($rule['start_time'] ?? '09:00:00');
+        $endSec   = $this->timeToSeconds($rule['end_time']);
+        $outSec   = $this->timeToSeconds($checkOutTime);
+
+        if (!empty($rule['is_night_shift']) && $endSec < $startSec) {
+            $endOff = $endSec + 86400 - $startSec;
+            $outOff = ($outSec >= $startSec) ? ($outSec - $startSec) : ($outSec + 86400 - $startSec);
+            if ($outOff < $endOff) {
+                return [
+                    'is_early_leave'      => 1,
+                    'early_leave_minutes' => (int) ceil(($endOff - $outOff) / 60),
+                ];
+            }
+            return ['is_early_leave' => 0, 'early_leave_minutes' => 0];
+        }
+
+        if ($outSec < $endSec) {
+            return [
+                'is_early_leave'      => 1,
+                'early_leave_minutes' => (int) ceil(($endSec - $outSec) / 60),
+            ];
+        }
+        return ['is_early_leave' => 0, 'early_leave_minutes' => 0];
+    }
+
     public function display()
     {
         return view('attendence/attendence');
@@ -226,7 +336,7 @@ class AttendanceController extends ResourceController
             $response['data'] = 'checked_out';
         }
 
-        $companyRule = $this->getBranchRulesForUser((int)$user->sub);
+        $companyRule = $this->getEffectiveRulesForUser((int)$user->sub);
         $allowedLunch = $companyRule['lunch_break'] ?? '01:00:00';
         $response['lunch'] = [
             'allowed_lunch'          => $allowedLunch,
@@ -340,8 +450,8 @@ class AttendanceController extends ResourceController
             $durationSeconds % 60
         );
 
-        // Punctuality check against allowed duration in branch rules
-        $companyRule = $this->getBranchRulesForUser((int)$user->sub);
+        // Punctuality check against allowed duration in active shift / branch rules
+        $companyRule = $this->getEffectiveRulesForUser((int)$user->sub);
         $allowedLunchStr = $companyRule['lunch_break'] ?? '01:00:00';
         $allowedParts = explode(':', $allowedLunchStr);
         $allowedSeconds = ((int)($allowedParts[0] ?? 1) * 3600) + ((int)($allowedParts[1] ?? 0) * 60) + ((int)($allowedParts[2] ?? 0));
@@ -414,8 +524,8 @@ class AttendanceController extends ResourceController
 
         // If found incomplete yesterday's attendance, update it with checkout time
         if ($yesterdayAttendance) {
-            // Get branch rules to determine standard checkout time
-            $companyRule = $this->getBranchRulesForUser((int)$user->sub);
+            // Get effective shift / branch rules to determine standard checkout time
+            $companyRule = $this->getEffectiveRulesForUser((int)$user->sub, $yesterday);
             $fullDayHours = $companyRule['working_hours_per_day'] ?? 8;
 
             // Calculate standard checkout time based on check-in time + working hours
@@ -435,7 +545,7 @@ class AttendanceController extends ResourceController
             $yesterdayCheckoutTime = sprintf('%02d:%02d:00', $checkoutHour, $checkoutMinute);
 
             // Calculate work hours for yesterday's record
-            $calculation = $this->calculateWorkHours($yesterday, $yesterdayAttendance['meal_break'], $yesterdayAttendance['check_in_time'], $yesterdayCheckoutTime);
+            $calculation = $this->calculateWorkHours($yesterday, $yesterdayAttendance['meal_break'], $yesterdayAttendance['check_in_time'], $yesterdayCheckoutTime, $companyRule);
 
             $updateData = [
                 'check_out_time' => $yesterdayCheckoutTime,
@@ -562,6 +672,9 @@ class AttendanceController extends ResourceController
             }
         }
 
+        $effectiveRule = $this->getEffectiveRulesForUser((int)$user->sub, $date);
+        $lateInfo      = $this->computeLateFromRule($timeOnly, $effectiveRule);
+
         // If user has already checked out or no record exists, create a new check-in record
         // This allows checking in again after checkout
         $data = [
@@ -569,6 +682,9 @@ class AttendanceController extends ResourceController
             'branch_id'                => $userBranchId,
             'date'                     => $date,
             'check_in_time'            => $timeOnly,
+            'meal_break'               => $effectiveRule['lunch_break'] ?? '00:30:00',
+            'is_late'                  => $lateInfo['is_late'],
+            'late_minutes'             => $lateInfo['late_minutes'],
             'status'                   => 'present',
             // Canonical column names
             'check_in_ip_address'      => $clientIp,
@@ -577,6 +693,9 @@ class AttendanceController extends ResourceController
             'check_in_location_name'   => $locationName,
             'check_in_location_status' => $locationStatus,
         ];
+        if ($this->attendanceHasShiftColumns() && !empty($effectiveRule['shift_id'])) {
+            $data['shift_id'] = (int) $effectiveRule['shift_id'];
+        }
 
         // Delete any leave record for today if exists
         $this->leaveModel
@@ -638,7 +757,7 @@ class AttendanceController extends ResourceController
      * @param string $checkOutTime Time in H:i:s format
      * @return array ['work_hours' => formatted time, 'work_hours_seconds' => seconds, 'status' => status]
      */
-    private function calculateWorkHours($date, $mealbreakTime, $checkInTime, $checkOutTime)
+    private function calculateWorkHours($date, $mealbreakTime, $checkInTime, $checkOutTime, ?array $ruleOverride = null)
     {
         if (empty($checkInTime) || empty($checkOutTime)) {
             return [
@@ -650,8 +769,14 @@ class AttendanceController extends ResourceController
             ];
         }
 
+        $branchRulesModel = new \App\Models\BranchRulesModel();
+        $companyRule = $ruleOverride ?? ($branchRulesModel->orderBy('id', 'ASC')->first() ?? $branchRulesModel->getDefaultRules());
+
         $checkInTimestamp = strtotime($date . ' ' . $checkInTime);
         $checkOutTimestamp = strtotime($date . ' ' . $checkOutTime);
+        if ($checkInTimestamp && $checkOutTimestamp && $checkOutTimestamp < $checkInTimestamp && !empty($companyRule['is_night_shift'])) {
+            $checkOutTimestamp += 86400;
+        }
 
         if (!$checkInTimestamp || !$checkOutTimestamp || $checkOutTimestamp <= $checkInTimestamp) {
             log_message('debug', 'Invalid timestamps or checkout <= checkin');
@@ -670,18 +795,8 @@ class AttendanceController extends ResourceController
         $grossWorkSeconds = $checkOutTimestamp - $checkInTimestamp;
 
         /* ---------------------------------------------------
-        2. COMPANY RULES (branch-aware)
+        2. COMPANY / SHIFT RULES
         --------------------------------------------------- */
-        // Look up the staff member's branch_id from the attendance record, then
-        // fetch that branch's rules. Falls back to global company_rules if needed.
-        $branchRulesModel = new \App\Models\BranchRulesModel();
-        // $userId is already bound as the function param in the caller context;
-        // we derive it from the attendance date record via user lookup.
-        // For calculateWorkHours we accept an optional $userId param — but since
-        // it doesn't have access to it, we read the global rule here as fallback
-        // and let the call sites override per staff.  The branch-aware path is
-        // handled in checkIn/checkOut where we pass $userId explicitly.
-        $companyRule = $branchRulesModel->orderBy('id', 'ASC')->first() ?? $branchRulesModel->getDefaultRules();
         $isSaturdayHalfDay = $this->isSaturdayHalfDay($date, $companyRule);
 
         /* ---------------------------------------------------
@@ -947,8 +1062,8 @@ class AttendanceController extends ResourceController
             ->first();
         $firstCheckIn = $firstRecord['check_in_time'] ?? $latestAttendance['check_in_time'];
 
-        // Load branch rules for calculateDayStatus
-        $companyRule = $this->getBranchRulesForUser((int)$user->sub);
+        // Load effective shift / branch rules for calculateDayStatus & Early Leave detection
+        $companyRule = $this->getEffectiveRulesForUser((int)$user->sub, $date);
 
         // Auto-close lunch break if employee is still on lunch when checking out
         $lunchAutoClosed = false;
@@ -987,8 +1102,10 @@ class AttendanceController extends ResourceController
             $date,
             $latestAttendance['meal_break'],
             $latestAttendance['check_in_time'],
-            $checkOutTimeOnly
+            $checkOutTimeOnly,
+            $companyRule ?? []
         );
+        $earlyLeaveInfo = $this->computeEarlyLeaveFromRule($checkOutTimeOnly, $companyRule ?? []);
 
         // ── Capture check-out location info ──────────────────────────────────
         $coIp   = $this->request->getIPAddress();
@@ -1079,6 +1196,13 @@ class AttendanceController extends ResourceController
             'check_out_location_name'   => $coLocationName,
             'check_out_location_status' => $coLocationStatus,
         ];
+        if ($this->attendanceHasShiftColumns()) {
+            $data['is_early_leave']      = $earlyLeaveInfo['is_early_leave'];
+            $data['early_leave_minutes'] = $earlyLeaveInfo['early_leave_minutes'];
+            if (!empty($companyRule['shift_id']) && empty($latestAttendance['shift_id'])) {
+                $data['shift_id'] = (int) $companyRule['shift_id'];
+            }
+        }
 
         if ($lunchAutoClosed) {
             $data['lunch_end_time']         = $latestAttendance['lunch_end_time'];
@@ -1631,6 +1755,11 @@ class AttendanceController extends ResourceController
                 // Sort ascending → $recs[0] = earliest check-in
                 usort($recs, fn($a, $b) => strcmp($a['check_in_time'], $b['check_in_time']));
 
+                $dateRule       = $this->getEffectiveRulesForUser($userId, $date, $companyRuleForStatus);
+                $dateStartTime  = $dateRule['start_time'] ?? $startTimeForStatus;
+                $dateGraceMins  = (int)($dateRule['grace_period'] ?? ($dateRule['grace_minutes'] ?? $graceMinutes));
+                $dateRule['grace_minutes'] = $dateGraceMins;
+
                 $first              = $recs[0];
                 $activeRecord       = null;
                 $lastCheckOut       = null;
@@ -1658,13 +1787,13 @@ class AttendanceController extends ResourceController
                     $totalWorkHours = '00:00:00'; // will be updated at checkout
                 } else {
                     // Recalculate from full-day window using canonical function
-                    $mealBreak = $first['meal_break'] ?? null; // use first session's meal break
+                    $mealBreak = $first['meal_break'] ?? ($dateRule['lunch_break'] ?? null);
                     $dayCalc   = $this->calculateDayStatus(
                         $date,
                         $first['check_in_time'],
                         $lastCheckOut,
                         $mealBreak,
-                        $companyRuleForStatus
+                        $dateRule
                     );
                     $computedStatus = $dayCalc['status'];
                     $totalWorkHours = $dayCalc['work_hours'];
@@ -1680,13 +1809,11 @@ class AttendanceController extends ResourceController
                     }
                 }
 
-                // ── Late detection: always based on FIRST check-in ───────────────────
-                $firstCheckInSecs = $this->timeToSeconds($first['check_in_time']);
-                $startTimeSecs    = $this->timeToSeconds($startTimeForStatus);
-                $isLateCalc       = ($firstCheckInSecs > ($startTimeSecs + $graceSeconds)) ? 1 : 0;
-                $lateMinutesCalc  = $isLateCalc
-                    ? (int)ceil(($firstCheckInSecs - $startTimeSecs - $graceSeconds) / 60)
-                    : 0;
+                // ── Late & Early Leave detection: shift-aware ───────────────────
+                $lateCalc        = $this->computeLateFromRule($first['check_in_time'], $dateRule);
+                $isLateCalc      = $lateCalc['is_late'];
+                $lateMinutesCalc = $lateCalc['late_minutes'];
+                $earlyLeaveCalc  = $activeRecord ? ['is_early_leave' => 0, 'early_leave_minutes' => 0] : $this->computeEarlyLeaveFromRule($lastCheckOut, $dateRule);
 
                 // Use $displayRec as the base array; fall back to $first when no checkout
                 // exists yet (active session) to avoid array_merge(null, ...) TypeError.
@@ -1698,6 +1825,10 @@ class AttendanceController extends ResourceController
                     'status'                     => $computedStatus,
                     'is_late'                    => $isLateCalc,
                     'late_minutes'               => $lateMinutesCalc,
+                    'is_early_leave'             => $earlyLeaveCalc['is_early_leave'],
+                    'early_leave_minutes'        => $earlyLeaveCalc['early_leave_minutes'],
+                    'shift_id'                   => $dateRule['shift_id'] ?? ($baseRec['shift_id'] ?? null),
+                    'shift_name'                 => $dateRule['shift_name'] ?? null,
                     'lunch_start_time'           => $baseRec['lunch_start_time'] ?? ($first['lunch_start_time'] ?? null),
                     'lunch_end_time'             => $baseRec['lunch_end_time'] ?? ($first['lunch_end_time'] ?? null),
                     'lunch_duration'             => $baseRec['lunch_duration'] ?? ($first['lunch_duration'] ?? null),
@@ -2254,30 +2385,12 @@ class AttendanceController extends ResourceController
             ]);
         }
 
-        $companyRule = $this->getBranchRulesForUser((int)$user->sub);
+        $companyRule = $this->getEffectiveRulesForUser((int)$user->sub, $date);
         // Defaults
-        $break = '00:30:00';
-        $isLate = 0;
-        $lateMinutes = 0;
-        // $halfDayHourTime = "02:00:00";
-        if ($companyRule) {
-
-            $break = $companyRule['lunch_break'] ?? '00:30:00';
-            $startTime = $companyRule['start_time'];          // e.g. 10:00:00
-            $gracePeriod = (int) $companyRule['grace_period'];  // minutes
-
-            $checkInSeconds = $this->timeToSeconds($timeOnly);
-            $startSeconds = $this->timeToSeconds($startTime);
-            $graceSeconds = $gracePeriod * 60;
-
-            if ($checkInSeconds > ($startSeconds + $graceSeconds)) {
-
-                $isLate = 1;
-                $lateSeconds = $checkInSeconds - ($startSeconds + $graceSeconds);
-                $lateMinutes = ceil($lateSeconds / 60);
-
-            }
-        }
+        $break = $companyRule['lunch_break'] ?? '00:30:00';
+        $lateInfo = $this->computeLateFromRule($timeOnly, $companyRule);
+        $isLate = $lateInfo['is_late'];
+        $lateMinutes = $lateInfo['late_minutes'];
 
         // Create new attendance record
         $data = [
@@ -2294,6 +2407,9 @@ class AttendanceController extends ResourceController
             'is_late'             => $isLate,
             'late_minutes'        => $lateMinutes
         ];
+        if ($this->attendanceHasShiftColumns() && !empty($companyRule['shift_id'])) {
+            $data['shift_id'] = (int) $companyRule['shift_id'];
+        }
 
         // Delete any leave record for today if exists
         $this->leaveModel

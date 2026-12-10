@@ -777,6 +777,20 @@
                         <div class="row">
                             <div class="col-md-6 col-lg-4">
                                 <div class="form-group">
+                                    <label>Shift</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i class="mdi mdi-clock-outline fs-5"></i></span>
+                                        </div>
+                                        <select class="form-select" id="shift_id" name="shift_id">
+                                            <option value="">Select Shift</option>
+                                        </select>
+                                    </div>
+                                    <div class="error" id="shift_id-Error"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-group">
                                     <label>Working Location</label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
@@ -1175,6 +1189,42 @@
     }
 
     $(document).ready(function () {
+        function loadBranchShifts(branchId, selectedShiftId = '') {
+            const $shiftSelect = $('#shift_id');
+            if (!$shiftSelect.length) return;
+            if (!branchId) {
+                $shiftSelect.html('<option value="">Select branch first</option>');
+                return;
+            }
+            $.ajax({
+                url: `<?= base_url('api/shifts') ?>?branch_id=${encodeURIComponent(branchId)}&status=active`,
+                type: 'GET',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+                success: function (res) {
+                    const shifts = res?.shifts || [];
+                    let html = '<option value="">Select Shift</option>';
+                    shifts.forEach(s => {
+                        html += `<option value="${s.id}">${s.shift_name} (${s.shift_time_formatted})</option>`;
+                    });
+                    $shiftSelect.html(html);
+                    if (selectedShiftId) {
+                        $shiftSelect.val(String(selectedShiftId));
+                    }
+                },
+                error: function () {
+                    $shiftSelect.html('<option value="">Select Shift</option>');
+                }
+            });
+        }
+        window.loadBranchShifts = loadBranchShifts;
+
+        $('#branch_id').on('change', function () {
+            loadBranchShifts($(this).val(), '');
+        });
+        if ($('#branch_id').val() && !$('#id').val()) {
+            loadBranchShifts($('#branch_id').val(), '');
+        }
+
         $(document).on('click', '#submitForm', function (e) {
             e.preventDefault();
             let myform = document.getElementById("multistepForm");
@@ -1409,6 +1459,7 @@
 
                         $('#designation_id').val(userInfo.designation_id);
                         $('#department_id').val(userInfo.department_id);
+                        loadBranchShifts(user.branch_id, userInfo.shift_id || '');
                         $('#joining_date').val(userInfo.joining_date);
                         $('#working_location').val(userInfo.working_location);
                         $('#emp_type').val(userInfo.emp_type);

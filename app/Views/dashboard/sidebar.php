@@ -812,6 +812,19 @@ $isEmployee = ($role === 'employee');
         <div class="collapse" id="erpSettingsMenu">
           <ul class="nav flex-column erp-group-list">
             <li class="nav-item erp-entry"><a class="nav-link" href="/id-card-templates"><i class="menu-icon mdi mdi-card-account-details-outline"></i><span class="menu-title">ID Card Templates</span></a></li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" data-bs-toggle="collapse" href="#shiftManagementMenu" aria-expanded="false" aria-controls="shiftManagementMenu">
+                <i class="menu-icon mdi mdi-clock-outline"></i>
+                <span class="menu-title">Shift Management</span>
+                <i class="menu-arrow"></i>
+              </a>
+              <div class="collapse" id="shiftManagementMenu">
+                <ul class="nav flex-column sub-menu">
+                  <li class="nav-item"><a class="nav-link" href="/shifts">Shifts</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/shifts/assign">Assign Shift</a></li>
+                </ul>
+              </div>
+            </li>
             <?php if ($isAdminOrHr): ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/locationview"><i class="menu-icon mdi mdi-map-marker"></i><span class="menu-title">Job Location</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/addressview"><i class="menu-icon mdi mdi-map"></i><span class="menu-title">Job Addresses</span></a></li>

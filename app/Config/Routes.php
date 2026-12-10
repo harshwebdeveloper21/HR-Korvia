@@ -190,6 +190,7 @@ $routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
 $routes->get("/allocate-id-card", "api\AdminController::allocateIdCardPage");
 $routes->get("/employee-qr/(:num)", "api\AdminController::employeeQrProfile/$1");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
+$routes->get("/executive-shift-employees", "api\AdminController::executiveShiftEmployees");
 $routes->get("/geofence/test", "api\GeofenceController::testPage");
 $routes->get(
     "/auto-leave-daily",
@@ -512,6 +513,7 @@ $routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeave
 $routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
 $routes->get("/employee-qr/(:num)", "api\AdminController::employeeQrProfile/$1");
 $routes->get("/executive-overview-counts", "api\AdminController::executiveOverviewCounts");
+$routes->get("/executive-shift-employees", "api\AdminController::executiveShiftEmployees");
 $routes->get("/profile", "api\AdminController::profile");
 
 // company logo
@@ -529,6 +531,12 @@ $routes->get("holidays", "api\HolidaysController::display_holidays");
 $routes->get("add", "api\HolidaysController::add_holidays");
 $routes->get("edit-holiday/(:num)", 'api\HolidaysController::edit/$1');
 $routes->get("holiday-groups", "api\HolidayGroupController::index");
+
+// Shift Management Routes
+$routes->get("shifts", "api\ShiftController::index");
+$routes->get("shifts/create", "api\ShiftController::create");
+$routes->get("shifts/edit/(:num)", 'api\ShiftController::edit/$1');
+$routes->get("shifts/assign", "api\ShiftController::assignPage");
 
 $routes->get("view-rules", "api\CompanyRulesController::display_rules");
 $routes->get("/creates-rules", "api\CompanyRulesController::create_rules");
@@ -632,6 +640,20 @@ $routes->group(
         $routes->post("holiday-groups/assign-targets/(:num)", 'HolidayGroupController::assignTargets/$1');
         $routes->post("holiday-groups/quick-add-holiday", "HolidayGroupController::quickAddHoliday");
         $routes->post("holiday-groups/seed-year", "HolidayGroupController::seedYear");
+
+        // Shift Management API Routes
+        $routes->get("shifts", "ShiftController::list");
+        $routes->get("shifts/export", "ShiftController::export");
+        $routes->get("shifts/assign-employees", "ShiftController::assignEmployeesList");
+        $routes->post("shifts/assign", "ShiftController::assign");
+        $routes->get("shifts/(:num)", 'ShiftController::show/$1');
+        $routes->post("shifts", "ShiftController::store");
+        $routes->post("shifts/update/(:num)", 'ShiftController::update/$1');
+        $routes->put("shifts/(:num)", 'ShiftController::update/$1');
+        $routes->post("shifts/(:num)/toggle-status", 'ShiftController::toggleStatus/$1');
+        $routes->delete("shifts/(:num)", 'ShiftController::delete/$1');
+        $routes->get("employee/(:num)/current-shift", 'ShiftController::employeeCurrentShift/$1');
+        $routes->get("employee/(:num)/shift-history", 'ShiftController::employeeShiftHistory/$1');
         $routes->get("dashboardData", "AdminController::DashboardData");
         $routes->post(
             "upload_profile_image_admin",

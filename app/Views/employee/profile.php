@@ -144,6 +144,11 @@
                             <i class="mdi mdi-cash-plus"></i> Increment History
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#shiftHistoryTabPane" id="shiftHistoryTab" type="button" role="tab">
+                            <i class="mdi mdi-clock-outline"></i> Shift History
+                        </button>
+                    </li>
                 </ul>
 
                 <!-- Tab Content Panes -->
@@ -433,6 +438,10 @@
                                     <tr>
                                         <td class="tdfont"><i class="mdi mdi-domain me-1 mdicon"></i>Role</td>
                                         <td id="user_info-role" class="capitalize-text"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="tdfont"><i class="mdi mdi-clock-outline me-1 mdicon"></i>Current Shift</td>
+                                        <td id="user_info-current_shift">N/A</td>
                                     </tr>
 
 
@@ -780,6 +789,40 @@
                     </div>
                 </div>
 
+                <!-- Shift History Tab -->
+                <div class="tab-pane fade" id="shiftHistoryTabPane" role="tabpanel">
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="section-title mb-1">Shift Assignment History</h6>
+                                <p class="text-muted small mb-0">Current active shift and past shift schedules for this employee</p>
+                            </div>
+                        </div>
+                        <div id="profShiftLoading" class="text-center py-4" style="display:none;">
+                            <div class="spinner-border text-success" role="status"><span class="visually-hidden">Loading...</span></div>
+                        </div>
+                        <div id="profShiftEmpty" class="text-center py-4 text-muted" style="display:none;">
+                            <p class="mb-0">No shift history found for this employee.</p>
+                        </div>
+                        <div class="table-responsive" id="profShiftTableWrapper" style="display:none;">
+                            <table class="table table-bordered table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Shift Name</th>
+                                        <th>Branch</th>
+                                        <th>Shift Time</th>
+                                        <th>Lunch Time</th>
+                                        <th>From Date</th>
+                                        <th>To Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="profShiftBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="tab-pane fade" id="performance">
                     <p class="mt-3">Performance history loading...</p>
                 </div>
@@ -899,6 +942,10 @@
                         setText('#user_info-joining_date', user.joining_date);
                         setText('#user_info-working_location', user.working_location);
                         setText('#user_info-role', user.role);
+                        const shiftDisplay = (user.shift_name && user.shift_name !== 'Not Assigned')
+                            ? (user.shift_time ? `${user.shift_name} (${user.shift_time})` : user.shift_name)
+                            : 'Not Assigned';
+                        $('#user_info-current_shift').text(shiftDisplay);
 
                         const isSalaryMasked = (user.salary === '******' || user.salary === null || user.salary === undefined);
                         currentEmployeeSalary = isSalaryMasked ? 0 : parseFloat(user.salary || 0);
@@ -1637,6 +1684,56 @@
                 error: function () {
                     $('#profLeaveLoading').hide();
                     $('#profLeaveEmpty').show();
+                }
+            });
+        });
+
+        let shiftHistoryLoaded = false;
+        $(document).on('click shown.bs.tab', '#shiftHistoryTab, [data-bs-target="#shiftHistoryTabPane"]', function () {
+            if (shiftHistoryLoaded) return;
+            const token = localStorage.getItem('token');
+            const targetUserId = currentEmployeeUserId || $('#users-id').text() || '<?= $id; ?>';
+
+            $('#profShiftLoading').show();
+            $('#profShiftEmpty').hide();
+            $('#profShiftTableWrapper').hide();
+
+            $.ajax({
+                url: '<?= base_url("api/employee/") ?>' + targetUserId + '/shift-history',
+                type: 'GET',
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                dataType: 'json',
+                success: function (res) {
+                    $('#profShiftLoading').hide();
+                    const list = res?.history || [];
+                    if (!res?.status || !list.length) {
+                        $('#profShiftEmpty').show();
+                        shiftHistoryLoaded = true;
+                        return;
+                    }
+                    let rows = '';
+                    list.forEach(function (h) {
+                        const isCur = Boolean(h.is_current || !h.effective_to);
+                        const badge = isCur
+                            ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Current</span>'
+                            : '<span class="badge bg-light text-muted border">Completed</span>';
+                        rows += `<tr>
+                            <td class="fw-bold">${h.shift_name || '-'}</td>
+                            <td>${h.branch_name || '-'}</td>
+                            <td class="text-nowrap">${h.shift_time_formatted || '-'}</td>
+                            <td class="text-nowrap">${h.lunch_time_formatted || '-'}</td>
+                            <td class="text-nowrap">${h.effective_from || '-'}</td>
+                            <td class="text-nowrap">${h.effective_to || '<span class="text-success fw-semibold">Present</span>'}</td>
+                            <td>${badge}</td>
+                        </tr>`;
+                    });
+                    $('#profShiftBody').html(rows);
+                    $('#profShiftTableWrapper').show();
+                    shiftHistoryLoaded = true;
+                },
+                error: function () {
+                    $('#profShiftLoading').hide();
+                    $('#profShiftEmpty').show();
                 }
             });
         });

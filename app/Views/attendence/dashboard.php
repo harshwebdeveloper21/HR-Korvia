@@ -27,10 +27,28 @@
     .exec-header-card {
         background: #ffffff;
         border-radius: 14px;
-        padding: 10px 14px;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-        border: 1px solid #eef2f6;
+        padding: 14px 18px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+        border: 1px solid #e6ecf2;
         margin-bottom: 14px;
+    }
+    .ad-pill-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+    .ad-pill-live .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #16a34a;
+        display: inline-block;
     }
     .exec-tabs-bar {
         display: inline-flex;
@@ -60,8 +78,9 @@
     }
     @media (max-width: 767.98px) {
         .exec-header-card {
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 12px;
+            gap: 10px !important;
         }
         .exec-tabs-bar {
             display: grid;
@@ -88,7 +107,18 @@
 
 <div class="container-fluid py-3 ad-page-wrap">
     <!-- Dashboard Navigation Tabs -->
-    <div class="exec-header-card">
+    <div class="exec-header-card d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h4 class="mb-0 fw-bold" style="font-size:18px;">Attendance Dashboard</h4>
+                <span class="ad-pill-live"><span class="dot"></span> Live System</span>
+            </div>
+            <div class="text-muted mt-1" style="font-size:12px;">
+                <i class="mdi mdi-calendar-blank-outline me-1"></i>
+                <span id="adHeaderPeriod"><?= esc(date('F Y', strtotime(($defaultMonth ?? date('Y-m')) . '-01'))) ?></span> &bull; Branch &amp; Dept Attendance Audit
+            </div>
+        </div>
+
         <div class="exec-tabs-bar" role="tablist">
             <button type="button" class="exec-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
             <?php $adRole = strtolower((string) ($role ?? session()->get('role') ?? '')); if (in_array($adRole, ['admin', 'hr', 'branch_admin'], true) && ($adRole === 'admin' || can_view_salary())): ?>
@@ -415,6 +445,8 @@
 
         document.getElementById('adDailySubtitle').textContent = d.monthLabel;
         document.getElementById('adSplitMonth').textContent = d.monthLabel;
+        const adPeriodEl = document.getElementById('adHeaderPeriod');
+        if (adPeriodEl && d.monthLabel) adPeriodEl.textContent = d.monthLabel;
 
         // Split panel
         const ws = d.workforce_split;
