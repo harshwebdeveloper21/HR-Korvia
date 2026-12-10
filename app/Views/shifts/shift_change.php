@@ -75,6 +75,10 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         opacity: 0.92;
         color: #fff;
     }
+    .sc-btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
     .sc-btn-outline {
         background: #fff;
         color: var(--hr-primary-text, #0b3d2e);
@@ -561,7 +565,8 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                             <th>Employee</th>
                             <th>Branch / Dept</th>
                         <?php endif; ?>
-                        <th>Shift Change</th>
+                        <th>Current Shift</th>
+                        <th>Change Shift</th>
                         <th>Type</th>
                         <th>Effective Date</th>
                         <th>Reason / Remarks</th>
@@ -572,7 +577,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                 <tbody>
                     <?php if (empty($requests)): ?>
                         <tr>
-                            <td colspan="<?= $isApprover ? 9 : 7 ?>">
+                            <td colspan="<?= $isApprover ? 10 : 8 ?>">
                                 <div class="sc-empty">
                                     <i class="mdi mdi-swap-horizontal" style="font-size:38px;color:#cbd5e1;display:block;margin-bottom:6px;"></i>
                                     <div class="fw-bold text-dark">No shift change requests found</div>
@@ -640,11 +645,13 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                                     </td>
                                 <?php endif; ?>
                                 <td>
-                                    <div class="sc-shift-arrow">
-                                        <span class="sc-shift-pill" title="<?= esc($r['current_shift_time'] ?? '') ?>"><?= esc($currName) ?></span>
-                                        <i class="mdi mdi-arrow-right text-muted"></i>
-                                        <span class="sc-shift-pill target" title="<?= esc($r['requested_shift_time'] ?? '') ?>"><?= esc($reqName) ?></span>
-                                    </div>
+                                    <span class="sc-shift-pill"><?= esc($currName) ?></span>
+                                    <?php if (!empty($r['current_shift_time']) && $r['current_shift_time'] !== '-'): ?>
+                                        <div class="small text-muted mt-1"><?= esc($r['current_shift_time']) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <span class="sc-shift-pill target"><?= esc($reqName) ?></span>
                                     <?php if (!empty($r['requested_shift_time']) && $r['requested_shift_time'] !== '-'): ?>
                                         <div class="small text-muted mt-1"><?= esc($r['requested_shift_time']) ?></div>
                                     <?php endif; ?>
@@ -703,7 +710,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                         <?php endforeach; ?>
                     <?php endif; ?>
                     <tr id="scNoMatchRow" style="display:none;">
-                        <td colspan="<?= $isApprover ? 9 : 7 ?>">
+                        <td colspan="<?= $isApprover ? 10 : 8 ?>">
                             <div class="sc-empty">
                                 <div class="fw-bold text-dark">No matching shift change records</div>
                             </div>
@@ -726,27 +733,37 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
             </div>
             <form id="scRequestForm">
                 <div class="modal-body">
-                    <div class="mb-3 p-2 rounded" style="background:#f8fafc;border:1px solid #e2e8f0;">
-                        <div class="small text-muted">Current Shift</div>
-                        <div class="fw-bold text-dark">
-                            <?= $hasCurrentShift ? esc($myCurrentShift['shift_name'] . ' (' . ($myCurrentShift['shift_time_formatted'] ?? '') . ')') : 'Not Assigned' ?>
+                    <?php
+                        $reqAvailableShifts = array_values(array_filter($myBranchShifts, static function ($sh) use ($currentShiftId) {
+                            return (int) ($sh['id'] ?? 0) !== $currentShiftId;
+                        }));
+                    ?>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label fw-semibold small">Current Shift</label>
+                            <div class="p-2 rounded h-auto" style="background:#f8fafc;border:1px solid #cbd5e1;min-height:40px;">
+                                <div class="fw-bold text-dark" style="font-size:13px;line-height:1.25;">
+                                    <?= $hasCurrentShift ? esc($myCurrentShift['shift_name']) : 'Not Assigned' ?>
+                                </div>
+                                <?php if ($hasCurrentShift && !empty($myCurrentShift['shift_time_formatted'])): ?>
+                                    <div class="text-muted" style="font-size:11px;"><?= esc($myCurrentShift['shift_time_formatted']) ?></div>
+                                <?php endif; ?>
+                            </div>
                         </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">Requested Shift <span class="text-danger">*</span></label>
-                        <select name="requested_shift_id" id="reqShiftId" class="form-select" required>
-                            <option value="">Select Shift</option>
-                            <?php foreach ($myBranchShifts as $sh): ?>
-                                <?php if ((int) $sh['id'] === $currentShiftId) continue; ?>
-                                <option value="<?= (int) $sh['id'] ?>">
-                                    <?= esc($sh['shift_name'] . ' (' . $sh['time_label'] . ')') ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?php if (empty($myBranchShifts)): ?>
-                            <div class="small text-danger mt-1">No active shifts available in your branch.</div>
-                        <?php endif; ?>
+                        <div class="col-12 col-sm-7">
+                            <label class="form-label fw-semibold small">Change Shift <span class="text-danger">*</span></label>
+                            <select name="requested_shift_id" id="reqShiftId" class="form-select" required>
+                                <option value=""><?= empty($reqAvailableShifts) ? 'No other shift in branch' : 'Select New Shift' ?></option>
+                                <?php foreach ($reqAvailableShifts as $sh): ?>
+                                    <option value="<?= (int) $sh['id'] ?>">
+                                        <?= esc($sh['shift_name'] . ' (' . $sh['time_label'] . ')') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (empty($reqAvailableShifts)): ?>
+                                <div class="small text-danger mt-1">No other active shifts exist in your branch.</div>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -798,7 +815,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
 <?php if ($canDirectChange): ?>
 <!-- Admin / HR / Branch Admin Direct Shift Change Modal -->
 <div class="modal fade sc-modal" id="scDirectModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold mb-0"><i class="mdi mdi-swap-horizontal-bold me-1"></i> Direct Shift Change</h5>
@@ -813,24 +830,37 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                             <?php foreach ($directEmployees as $emp): ?>
                                 <option value="<?= (int) $emp['id'] ?>"
                                         data-branch="<?= (int) ($emp['branch_id'] ?? 0) ?>"
+                                        data-branch-name="<?= esc($emp['branch_name'] ?: 'this branch') ?>"
                                         data-curr-shift-id="<?= (int) ($emp['current_shift_id'] ?? 0) ?>"
-                                        data-curr-shift="<?= esc($emp['current_shift_name'] ?: 'Not Assigned') ?>">
+                                        data-curr-shift="<?= esc($emp['current_shift_name'] ?: 'Not Assigned') ?>"
+                                        data-curr-time="<?= esc($emp['current_shift_time'] ?? '') ?>">
                                     <?= esc(($emp['full_name'] ?? '') . ($emp['emp_code'] ? ' (' . $emp['emp_code'] . ')' : '') . (!empty($emp['branch_name']) ? ' - ' . $emp['branch_name'] : '')) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
 
-                    <div class="mb-3 p-2 rounded" id="directCurrShiftBox" style="background:#f8fafc;border:1px solid #e2e8f0;display:none;">
-                        <div class="small text-muted">Current Active Shift</div>
-                        <div class="fw-bold text-dark" id="directCurrShiftLabel">-</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small">New Shift <span class="text-danger">*</span></label>
-                        <select name="requested_shift_id" id="directShiftId" class="form-select" required>
-                            <option value="">Select Employee First</option>
-                        </select>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label fw-semibold small">Current Shift</label>
+                            <div class="p-2 rounded" id="directCurrShiftBox" style="background:#f8fafc;border:1px solid #cbd5e1;min-height:40px;">
+                                <div class="fw-bold text-dark" id="directCurrShiftLabel" style="font-size:13px;line-height:1.25;">Select Employee</div>
+                                <div class="text-muted" id="directCurrShiftTime" style="font-size:11px;display:none;"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-7">
+                            <label class="form-label fw-semibold small">Change Shift <span class="text-danger">*</span></label>
+                            <select name="requested_shift_id" id="directShiftId" class="form-select" required>
+                                <option value="">Select Employee First</option>
+                            </select>
+                        </div>
+                        <div class="col-12" id="directNoOtherShiftHint" style="display:none;">
+                            <div class="small text-warning-emphasis px-2 py-1 rounded" style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;">
+                                <i class="mdi mdi-information-outline me-1"></i>
+                                <span id="directNoOtherShiftText"></span>
+                                <a href="<?= base_url('shifts/create') ?>" class="fw-bold text-decoration-underline ms-1" style="color:#0b3d2e;">+ Add Shift</a>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -871,7 +901,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="sc-modal-close" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="sc-btn-primary">Apply Shift Change</button>
+                    <button type="submit" id="directSubmitBtn" class="sc-btn-primary">Apply Shift Change</button>
                 </div>
             </form>
         </div>
@@ -908,32 +938,57 @@ function toggleDateTo(prefix, show) {
 function onDirectEmployeeChange() {
     const empSelect = document.getElementById('directEmpId');
     const shiftSelect = document.getElementById('directShiftId');
-    const currBox = document.getElementById('directCurrShiftBox');
     const currLbl = document.getElementById('directCurrShiftLabel');
+    const currTime = document.getElementById('directCurrShiftTime');
+    const hintBox = document.getElementById('directNoOtherShiftHint');
+    const hintText = document.getElementById('directNoOtherShiftText');
+    const submitBtn = document.getElementById('directSubmitBtn');
     if (!empSelect || !shiftSelect) return;
 
     const opt = empSelect.options[empSelect.selectedIndex];
     const branchId = opt ? (opt.getAttribute('data-branch') || '') : '';
+    const branchName = opt ? (opt.getAttribute('data-branch-name') || 'this branch') : 'this branch';
     const currShiftId = opt ? parseInt(opt.getAttribute('data-curr-shift-id') || '0', 10) : 0;
-    const currShiftName = opt ? (opt.getAttribute('data-curr-shift') || 'Not Assigned') : '-';
+    const currShiftName = opt ? (opt.getAttribute('data-curr-shift') || 'Not Assigned') : 'Select Employee';
+    const currShiftTime = opt ? (opt.getAttribute('data-curr-time') || '') : '';
 
-    if (empSelect.value && currBox && currLbl) {
-        currBox.style.display = '';
-        currLbl.textContent = currShiftName;
-    } else if (currBox) {
-        currBox.style.display = 'none';
+    if (currLbl) {
+        currLbl.textContent = empSelect.value ? currShiftName : 'Select Employee';
+    }
+    if (currTime) {
+        currTime.textContent = currShiftTime;
+        currTime.style.display = (empSelect.value && currShiftTime) ? '' : 'none';
     }
 
-    shiftSelect.innerHTML = '<option value="">Select Shift</option>';
-    const list = scShiftsByBranch[branchId] || [];
-    if (!list.length) {
-        shiftSelect.innerHTML = '<option value="">No active shifts in employee branch</option>';
+    if (hintBox) hintBox.style.display = 'none';
+    if (submitBtn) submitBtn.disabled = false;
+
+    if (!empSelect.value) {
+        shiftSelect.innerHTML = '<option value="">Select Employee First</option>';
         return;
     }
-    list.forEach(function (s) {
+
+    const list = scShiftsByBranch[branchId] || [];
+    // Exclude already-assigned current shift so only new target shifts can be chosen
+    const available = list.filter(function (s) { return s.id !== currShiftId; });
+
+    if (!available.length) {
+        shiftSelect.innerHTML = '<option value="">No other shift available</option>';
+        if (hintBox && hintText) {
+            hintText.textContent = currShiftId > 0
+                ? ('Only "' + currShiftName + '" is active in ' + branchName + '. Create another shift in this branch to change.')
+                : ('No active shifts exist in ' + branchName + '. Create a shift first.');
+            hintBox.style.display = '';
+        }
+        if (submitBtn) submitBtn.disabled = true;
+        return;
+    }
+
+    shiftSelect.innerHTML = '<option value="">Select New Shift</option>';
+    available.forEach(function (s) {
         const option = document.createElement('option');
         option.value = s.id;
-        option.textContent = s.shift_name + ' (' + s.time_label + ')' + (s.id === currShiftId ? ' [Current]' : '');
+        option.textContent = s.shift_name + ' (' + s.time_label + ')';
         shiftSelect.appendChild(option);
     });
 }
