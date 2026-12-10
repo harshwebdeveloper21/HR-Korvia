@@ -185,6 +185,7 @@ $routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage"
 $routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
 $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
+$routes->get("/late-attendance", "api\AdminController::lateAttendancePage");
 $routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
 $routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
 $routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
@@ -509,6 +510,7 @@ $routes->get("/monthly-attendance", "api\AdminController::monthlyAttendancePage"
 $routes->get("/monthly-attendance/data", "api\AdminController::monthlyAttendanceData");
 $routes->get("/weekly-attendance", "api\AdminController::weeklyAttendancePage");
 $routes->get("/weekly-attendance/data", "api\AdminController::weeklyAttendanceData");
+$routes->get("/late-attendance", "api\AdminController::lateAttendancePage");
 $routes->get("/employee-leave-balance", "api\AdminController::employeeLeaveBalancePage");
 $routes->get("/employee-leave-balance/data", "api\AdminController::employeeLeaveBalanceData");
 $routes->get("/id-card-templates", "api\AdminController::idCardTemplatesPage");
