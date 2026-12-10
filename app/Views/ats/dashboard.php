@@ -74,7 +74,7 @@
 
 <!-- Send Invitation Modal -->
 <div class="modal fade" id="atsInviteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 640px;">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Send Employee Onboarding Invitation</h5>
@@ -131,7 +131,7 @@
                             <?php foreach ($managers as $m): ?><option value="<?= (int) $m['id'] ?>"><?= esc($m['username']) ?></option><?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-4"><label class="form-label">Salary / CTC (₹)</label><input type="number" id="inv_salary" class="form-control" placeholder="Optional"></div>
+                    <div class="col-md-4"><label class="form-label">Salary / CTC (₹)</label><input type="number" id="inv_salary" class="form-control" min="0" step="any" placeholder="Optional" onkeydown="if(event.key==='-'||event.key==='e')event.preventDefault();" oninput="if(parseFloat(this.value)<0)this.value=0;"></div>
                     <div class="col-md-4">
                         <label class="form-label">Salary Group</label>
                         <select id="inv_sg" class="form-select">
@@ -186,20 +186,26 @@ document.addEventListener('DOMContentLoaded', function () {
             let html = '';
             rows.forEach(r => {
                 const cls = badgeMap[r.status] || 'bg-secondary';
-                const welcomeMenu = r.status === 'accepted'
-                    ? `<div class="dropdown">
+                const welcomeItem = r.status === 'accepted'
+                    ? `<li>
+                        <button type="button" class="dropdown-item" onclick="sendWelcomeMail(${r.id}, this)">
+                            <i class="mdi mdi-email-check-outline text-success me-1"></i> Send Welcome Mail
+                        </button>
+                       </li>`
+                    : '';
+                const actionMenu = `<div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="More Actions">
                             <i class="mdi mdi-dots-horizontal"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            ${welcomeItem}
                             <li>
-                                <button type="button" class="dropdown-item" onclick="sendWelcomeMail(${r.id}, this)">
-                                    <i class="mdi mdi-email-check-outline text-success me-1"></i> Send Welcome Mail
+                                <button type="button" class="dropdown-item text-danger" onclick="deleteAtsInvitation(${r.id})">
+                                    <i class="mdi mdi-delete-outline me-1"></i> Delete
                                 </button>
                             </li>
                         </ul>
-                    </div>`
-                    : '';
+                    </div>`;
                 html += `<tr>
                     <td><div class="fw-semibold">${r.candidate_name}</div><small class="text-muted">${r.candidate_email}</small></td>
                     <td>${r.contact_number || 'N/A'}</td>
@@ -210,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <td class="text-center text-nowrap" style="min-width: 145px;">
                         <div class="d-inline-flex align-items-center justify-content-center gap-2">
                             <a href="<?= base_url('ats/review') ?>/${r.id}" class="btn btn-sm btn-outline-primary">Review</a>
-                            ${welcomeMenu}
+                            ${actionMenu}
                         </div>
                     </td>
                 </tr>`;
@@ -281,6 +287,31 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     };
 
+    window.deleteAtsInvitation = function (id) {
+        Swal.fire({
+            title: 'Delete Invitation?',
+            text: 'This will remove the invitation and its submitted application.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Yes, Delete'
+        }).then(res => {
+            if (!res.isConfirmed) return;
+            $.ajax({
+                url: `<?= base_url('api/ats/delete') ?>/${id}`,
+                type: 'POST',
+                headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
+                success: function (r) {
+                    Swal.fire('Deleted!', r.message || 'Invitation deleted.', 'success');
+                    loadAtsList();
+                },
+                error: function () {
+                    Swal.fire('Error', 'Failed to delete invitation.', 'error');
+                }
+            });
+        });
+    };
+
     loadAtsList();
                 const linkHtml = res.onboarding_url
                     ? `<p class="mb-2">${res.message || 'Invitation sent.'}</p><input type="text" class="form-control form-control-sm" value="${res.onboarding_url}" readonly onclick="this.select()">`
@@ -312,6 +343,31 @@ document.addEventListener('DOMContentLoaded', function () {
                 const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to send welcome email.';
                 Swal.fire('Error', msg, 'error');
             }
+        });
+    };
+
+    window.deleteAtsInvitation = function (id) {
+        Swal.fire({
+            title: 'Delete Invitation?',
+            text: 'This will remove the invitation and its submitted application.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Yes, Delete'
+        }).then(res => {
+            if (!res.isConfirmed) return;
+            $.ajax({
+                url: `<?= base_url('api/ats/delete') ?>/${id}`,
+                type: 'POST',
+                headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
+                success: function (r) {
+                    Swal.fire('Deleted!', r.message || 'Invitation deleted.', 'success');
+                    loadAtsList();
+                },
+                error: function () {
+                    Swal.fire('Error', 'Failed to delete invitation.', 'error');
+                }
+            });
         });
     };
 

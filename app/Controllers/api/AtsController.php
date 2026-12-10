@@ -449,4 +449,31 @@ class AtsController extends BaseController
 
         return $this->response->download(WRITEPATH . $doc['file_path'], null)->setFileName($doc['original_name']);
     }
+
+    /**
+     * DELETE / POST /api/ats/delete/(:num) — Delete an invitation & its application
+     */
+    public function delete($invitationId)
+    {
+        if (!$this->checkHrAdmin()) {
+            return $this->failForbidden('Unauthorized');
+        }
+
+        $invModel = new AtsInvitationModel();
+        $inv      = $invModel->find((int) $invitationId);
+        if (!$inv) {
+            return $this->failNotFound('Invitation not found.');
+        }
+
+        $db  = \Config\Database::connect();
+        $app = (new AtsApplicationModel())->where('invitation_id', (int) $invitationId)->first();
+        if ($app) {
+            $db->table('ats_application_documents')->where('application_id', (int) $app['id'])->delete();
+            $db->table('ats_applications')->where('id', (int) $app['id'])->delete();
+        }
+        $db->table('ats_application_history')->where('invitation_id', (int) $invitationId)->delete();
+        $invModel->delete((int) $invitationId);
+
+        return $this->respond(['status' => true, 'message' => 'Invitation deleted successfully.']);
+    }
 }
