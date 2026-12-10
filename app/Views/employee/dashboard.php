@@ -96,7 +96,25 @@
     }
     @media (max-width: 991.98px) {
         .ed-page {
-            padding-bottom: 74px !important;
+            padding: 0 0 74px 0 !important;
+        }
+        .ed-header-card {
+            margin-bottom: 10px !important;
+        }
+        .ed-filter-card {
+            padding: 10px 12px !important;
+            margin-bottom: 10px !important;
+        }
+        .ed-page > .row,
+        .ed-page .row.g-3 {
+            --bs-gutter-x: 0.65rem;
+            --bs-gutter-y: 0.65rem;
+        }
+        .ed-page > .row.mb-3 {
+            margin-bottom: 0.65rem !important;
+        }
+        .ed-page .ed-card.p-3 {
+            padding: 12px !important;
         }
     }
     .ed-pill-live {

@@ -72,7 +72,31 @@
     }
     @media (max-width: 991.98px) {
         .fd-page {
-            padding-bottom: 74px !important;
+            padding: 0 0 74px 0 !important;
+        }
+        .fd-header-card {
+            margin-bottom: 10px !important;
+        }
+        .fd-filter-card {
+            padding: 10px 12px !important;
+            margin-bottom: 10px !important;
+        }
+        .fd-page > .row,
+        .fd-page .row.g-3 {
+            --bs-gutter-x: 0.65rem;
+            --bs-gutter-y: 0.65rem;
+        }
+        .fd-page > .row.mb-3 {
+            margin-bottom: 0.65rem !important;
+        }
+        .fd-page .fd-card.p-3 {
+            padding: 12px !important;
+        }
+        .fd-kpi-card {
+            padding: 10px 12px 0;
+        }
+        .fd-kpi-bar {
+            margin: 6px -12px 0;
         }
     }
     .fd-pill-live {

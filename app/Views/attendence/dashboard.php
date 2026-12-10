@@ -101,7 +101,28 @@
         }
     }
     @media (max-width: 991.98px) {
-        .ad-page-wrap { padding-bottom: 74px !important; overflow-x: hidden; }
+        .ad-page-wrap {
+            padding: 0 0 74px 0 !important;
+            overflow-x: hidden;
+        }
+        .ad-page-wrap .exec-header-card {
+            margin-bottom: 10px !important;
+        }
+        .ad-page-wrap > .ad-card {
+            padding: 10px 12px !important;
+            margin-bottom: 10px !important;
+        }
+        .ad-page-wrap .row.g-3,
+        .ad-page-wrap .row.g-2 {
+            --bs-gutter-x: 0.55rem;
+            --bs-gutter-y: 0.55rem;
+        }
+        .ad-page-wrap > .row.mb-3 {
+            margin-bottom: 0.65rem !important;
+        }
+        .ad-page-wrap .ad-card.p-3 {
+            padding: 12px !important;
+        }
     }
 </style>
 
