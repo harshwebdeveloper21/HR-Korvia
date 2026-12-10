@@ -78,8 +78,8 @@
                                                     <?php endif; ?>
                                                     <div class="detail-actions">
                                                         <a href="javascript:void(0)" class="btn btn-sm btn-info text-white" onclick="showAnnouncement(<?= esc(json_encode($announcement)) ?>)"><i class="mdi mdi-eye"></i> View</a>
-                                                        <a href="/announcements/edit/<?= $announcement['id'] ?>" class="btn btn-sm btn-warning"><i class="mdi mdi-pencil"></i> Edit</a>
-                                                        <button type="button" class="btn btn-sm btn-danger delete-btn" onclick="deleteAnnouncement(<?= $announcement['id'] ?>);"><i class="mdi mdi-delete"></i> Delete</button>
+                                                        <a href="/announcements/edit/<?= (int) $announcement['id'] ?>" class="btn btn-sm btn-warning"><i class="mdi mdi-pencil"></i> Edit</a>
+                                                        <button type="button" class="btn btn-sm btn-danger delete-btn" data-id="<?= (int) $announcement['id'] ?>"><i class="mdi mdi-delete"></i> Delete</button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -104,10 +104,10 @@
                                             <a href="javascript:void(0)" class="text-primary me-1" onclick="showAnnouncement(<?= esc(json_encode($announcement)) ?>)" title="View Details">
                                                 <i class="mdi mdi-eye fs-5"></i>
                                             </a>
-                                            <a href="/announcements/edit/<?= $announcement['id'] ?>" class="text-warning me-1" title="Edit">
+                                            <a href="/announcements/edit/<?= (int) $announcement['id'] ?>" class="text-warning me-1" title="Edit">
                                                 <i class="mdi mdi-pencil fs-5"></i>
                                             </a>
-                                            <a href="javascript:void(0);" class="text-danger delete-btn" onclick="deleteAnnouncement(<?= $announcement['id'] ?>);" title="Delete">
+                                            <a href="javascript:void(0);" class="text-danger delete-btn" data-id="<?= (int) $announcement['id'] ?>" title="Delete">
                                                 <i class="mdi mdi-delete fs-5"></i>
                                             </a>
                                         </div>
@@ -152,60 +152,8 @@ $(document).ready(function() {
     $(document).on('click', '.delete-btn', function(e) {
         e.preventDefault();
         e.stopPropagation();
-        var id = $(this).data('id');
-        var csrfName = $('meta[name="csrf-token"]').attr('data-name') || '<?= csrf_token() ?>';
-        var csrfHash = $('meta[name="csrf-token"]').attr('content') || '<?= csrf_hash() ?>';
-        
-        Swal.fire({
-            title: 'Delete Announcement?',
-            text: "This action cannot be reverted.",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Yes, Delete',
-            cancelButtonText: 'Cancel',
-            customClass: {
-                confirmButton: 'btn btn-danger',
-                cancelButton: 'btn btn-secondary ms-2'
-            },
-            buttonsStyling: false
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.ajax({
-                    url: '<?= base_url("announcements/delete") ?>/' + id,
-                    type: 'POST',
-                    data: {
-                        _method: 'DELETE',
-                        [csrfName]: csrfHash
-                    },
-                    dataType: 'json',
-                    success: function(response) {
-                        if (response.status === 'success') {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Deleted!',
-                                text: response.message,
-                                timer: 1500,
-                                showConfirmButton: false
-                            }).then(() => {
-                                location.reload();
-                            });
-                        } else {
-                            if (response.csrfHash) {
-                                $('meta[name="csrf-token"]').attr('content', response.csrfHash);
-                            }
-                            Swal.fire('Error!', response.message, 'error');
-                        }
-                    },
-                    error: function(xhr) {
-                        let msg = 'Permission denied or session expired. Please refresh the page.';
-                        if (xhr.responseJSON && xhr.responseJSON.message) {
-                            msg = xhr.responseJSON.message;
-                        }
-                        Swal.fire('Error!', msg, 'error');
-                    }
-                });
-            }
-        });
+        var id = $(this).data('id') || $(this).attr('data-id');
+        window.deleteAnnouncement(id);
     });
 
     // Export to Excel
@@ -282,9 +230,14 @@ function showAnnouncement(announcement) {
 }
 
 window.deleteAnnouncement = function(id) {
-    if (!id) return;
+    const numericId = parseInt(id, 10);
+    if (!numericId) {
+        Swal.fire('Error!', 'Invalid announcement ID.', 'error');
+        return;
+    }
     var csrfName = $('meta[name="csrf-token"]').attr('data-name') || '<?= csrf_token() ?>';
     var csrfHash = $('meta[name="csrf-token"]').attr('content') || '<?= csrf_hash() ?>';
+    const token = localStorage.getItem('token') || '';
 
     Swal.fire({
         title: 'Delete Announcement?',
@@ -301,14 +254,18 @@ window.deleteAnnouncement = function(id) {
     }).then((result) => {
         if (result.isConfirmed) {
             $.ajax({
-                url: '<?= base_url("api/announcements/delete") ?>/' + id,
+                url: '<?= base_url("announcements/delete") ?>/' + numericId,
                 type: 'POST',
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
                 data: {
                     _method: 'DELETE',
                     [csrfName]: csrfHash
                 },
                 dataType: 'json',
                 success: function(response) {
+                    if (response.csrfHash) {
+                        $('meta[name="csrf-token"]').attr('content', response.csrfHash);
+                    }
                     if (response.status === 'success') {
                         Swal.fire({
                             icon: 'success',
@@ -320,44 +277,15 @@ window.deleteAnnouncement = function(id) {
                             location.reload();
                         });
                     } else {
-                        if (response.csrfHash) {
-                            $('meta[name="csrf-token"]').attr('content', response.csrfHash);
-                        }
                         Swal.fire('Error!', response.message || 'Failed to delete announcement.', 'error');
                     }
                 },
                 error: function(xhr) {
-                    $.ajax({
-                        url: '<?= base_url("announcements/delete") ?>/' + id,
-                        type: 'POST',
-                        data: {
-                            _method: 'DELETE',
-                            [csrfName]: csrfHash
-                        },
-                        dataType: 'json',
-                        success: function(res) {
-                            if (res.status === 'success') {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Deleted!',
-                                    text: res.message,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                Swal.fire('Error!', res.message || 'Failed to delete announcement.', 'error');
-                            }
-                        },
-                        error: function(err) {
-                            let msg = 'Permission denied or session expired. Please refresh the page.';
-                            if (err.responseJSON && err.responseJSON.message) {
-                                msg = err.responseJSON.message;
-                            }
-                            Swal.fire('Error!', msg, 'error');
-                        }
-                    });
+                    let msg = 'Permission denied or session expired. Please refresh the page.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        msg = xhr.responseJSON.message;
+                    }
+                    Swal.fire('Error!', msg, 'error');
                 }
             });
         }
