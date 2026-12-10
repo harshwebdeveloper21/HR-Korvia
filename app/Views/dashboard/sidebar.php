@@ -526,7 +526,6 @@ $isEmployee = ($role === 'employee');
                     <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/direct-payroll">Direct Daily Payroll</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salary-groups/manage">Salary Groups</a></li>
-                    <li class="nav-item"> <a class="nav-link" href="/ats">ATS &amp; Onboarding</a></li>
                   <?php endif; ?>
                 </ul>
               </div>
@@ -544,6 +543,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/addinterview">Interviews Information</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/onboardingview">Employees Onboarding</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/offer-templates-view">Offer Letter Templates</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/ats">ATS &amp; Onboarding</a></li>
                 </ul>
               </div>
             </li>
