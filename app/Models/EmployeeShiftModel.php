@@ -124,7 +124,8 @@ class EmployeeShiftModel extends Model
         int $shiftId,
         string $effectiveFrom,
         ?int $assignedBy = null,
-        ?int $restrictedBranchId = null
+        ?int $restrictedBranchId = null,
+        bool $allowCrossBranch = false
     ): array {
         ShiftModel::ensureTablesExist();
 
@@ -170,7 +171,7 @@ class EmployeeShiftModel extends Model
         $shiftBranchId = (int) $shift['branch_id'];
         $validEmpIds   = [];
         foreach ($empRows as $emp) {
-            if ((int) ($emp['branch_id'] ?? 0) !== $shiftBranchId) {
+            if (!$allowCrossBranch && (int) ($emp['branch_id'] ?? 0) !== $shiftBranchId) {
                 return ['status' => false, 'code' => 422, 'message' => 'All selected employees must belong to the same branch as the selected shift.'];
             }
             $validEmpIds[] = (int) $emp['id'];
@@ -227,7 +228,8 @@ class EmployeeShiftModel extends Model
         string $effectiveFrom,
         string $effectiveTo,
         ?int $assignedBy = null,
-        ?int $restrictedBranchId = null
+        ?int $restrictedBranchId = null,
+        bool $allowCrossBranch = false
     ): array {
         ShiftModel::ensureTablesExist();
 
@@ -263,7 +265,7 @@ class EmployeeShiftModel extends Model
         if (!$emp) {
             return ['status' => false, 'code' => 404, 'message' => 'Employee not found.'];
         }
-        if ((int) ($emp['branch_id'] ?? 0) !== (int) $shift['branch_id']) {
+        if (!$allowCrossBranch && (int) ($emp['branch_id'] ?? 0) !== (int) $shift['branch_id']) {
             return ['status' => false, 'code' => 422, 'message' => 'Selected shift must belong to the employee\'s branch.'];
         }
 

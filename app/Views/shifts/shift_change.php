@@ -912,6 +912,8 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
 <script>
 let scCsrfToken = '<?= csrf_hash() ?>';
 const scShiftsByBranch = <?= json_encode($shiftsByBranch ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+const scAllActiveShifts = <?= json_encode($allActiveShifts ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+const scAllowCrossBranch = <?= in_array($role, ['admin', 'hr'], true) ? 'true' : 'false' ?>;
 
 function toggleDateTo(prefix, show) {
     const col = document.getElementById(prefix + 'ToDateCol');
@@ -970,13 +972,16 @@ function onDirectEmployeeChange() {
 
     const list = scShiftsByBranch[branchId] || [];
     // Exclude already-assigned current shift so only new target shifts can be chosen
-    const available = list.filter(function (s) { return s.id !== currShiftId; });
+    const sameBranchAvailable = list.filter(function (s) { return s.id !== currShiftId; });
+    const otherBranchAvailable = scAllowCrossBranch
+        ? scAllActiveShifts.filter(function (s) { return String(s.branch_id) !== String(branchId) && s.id !== currShiftId; })
+        : [];
 
-    if (!available.length) {
+    if (!sameBranchAvailable.length && !otherBranchAvailable.length) {
         shiftSelect.innerHTML = '<option value="">No other shift available</option>';
         if (hintBox && hintText) {
             hintText.textContent = currShiftId > 0
-                ? ('Only "' + currShiftName + '" is active in ' + branchName + '. Create another shift in this branch to change.')
+                ? ('Only "' + currShiftName + '" is active right now. Create another shift with a different shift name (e.g. Morning Shift) to switch.')
                 : ('No active shifts exist in ' + branchName + '. Create a shift first.');
             hintBox.style.display = '';
         }
@@ -985,12 +990,28 @@ function onDirectEmployeeChange() {
     }
 
     shiftSelect.innerHTML = '<option value="">Select New Shift</option>';
-    available.forEach(function (s) {
-        const option = document.createElement('option');
-        option.value = s.id;
-        option.textContent = s.shift_name + ' (' + s.time_label + ')';
-        shiftSelect.appendChild(option);
-    });
+    if (sameBranchAvailable.length) {
+        const ogSame = document.createElement('optgroup');
+        ogSame.label = branchName + ' (Employee Branch)';
+        sameBranchAvailable.forEach(function (s) {
+            const option = document.createElement('option');
+            option.value = s.id;
+            option.textContent = s.shift_name + ' (' + s.time_label + ')';
+            ogSame.appendChild(option);
+        });
+        shiftSelect.appendChild(ogSame);
+    }
+    if (otherBranchAvailable.length) {
+        const ogOther = document.createElement('optgroup');
+        ogOther.label = 'Other Branches';
+        otherBranchAvailable.forEach(function (s) {
+            const option = document.createElement('option');
+            option.value = s.id;
+            option.textContent = s.shift_name + ' (' + s.time_label + ') - ' + s.branch_name;
+            ogOther.appendChild(option);
+        });
+        shiftSelect.appendChild(ogOther);
+    }
 }
 
 function showScAlert(icon, title, text) {
