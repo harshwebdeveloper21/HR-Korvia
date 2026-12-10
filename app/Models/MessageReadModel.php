@@ -99,6 +99,7 @@ class MessageReadModel extends Model
         foreach ($rows as &$r) {
             $r['employee_id'] = (int) $r['employee_id'];
             $r['avatar_url']  = getUserProfileImage($r['profile_image'] ?? null);
+            $r['read_at']     = formatChatApiTimestamp($r['read_at'] ?? null);
         }
         unset($r);
         return $rows;

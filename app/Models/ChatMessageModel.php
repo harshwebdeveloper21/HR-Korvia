@@ -185,7 +185,7 @@ class ChatMessageModel extends Model
             $senderId = (int) $row['sender_id'];
             $isOwn = ($senderId === $viewerId);
             $isDeleted = (int) ($row['is_deleted'] ?? 0) === 1;
-            $createdTs = !empty($row['created_at']) ? strtotime($row['created_at']) : $now;
+            $createdTs = parseChatStorageTimestamp($row['created_at'] ?? null) ?: $now;
             $within15Min = (($now - $createdTs) <= self::EDIT_WINDOW_SECONDS);
 
             $readCount = $readsMap[$mid] ?? 0;
@@ -233,13 +233,13 @@ class ChatMessageModel extends Model
                 'file_mime'           => $isDeleted ? null : ($row['file_mime'] ?? null),
                 'reply_to'            => $reply,
                 'is_edited'           => (int) ($row['is_edited'] ?? 0) === 1,
-                'edited_at'           => $row['edited_at'] ?? null,
+                'edited_at'           => !empty($row['edited_at']) ? formatChatApiTimestamp($row['edited_at']) : null,
                 'is_deleted'          => $isDeleted,
                 'tick_status'         => $tickStatus,
                 'read_count'          => $readCount,
                 'can_edit'            => !$isDeleted && $isOwn && $row['message_type'] === 'text' && $within15Min,
                 'can_delete_everyone' => !$isDeleted && $row['message_type'] !== 'system' && (($isOwn && $within15Min) || ($convType !== 'direct' && $isGroupAdmin)),
-                'created_at'          => $row['created_at'],
+                'created_at'          => formatChatApiTimestamp($row['created_at'] ?? null),
             ];
         }
 

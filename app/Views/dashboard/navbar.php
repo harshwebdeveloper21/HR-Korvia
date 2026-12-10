@@ -832,6 +832,154 @@ $branchesList = $branchModel->getActiveBranches();
     }
     window.playChatDingSound = playChatDingSound;
 
+    const KORVIA_CHAT_UID = <?= (int) ($user->sub ?? 0) ?>;
+    const KORVIA_CHAT_ICON = '<?= base_url(env('ImagePath') . 'assets/images/fab_fav_icon.png') ?>';
+    const KORVIA_CHAT_SW_PATH = '<?= base_url('service-worker.js') ?>';
+
+    window.formatKorviaChatNotif = function(msg) {
+        if (!msg) return null;
+        const convId = Number(msg.conversation_id || 0);
+        const convType = String(msg.conversation_type || 'direct');
+        const sender = String(msg.sender_name || 'Employee').trim() || 'Employee';
+        const convName = String(msg.conversation_name || '').trim();
+        const preview = String(msg.preview || msg.body || 'New message').trim();
+        let timeStr = '';
+        if (msg.created_at) {
+            let s = String(msg.created_at).trim();
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) s = s.replace(' ', 'T') + 'Z';
+            else s = s.replace(' ', 'T');
+            const dt = new Date(s);
+            if (!isNaN(dt.getTime())) {
+                timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            }
+        }
+        if (!timeStr && msg.time) timeStr = msg.time;
+        const title = (convType === 'direct') ? ('New Message - ' + sender) : (convName || 'Group Chat');
+        const bodyBase = (convType === 'direct') ? preview : (sender + ': ' + preview);
+        const body = timeStr ? (bodyBase + ' at ' + timeStr) : bodyBase;
+        return {
+            messageId: Number(msg.id || 0),
+            conversationId: convId,
+            title: title,
+            body: body,
+            url: '<?= base_url('chat') ?>' + (convId > 0 ? ('?conversation=' + convId) : '')
+        };
+    };
+
+    window.korviaMarkChatMsgNotified = function(msgId) {
+        const id = Number(msgId || 0);
+        if (!id) return true;
+        const key = 'korvia_notified_chat_ids_' + KORVIA_CHAT_UID;
+        try {
+            const raw = localStorage.getItem(key);
+            const list = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(list) && list.includes(id)) return false;
+            const nextList = Array.isArray(list) ? list.slice(-49) : [];
+            nextList.push(id);
+            localStorage.setItem(key, JSON.stringify(nextList));
+            const seenKey = 'korvia_last_seen_chat_msg_id_' + KORVIA_CHAT_UID;
+            const prevSeen = parseInt(localStorage.getItem(seenKey) || '0', 10) || 0;
+            if (id > prevSeen) localStorage.setItem(seenKey, String(id));
+        } catch (e) {}
+        return true;
+    };
+
+    window.showKorviaChatBrowserNotification = async function(opts) {
+        if (!opts || !opts.title) return false;
+        const msgId = Number(opts.messageId || 0);
+        const convId = Number(opts.conversationId || 0);
+        const force = Boolean(opts.force);
+        if (msgId > 0 && !force && !window.korviaMarkChatMsgNotified(msgId)) {
+            return false;
+        }
+        if (!opts.silent) {
+            playChatDingSound();
+        }
+        if (!('Notification' in window)) return false;
+        if (Notification.permission === 'default') {
+            showNotificationPermissionMessage();
+            return false;
+        }
+        if (Notification.permission !== 'granted') return false;
+
+        const targetUrl = opts.url || ('<?= base_url('chat') ?>' + (convId > 0 ? ('?conversation=' + convId) : ''));
+        const tag = opts.tag || (msgId > 0 ? ('korvia-chat-msg-' + msgId) : ('korvia-chat-conv-' + (convId || Date.now())));
+        const swOptions = {
+            body: opts.body || 'You have a new chat message.',
+            icon: KORVIA_CHAT_ICON,
+            badge: KORVIA_CHAT_ICON,
+            tag: tag,
+            renotify: true,
+            silent: false,
+            requireInteraction: false,
+            vibrate: [200, 100, 200],
+            data: {
+                type: 'chat_message',
+                conversation_id: convId,
+                message_id: msgId,
+                tag: tag,
+                url: targetUrl
+            },
+            actions: [
+                { action: 'view', title: 'View' },
+                { action: 'close', title: 'Close' }
+            ]
+        };
+
+        if ('serviceWorker' in navigator) {
+            try {
+                let reg = await navigator.serviceWorker.getRegistration('/');
+                if (!reg) {
+                    reg = await navigator.serviceWorker.register(KORVIA_CHAT_SW_PATH, { scope: '/' });
+                }
+                if (reg && !reg.active) {
+                    await Promise.race([
+                        navigator.serviceWorker.ready,
+                        new Promise(res => setTimeout(res, 1500))
+                    ]).then(r => { if (r) reg = r; });
+                }
+                if (reg && typeof reg.showNotification === 'function') {
+                    if (!force && typeof reg.getNotifications === 'function') {
+                        const existing = await reg.getNotifications({ tag: tag });
+                        if (existing && existing.length > 0) return false;
+                    }
+                    await reg.showNotification(opts.title, swOptions);
+                    return true;
+                }
+            } catch (e) {
+                console.warn('[ChatPush] SW showNotification fallback:', e);
+            }
+        }
+
+        try {
+            const n = new Notification(opts.title, {
+                body: swOptions.body,
+                icon: KORVIA_CHAT_ICON,
+                tag: tag
+            });
+            n.onclick = function() {
+                window.focus();
+                window.location.href = targetUrl;
+                n.close();
+            };
+            return true;
+        } catch (e) {
+            return false;
+        }
+    };
+
+    window.testChatDesktopNotification = function() {
+        return window.showKorviaChatBrowserNotification({
+            messageId: 0,
+            conversationId: Number(window.__korviaActiveChatConvId || 0),
+            title: 'New Message - Korvia Chat',
+            body: 'Chat browser notifications with View & Close are working at ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }),
+            url: '<?= base_url('chat') ?>',
+            tag: 'korvia-chat-test-' + Date.now(),
+            force: true
+        });
+    };
+
     window.refreshGlobalChatBadge = function(suppressAlert) {
         fetch('<?= base_url('api/chat/unread-count') ?>', {
             headers: {
@@ -847,13 +995,35 @@ $branchesList = $branchModel->getActiveBranches();
             const next = parseInt(d.unread_count || 0, 10) || 0;
             window.__chatUnreadCount = next;
             updateCombinedBellBadge();
-            if (!suppressAlert && next > prev && document.hidden) {
-                playChatDingSound();
-                if ('Notification' in window && Notification.permission === 'granted') {
-                    new Notification('Korvia HR Chat', {
-                        body: `You have ${next} unread chat message${next === 1 ? '' : 's'}.`,
-                    });
+
+            const u = d.latest_unread || null;
+            const seenKey = 'korvia_last_seen_chat_msg_id_' + KORVIA_CHAT_UID;
+            const lastSeenId = parseInt(localStorage.getItem(seenKey) || '0', 10) || 0;
+
+            if (u && Number(u.id) > 0) {
+                const uId = Number(u.id);
+                if (suppressAlert) {
+                    if (uId > lastSeenId) {
+                        localStorage.setItem(seenKey, String(uId));
+                    }
+                    window.korviaMarkChatMsgNotified(uId);
+                    return;
                 }
+                if (uId > lastSeenId) {
+                    localStorage.setItem(seenKey, String(uId));
+                    const isFocusedSameConv = window.__korviaActiveChatConvId
+                        && Number(window.__korviaActiveChatConvId) === Number(u.conversation_id)
+                        && !document.hidden
+                        && (typeof document.hasFocus !== 'function' || document.hasFocus());
+                    if (!isFocusedSameConv) {
+                        window.showKorviaChatBrowserNotification(window.formatKorviaChatNotif(u));
+                    }
+                    return;
+                }
+            }
+
+            if (!suppressAlert && next > prev && (document.hidden || !document.hasFocus())) {
+                playChatDingSound();
             }
         })
         .catch(() => {});
@@ -1120,7 +1290,7 @@ $branchesList = $branchModel->getActiveBranches();
         loadNotifications();
         window.refreshGlobalChatBadge(true);
         setInterval(loadNotifications, 10000);
-        setInterval(function() { window.refreshGlobalChatBadge(false); }, 10000);
+        setInterval(function() { window.refreshGlobalChatBadge(false); }, 5000);
 
         // Initialize push notifications for all authenticated roles
         <?php if (in_array($role, ['admin', 'employee', 'hr', 'branch_admin', 'department_manager'])) : ?>
@@ -2665,7 +2835,7 @@ $branchesList = $branchModel->getActiveBranches();
                 <i class="mdi mdi-bell-ring-outline" style="font-size: 22px; flex-shrink: 0;"></i>
                 <div style="flex: 1; padding-right: 18px;">
                     <strong style="font-size: 13px; display: block; line-height: 1.2;">Enable Notifications</strong>
-                    <small style="font-size: 11px; opacity: 0.9; line-height: 1.2; display: inline-block;">Click to enable push notifications for check-in/out alerts</small>
+                    <small style="font-size: 11px; opacity: 0.9; line-height: 1.2; display: inline-block;">Click to enable push notifications for check-in/out & chat alerts</small>
                 </div>
                 <button onclick="requestNotificationPermission()" style="background: white; color: #e66136; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 12px; flex-shrink: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                     Enable
@@ -2849,7 +3019,7 @@ $branchesList = $branchModel->getActiveBranches();
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         title: 'Notifications Enabled!',
-                        text: 'You will now receive push notifications for employee check-ins and check-outs.',
+                        text: 'You will now receive browser notifications for chat messages, check-ins, and check-outs.',
                         icon: 'success',
                         confirmButtonText: 'OK',
                         customClass: {
