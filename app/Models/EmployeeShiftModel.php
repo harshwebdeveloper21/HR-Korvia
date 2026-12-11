@@ -303,6 +303,75 @@ class EmployeeShiftModel extends Model
         ];
     }
 
+    /**
+     * Revert an applied employee_shifts entry when an Approved shift change is edited or deleted.
+     */
+    public function revertShiftChangeAssignment(
+        int $employeeId,
+        int $shiftId,
+        string $changeType,
+        string $effectiveFrom,
+        ?string $effectiveTo = null
+    ): void {
+        if ($employeeId <= 0 || $shiftId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveFrom)) {
+            return;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $this->db->transStart();
+
+        if ($changeType === 'temporary' && !empty($effectiveTo)) {
+            $row = $this->db->table('employee_shifts')
+                ->where('employee_id', $employeeId)
+                ->where('shift_id', $shiftId)
+                ->where('effective_from', $effectiveFrom)
+                ->where('effective_to', $effectiveTo)
+                ->orderBy('id', 'DESC')
+                ->limit(1)
+                ->get()
+                ->getRowArray();
+
+            if ($row) {
+                $this->db->table('employee_shifts')->where('id', (int) $row['id'])->delete();
+            }
+        } else {
+            $row = $this->db->table('employee_shifts')
+                ->where('employee_id', $employeeId)
+                ->where('shift_id', $shiftId)
+                ->where('effective_from', $effectiveFrom)
+                ->where('effective_to IS NULL')
+                ->orderBy('id', 'DESC')
+                ->limit(1)
+                ->get()
+                ->getRowArray();
+
+            if ($row) {
+                $this->db->table('employee_shifts')->where('id', (int) $row['id'])->delete();
+
+                $prevEndDate = date('Y-m-d', strtotime($effectiveFrom . ' -1 day'));
+                $prevRow = $this->db->table('employee_shifts')
+                    ->where('employee_id', $employeeId)
+                    ->where('effective_to', $prevEndDate)
+                    ->where('id <', (int) $row['id'])
+                    ->orderBy('id', 'DESC')
+                    ->limit(1)
+                    ->get()
+                    ->getRowArray();
+
+                if ($prevRow) {
+                    $this->db->table('employee_shifts')
+                        ->where('id', (int) $prevRow['id'])
+                        ->update([
+                            'effective_to' => null,
+                            'updated_at'   => $now,
+                        ]);
+                }
+            }
+        }
+
+        $this->db->transComplete();
+    }
+
     private function formatShiftPayload(array $row): array
     {
         $metrics = ShiftModel::calculateShiftMetrics(

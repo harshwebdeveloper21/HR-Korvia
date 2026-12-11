@@ -285,6 +285,8 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
     .sc-act-approve { background: #16a34a; color: #fff; }
     .sc-act-reject  { background: #fee2e2; color: #dc2626; }
     .sc-act-cancel  { background: #f1f5f9; color: #475569; }
+    .sc-act-edit    { background: #eff6ff; color: #2563eb; }
+    .sc-act-delete  { background: #fee2e2; color: #dc2626; }
     .sc-empty {
         text-align: center;
         padding: 36px 16px;
@@ -593,7 +595,7 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
         </form>
 
         <div class="sc-table-wrap">
-            <table class="sc-table" id="scTable">
+            <table class="sc-table" id="scTable" data-no-action-menu>
                 <thead>
                     <tr>
                         <th>#</th>
@@ -631,10 +633,11 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                                     'cancelled' => 'sc-cancelled',
                                     default     => 'sc-pending',
                                 };
-                                $isTemp   = (($r['change_type'] ?? 'permanent') === 'temporary');
-                                $isMine   = ((int) $r['user_id'] === $userId);
-                                $canAct   = $isApprover && $st === 'pending' && (!$isMine || in_array($role, ['admin', 'hr'], true));
-                                $canCancel = $isMine && $st === 'pending';
+                                $isTemp          = (($r['change_type'] ?? 'permanent') === 'temporary');
+                                $isMine          = ((int) $r['user_id'] === $userId);
+                                $canAct          = $isApprover && $st === 'pending' && (!$isMine || in_array($role, ['admin', 'hr'], true));
+                                $canCancel       = $isMine && $st === 'pending';
+                                $canModifyRecord = $canDirectChange || $canCancel;
                                 $avatar   = getUserProfileImage($r['profile_image'] ?? null);
                                 $fromLbl  = !empty($r['effective_from']) ? date('d M Y', strtotime($r['effective_from'])) : '-';
                                 $toLbl    = ($isTemp && !empty($r['effective_to'])) ? date('d M Y', strtotime($r['effective_to'])) : '';
@@ -653,6 +656,14 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                                 ]));
                             ?>
                             <tr class="sc-row"
+                                data-id="<?= (int) $r['id'] ?>"
+                                data-branch-id="<?= (int) ($r['branch_id'] ?? 0) ?>"
+                                data-curr-shift-id="<?= (int) ($r['current_shift_id'] ?? 0) ?>"
+                                data-curr-shift-time="<?= esc($r['current_shift_time'] ?? '') ?>"
+                                data-req-shift-id="<?= (int) ($r['requested_shift_id'] ?? 0) ?>"
+                                data-change-type="<?= esc((string) ($r['change_type'] ?? 'permanent')) ?>"
+                                data-effective-from="<?= esc((string) ($r['effective_from'] ?? '')) ?>"
+                                data-effective-to="<?= esc((string) ($r['effective_to'] ?? '')) ?>"
                                 data-search="<?= esc($searchIndex) ?>"
                                 data-emp="<?= esc($r['employee_name'] ?? '') ?>"
                                 data-code="<?= esc($r['emp_code'] ?? '') ?>"
@@ -713,8 +724,8 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                                     <span class="sc-badge <?= $stCls ?>"><?= esc($r['status']) ?></span>
                                 </td>
                                 <td style="text-align:center;">
-                                    <?php if ($canAct || $canCancel): ?>
-                                        <div class="d-inline-flex gap-1 align-items-center">
+                                    <?php if ($canAct || $canCancel || $canModifyRecord): ?>
+                                        <div class="d-inline-flex gap-1 align-items-center justify-content-center">
                                             <?php if ($canAct): ?>
                                                 <button type="button"
                                                         class="sc-act-btn sc-act-approve"
@@ -729,7 +740,21 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
                                                     <i class="mdi mdi-close"></i>
                                                 </button>
                                             <?php endif; ?>
-                                            <?php if ($canCancel): ?>
+                                            <?php if ($canModifyRecord): ?>
+                                                <button type="button"
+                                                        class="sc-act-btn sc-act-edit"
+                                                        title="Edit Shift Change"
+                                                        onclick="openEditShiftChangeModal(this)">
+                                                    <i class="mdi mdi-pencil"></i>
+                                                </button>
+                                                <button type="button"
+                                                        class="sc-act-btn sc-act-delete"
+                                                        title="Delete Shift Change"
+                                                        onclick="handleDeleteShiftChange(<?= (int) $r['id'] ?>, '<?= esc($r['employee_name'] ?? '', 'js') ?>', '<?= esc($st, 'js') ?>')">
+                                                    <i class="mdi mdi-delete-outline"></i>
+                                                </button>
+                                            <?php endif; ?>
+                                            <?php if ($canCancel && !$canModifyRecord): ?>
                                                 <button type="button"
                                                         class="sc-act-btn sc-act-cancel"
                                                         title="Cancel My Request"
@@ -945,10 +970,91 @@ $currentShiftId  = (int) ($myCurrentShift['shift_id'] ?? 0);
 </div>
 <?php endif; ?>
 
+<!-- Edit Shift Change Modal -->
+<div class="modal fade sc-modal" id="scEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold mb-0"><i class="mdi mdi-pencil-outline me-1"></i> Edit Shift Change</h5>
+                <button type="button" class="sc-modal-x" data-bs-dismiss="modal" aria-label="Close"><i class="mdi mdi-close"></i></button>
+            </div>
+            <form id="scEditForm">
+                <input type="hidden" name="request_id" id="editRequestId" value="">
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold small">Employee</label>
+                        <div class="p-2 rounded" style="background:#f8fafc;border:1px solid #cbd5e1;">
+                            <div class="fw-bold text-dark" id="editEmpNameLabel" style="font-size:13.5px;">-</div>
+                            <div class="text-muted small" id="editEmpMetaLabel"></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label fw-semibold small">Current Shift</label>
+                            <div class="p-2 rounded" style="background:#f8fafc;border:1px solid #cbd5e1;min-height:40px;">
+                                <div class="fw-bold text-dark" id="editCurrShiftLabel" style="font-size:13px;line-height:1.25;">-</div>
+                                <div class="text-muted" id="editCurrShiftTime" style="font-size:11px;display:none;"></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-7">
+                            <label class="form-label fw-semibold small">Change Shift <span class="text-danger">*</span></label>
+                            <select name="requested_shift_id" id="editShiftId" class="form-select" required>
+                                <option value="">Select Shift</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold small">Change Type <span class="text-danger">*</span></label>
+                        <div class="sc-radio-group">
+                            <label class="sc-radio-card is-selected" id="editPermCard" for="editTypePerm">
+                                <input type="radio" name="change_type" id="editTypePerm" value="permanent" checked onchange="toggleDateTo('edit', false)">
+                                <span>
+                                    <span class="sc-radio-title">Permanent</span>
+                                    <span class="sc-radio-hint">Ongoing shift switch</span>
+                                </span>
+                            </label>
+                            <label class="sc-radio-card" id="editTempCard" for="editTypeTemp">
+                                <input type="radio" name="change_type" id="editTypeTemp" value="temporary" onchange="toggleDateTo('edit', true)">
+                                <span>
+                                    <span class="sc-radio-title">Temporary</span>
+                                    <span class="sc-radio-hint">Specific date range</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col">
+                            <label class="form-label fw-semibold small">Effective From <span class="text-danger">*</span></label>
+                            <input type="date" name="effective_from" id="editFromDate" class="form-control" required>
+                        </div>
+                        <div class="col" id="editToDateCol" style="display:none;">
+                            <label class="form-label fw-semibold small">Effective To <span class="text-danger">*</span></label>
+                            <input type="date" name="effective_to" id="editToDate" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="form-label fw-semibold small">Reason / Note</label>
+                        <textarea name="reason" id="editReason" class="form-control" rows="2" placeholder="Optional reason for shift change..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="sc-modal-close" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" id="editSubmitBtn" class="sc-btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 let scCsrfToken = '<?= csrf_hash() ?>';
 const scShiftsByBranch = <?= json_encode($shiftsByBranch ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 const scAllActiveShifts = <?= json_encode($allActiveShifts ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+const scMyBranchShifts = <?= json_encode($myBranchShifts ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 const scAllowCrossBranch = <?= in_array($role, ['admin', 'hr'], true) ? 'true' : 'false' ?>;
 
 function toggleDateTo(prefix, show) {
@@ -1144,8 +1250,126 @@ function handleShiftAction(requestId, action, empName, shiftName) {
     }
 }
 
+function openEditShiftChangeModal(btn) {
+    const row = btn ? btn.closest('tr.sc-row') : null;
+    if (!row) return;
+
+    const reqId = row.getAttribute('data-id') || '';
+    const branchId = row.getAttribute('data-branch-id') || '';
+    const branchName = row.getAttribute('data-branch') || 'Branch';
+    const deptName = row.getAttribute('data-dept') || '';
+    const empName = row.getAttribute('data-emp') || '';
+    const empCode = row.getAttribute('data-code') || '';
+    const currShift = row.getAttribute('data-from-shift') || 'Unassigned';
+    const currTime = row.getAttribute('data-curr-shift-time') || '';
+    const reqShiftId = row.getAttribute('data-req-shift-id') || '';
+    const changeType = (row.getAttribute('data-change-type') || 'permanent').toLowerCase();
+    const effFrom = row.getAttribute('data-effective-from') || '';
+    const effTo = row.getAttribute('data-effective-to') || '';
+    const reason = row.getAttribute('data-reason') || '';
+
+    document.getElementById('editRequestId').value = reqId;
+    document.getElementById('editEmpNameLabel').textContent = empName ? (empName + (empCode ? ' (' + empCode + ')' : '')) : 'My Request';
+    document.getElementById('editEmpMetaLabel').textContent = [branchName, deptName].filter(Boolean).join(' • ');
+    document.getElementById('editCurrShiftLabel').textContent = currShift;
+    const currTimeEl = document.getElementById('editCurrShiftTime');
+    if (currTimeEl) {
+        currTimeEl.textContent = (currTime && currTime !== '-') ? currTime : '';
+        currTimeEl.style.display = (currTime && currTime !== '-') ? '' : 'none';
+    }
+
+    const editShiftSel = document.getElementById('editShiftId');
+    editShiftSel.innerHTML = '<option value="">Select Shift</option>';
+    const sameBranchList = (scShiftsByBranch[branchId] && scShiftsByBranch[branchId].length)
+        ? scShiftsByBranch[branchId]
+        : (scMyBranchShifts || []);
+    const otherBranchList = scAllowCrossBranch
+        ? scAllActiveShifts.filter(function (s) { return String(s.branch_id) !== String(branchId); })
+        : [];
+
+    if (sameBranchList.length) {
+        const ogSame = document.createElement('optgroup');
+        ogSame.label = branchName;
+        sameBranchList.forEach(function (s) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.shift_name + ' (' + s.time_label + ')';
+            ogSame.appendChild(opt);
+        });
+        editShiftSel.appendChild(ogSame);
+    }
+    if (otherBranchList.length) {
+        const ogOther = document.createElement('optgroup');
+        ogOther.label = 'Other Branches';
+        otherBranchList.forEach(function (s) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.shift_name + ' (' + s.time_label + ') - ' + s.branch_name;
+            ogOther.appendChild(opt);
+        });
+        editShiftSel.appendChild(ogOther);
+    }
+    editShiftSel.value = reqShiftId;
+
+    const isTemp = changeType === 'temporary';
+    document.getElementById('editTypePerm').checked = !isTemp;
+    document.getElementById('editTypeTemp').checked = isTemp;
+    document.getElementById('editFromDate').value = effFrom;
+    document.getElementById('editToDate').value = isTemp ? effTo : '';
+    toggleDateTo('edit', isTemp);
+    if (isTemp && effTo) {
+        document.getElementById('editToDate').value = effTo;
+    }
+    document.getElementById('editReason').value = reason;
+
+    const modalEl = document.getElementById('scEditModal');
+    if (modalEl.parentNode !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function handleDeleteShiftChange(requestId, empName, status) {
+    const isApproved = String(status || '').toLowerCase() === 'approved';
+    const msg = isApproved
+        ? ('Delete this approved shift change for ' + (empName || 'this employee') + '? This will also revert their applied shift assignment.')
+        : ('Are you sure you want to delete this shift change record' + (empName ? (' for ' + empName) : '') + '?');
+
+    const runDelete = function () {
+        postShiftChangeJson('<?= base_url('shift-change/delete') ?>', { request_id: requestId })
+        .then(d => {
+            if (d && d.csrf_hash) scCsrfToken = d.csrf_hash;
+            if (d && d.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'Deleted', text: d.message, timer: 1300, showConfirmButton: false })
+                    .then(() => location.reload());
+            } else {
+                showScAlert('error', 'Delete Failed', (d && d.message) || 'Could not delete shift change record.');
+            }
+        })
+        .catch(() => showScAlert('error', 'Error', 'Network or server error occurred.'));
+    };
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Delete Shift Change?',
+            text: msg,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete',
+            confirmButtonColor: '#dc2626',
+            customClass: { cancelButton: 'btn btn-light' }
+        }).then(function (res) {
+            if (res.isConfirmed) {
+                runDelete();
+            }
+        });
+    } else if (confirm(msg)) {
+        runDelete();
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
-    [['reqFromDate', 'reqToDate'], ['directFromDate', 'directToDate']].forEach(function (pair) {
+    [['reqFromDate', 'reqToDate'], ['directFromDate', 'directToDate'], ['editFromDate', 'editToDate']].forEach(function (pair) {
         const fromEl = document.getElementById(pair[0]);
         const toEl = document.getElementById(pair[1]);
         if (fromEl && toEl) {
@@ -1198,6 +1422,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     if (btn) btn.disabled = false;
                     showScAlert('error', 'Could Not Update', (d && d.message) || 'Failed to apply shift change.');
+                }
+            })
+            .catch(() => {
+                if (btn) btn.disabled = false;
+                showScAlert('error', 'Error', 'Request failed. Please try again.');
+            });
+        });
+    }
+
+    const editForm = document.getElementById('scEditForm');
+    if (editForm) {
+        editForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('editSubmitBtn');
+            if (btn) btn.disabled = true;
+            postShiftChangeJson('<?= base_url('shift-change/update') ?>', formToObject(editForm))
+            .then(d => {
+                if (d && d.csrf_hash) scCsrfToken = d.csrf_hash;
+                if (d && d.status === 'success') {
+                    Swal.fire({ icon: 'success', title: 'Updated', text: d.message, timer: 1400, showConfirmButton: false })
+                        .then(() => location.reload());
+                } else {
+                    if (btn) btn.disabled = false;
+                    showScAlert('error', 'Update Failed', (d && d.message) || 'Could not update shift change record.');
                 }
             })
             .catch(() => {
