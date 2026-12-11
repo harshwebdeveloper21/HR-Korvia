@@ -828,7 +828,7 @@ class PayrollController extends ResourceController
         $satHalfDayDates = $this->getSaturdayHalfDayDates($month, $year, $rules);
         $halfDayRows = $attendanceModel
             ->where("user_id", $userId)
-            ->where("status", "half-day")
+            ->whereIn("status", ["half-day", "half_day", "half day"])
             ->where("date >=", $startOfMonth)
             ->where("date <=", $endOfMonth)
             ->findAll();
@@ -900,6 +900,8 @@ class PayrollController extends ResourceController
     {
         $month = (int) $this->request->getPost("month");
         $year = (int) $this->request->getPost("year");
+        $userIdRaw = $this->request->getPost("user_id");
+        $userId = ($userIdRaw !== null && $userIdRaw !== '' && (int) $userIdRaw > 0) ? (int) $userIdRaw : null;
 
         if ($month < 1 || $month > 12 || $year < 2000) {
             return $this->response->setJSON([
@@ -910,7 +912,7 @@ class PayrollController extends ResourceController
 
         $companyRulesModel = new CompanyRulesModel();
         $holidayCalendarModel = new HolidayCalendarModel();
-        $rules = $this->resolveRulesForUser(null);
+        $rules = $this->resolveRulesForUser($userId);
 
         $startOfMonth = sprintf("%04d-%02d-01", $year, $month);
         $endOfMonth = date("Y-m-t", strtotime($startOfMonth));
@@ -986,7 +988,7 @@ class PayrollController extends ResourceController
         $halfDayRows = $attendanceModel
             ->select("work_hours, date, status, check_in_time, check_out_time")
             ->where("user_id", $userId)
-            ->where("status", "half-day")
+            ->whereIn("status", ["half-day", "half_day", "half day"])
             ->where("date >=", $startOfMonth)
             ->where("date <=", $endOfMonth)
             ->findAll();
@@ -1335,12 +1337,6 @@ class PayrollController extends ResourceController
                 } elseif (in_array($satOffType, ["alternate-even", "alternate-odd", "custom"])) {
                     $workingDays -= $satOffCount;
                 }
-            } else {
-                if ($satOffType == "all") {
-                    $workingDays -= $saturdays;
-                } elseif (in_array($satOffType, ["alternate-even", "alternate-odd", "custom"])) {
-                    $workingDays -= $satOffCount;
-                }
             }
 
             // Exclude holidays from working days so holiday counts as present (no deduction)
@@ -1349,7 +1345,7 @@ class PayrollController extends ResourceController
                 if ($d === 0 && ($rules["sunday_off"] ?? 0) == 1) {
                     continue;
                 }
-                if ($d === 6 && ($rules["saturday_off_enabled"] ?? 0) == 1) {
+                if ($d === 6 && $this->isSaturdayWeekOff(substr((string) $hd, 0, 10), $rules)) {
                     continue;
                 }
                 $workingDays--;
@@ -1444,13 +1440,11 @@ class PayrollController extends ResourceController
     private function isSaturdayWeekOff(string $dateStr, array $rules): bool
     {
         $satOffEnabled = !empty($rules['saturday_off_enabled']) && $rules['saturday_off_enabled'] == 1;
-        $satOffType    = $rules['saturday_off_type'] ?? 'all';
-
-        if (!$satOffEnabled && $satOffType === 'all') {
-            // Even if the toggle is off, if type is 'all' it was historically treated as off
-            // Guard: only count as week-off when explicitly enabled OR type is 'all'
+        if (!$satOffEnabled) {
+            return false;
         }
 
+        $satOffType = $rules['saturday_off_type'] ?? 'all';
         if ($satOffType === 'all') {
             return true; // every Saturday is a week-off
         }
@@ -2321,17 +2315,53 @@ class PayrollController extends ResourceController
                 $emp["salary"] = (float) $payroll["salary_amount"];
             }
 
-            $emp["per_day"] = round($emp["salary"] / $workingDays, 2);
-            $emp["per_hour"] = round($emp["salary"] / ($workingDays * $workingHoursPerDay), 2);
+            $perDayExact = $workingDays > 0 ? ((float) $emp["salary"] / $workingDays) : 0.0;
+            $emp["per_day_exact"] = $perDayExact;
+            $emp["per_day"] = round($perDayExact, 2);
+            $emp["per_hour"] = ($workingDays > 0 && $workingHoursPerDay > 0)
+                ? round((float) $emp["salary"] / ($workingDays * $workingHoursPerDay), 2)
+                : 0.0;
 
-            $empRules = $this->resolveRulesForUser((int) $emp["user_id"]);
-            $ruleTaxAmount = $this->calculateTaxForSalary((float) $emp["salary"], $empRules);
+            $overrideGroupId     = ($payroll && !empty($payroll['salary_group_id'])) ? (int) $payroll['salary_group_id'] : null;
+            $overrideSalaryType  = ($payroll && !empty($payroll['salary_type'])) ? (string) $payroll['salary_type'] : null;
+            $overrideFormulaMode = ($payroll && !empty($payroll['formula_mode']) && in_array($payroll['formula_mode'], ['korvia_statutory', 'standard_40_10'], true))
+                ? (string) $payroll['formula_mode']
+                : null;
+            $overrideEsicMode    = ($payroll && !empty($payroll['esic_mode'])) ? (string) $payroll['esic_mode'] : null;
+
+            $statutory = $this->resolveStatutoryForEmployee(
+                (int) $emp["user_id"],
+                (float) $emp["salary"],
+                $overrideGroupId,
+                $overrideSalaryType,
+                $overrideFormulaMode,
+                $overrideEsicMode
+            );
+
+            $emp["salary_group_id"]              = $statutory["salary_group_id"];
+            $emp["salary_type"]                  = $statutory["salary_type"] ?: "monthly_per_day";
+            $emp["formula_mode"]                 = $statutory["formula_mode"];
+            $emp["esic_mode"]                    = $statutory["esic_mode"];
+            $emp["basic_salary"]                 = (float) ($statutory["basic_salary"] ?? 0);
+            $emp["hra"]                          = (float) ($statutory["hra"] ?? 0);
+            $emp["statutory_bonus"]              = (float) ($statutory["statutory_bonus"] ?? 0);
+            $emp["other_allowance"]              = (float) ($statutory["other_allowance"] ?? 0);
+            $emp["pf_employee"]                  = (float) ($statutory["pf_employee"] ?? 0);
+            $emp["pf_employer"]                  = (float) ($statutory["pf_employer"] ?? 0);
+            $emp["esic_employee"]                = (float) ($statutory["esic_employee"] ?? 0);
+            $emp["esic_employer"]                = (float) ($statutory["esic_employer"] ?? 0);
+            $emp["pt_amount"]                    = (float) ($statutory["pt_amount"] ?? 0);
+            $emp["total_employee_deductions"]    = (float) ($statutory["total_employee_deductions"] ?? 0);
+            $emp["total_employer_contributions"] = (float) ($statutory["total_employer_contributions"] ?? 0);
+            $emp["company_ctc"]                  = (float) ($statutory["company_ctc"] ?? 0);
+            $emp["annual_company_ctc"]           = (float) ($statutory["annual_company_ctc"] ?? 0);
+
+            $ruleTaxAmount = $emp["pt_amount"];
             $emp["tax_amount"] = $ruleTaxAmount;
             $emp["tax_deduction"] = $ruleTaxAmount;
-            $emp["tax"] =
-                $ruleTaxAmount > 0
-                    ? "₹" . (fmod($ruleTaxAmount, 1) !== 0.0 ? number_format($ruleTaxAmount, 2) : number_format($ruleTaxAmount, 0))
-                    : "No Tax";
+            $emp["tax"] = $ruleTaxAmount > 0
+                ? "₹" . (fmod($ruleTaxAmount, 1) !== 0.0 ? number_format($ruleTaxAmount, 2) : number_format($ruleTaxAmount, 0))
+                : "₹0";
 
             // ── Extra Day (Sat/Sun attendance on week-off days) ──────────────────
             // Saturday week-off: partial work (<working_hours_per_day) = 0.5 extra;
@@ -2435,26 +2465,25 @@ class PayrollController extends ResourceController
                     }
                 }
 
-                // For the management page, we ensure deductions match the counts shown to fix 
-                // inconsistencies (e.g., leaves=1 but deduction=0).
-                $suggestedBaseDed = ($emp["leaves"] * $emp["per_day"]) + ($emp["half_days"] * ($emp["per_day"] / 2));
-                $paidLeaveCredit = ($emp["used_paid_leaves"] + $emp["used_sick_leaves"]) * $emp["per_day"];
+                // For the management page, ensure leave deductions match counts and round to whole rupee like Add Payroll.
+                $suggestedBaseDed = ($emp["leaves"] * $perDayExact) + ($emp["half_days"] * ($perDayExact / 2));
+                $paidLeaveCredit = ($emp["used_paid_leaves"] + $emp["used_sick_leaves"]) * $perDayExact;
 
                 $storedDed = (float) ($payroll["salary_deduction"] ?? 0);
-                // Override if stored deduction is 0 but leaves/half-days exist
-                if ($storedDed == 0 && ($emp["leaves"] > 0 || $emp["half_days"] > 0)) {
-                    $emp["salary_deduction"] = round(max($suggestedBaseDed - $paidLeaveCredit, 0), 2);
+                if ($emp["salary_type"] === "fixed_monthly") {
+                    $emp["salary_deduction"] = 0.0;
+                } elseif ($storedDed == 0 && ($emp["leaves"] > 0 || $emp["half_days"] > 0)) {
+                    $emp["salary_deduction"] = (float) round(max($suggestedBaseDed - $paidLeaveCredit, 0), 0);
                 } else {
-                    $emp["salary_deduction"] = round($storedDed, 2);
+                    $emp["salary_deduction"] = (float) round($storedDed, 0);
                 }
 
-                // Tax is governed by Company Rules based on current salary
+                // PT is governed by Salary Group / Gujarat PT guideline (Gross >= 12000)
                 $emp["tax_deduction"] = $ruleTaxAmount;
                 $emp["tax_amount"] = $ruleTaxAmount;
-                $emp["tax"] =
-                    $ruleTaxAmount > 0
-                        ? "₹" . (fmod($ruleTaxAmount, 1) !== 0.0 ? number_format($ruleTaxAmount, 2) : number_format($ruleTaxAmount, 0))
-                        : "No Tax";
+                $emp["tax"] = $ruleTaxAmount > 0
+                    ? "₹" . (fmod($ruleTaxAmount, 1) !== 0.0 ? number_format($ruleTaxAmount, 2) : number_format($ruleTaxAmount, 0))
+                    : "₹0";
 
                 $emp["overtime_pay"] = round((float) ($payroll["overtime_pay"] ?? 0), 2);
                 $emp["total_overtime_hours"] = (float) ($payroll["total_overtime_hours"] ?? 0);
@@ -2465,7 +2494,12 @@ class PayrollController extends ResourceController
 
                 $savedSalary = (float) ($payroll["salary_amount"] ?? $emp["salary"]);
                 $savedSalaryDed = (float) ($payroll["salary_deduction"] ?? 0);
-                $savedTax = round((float) ($payroll["tax_deduction"] ?? 0), 2);
+                $savedTax = round((float) ($payroll["tax_deduction"] ?? ($payroll["pt_amount"] ?? 0)), 2);
+                $savedPfEmp = (float) ($payroll["pf_employee"] ?? 0);
+                $savedEsicEmp = (float) ($payroll["esic_employee"] ?? 0);
+                $savedAdjustment = (float) ($payroll["adjustment_amount"] ?? 0);
+                $emp["adjustment_amount"] = $savedAdjustment;
+                $emp["adjustment_remark"] = $payroll["adjustment_remark"] ?? '';
                 $savedOvertime = (float) ($payroll["overtime_pay"] ?? 0);
                 $savedNetSalary = round((float) ($payroll["net_salary"] ?? 0), 2);
 
@@ -2484,8 +2518,11 @@ class PayrollController extends ResourceController
                     $savedSalary
                     - $savedSalaryDed
                     - $savedTax
+                    - $savedPfEmp
+                    - $savedEsicEmp
                     + $savedOvertime
-                    + $savedIncentive,
+                    + $savedIncentive
+                    + $savedAdjustment,
                     2
                 );
 
@@ -2495,21 +2532,24 @@ class PayrollController extends ResourceController
                     $savedExtraDayPay = round($savedNetSalary - $savedBaseNetSalary, 2);
                 }
 
-                // Current base net salary using current salary, current salary_deduction, rule tax, overtime, and incentive
-                $baseNetSalary = round(
+                // Current base net salary matching Add Payroll rules
+                $baseNetRaw = max(
                     $emp["salary"]
                     - $emp["salary_deduction"]
-                    - $emp["tax_deduction"]
+                    - $emp["pt_amount"]
+                    - $emp["pf_employee"]
+                    - $emp["esic_employee"]
                     + ($emp["overtime_pay"] ?? 0)
-                    + $savedIncentive,
-                    2
+                    + $savedIncentive
+                    + $savedAdjustment,
+                    0.0
                 );
 
                 if ($savedExtraDayPay > 0) {
                     $emp["extra_day_pay"] = $savedExtraDayPay;
-                    $emp["net_salary"] = round($baseNetSalary + $savedExtraDayPay, 2);
+                    $emp["net_salary"] = (float) roundSalary($baseNetRaw + $savedExtraDayPay);
                 } else {
-                    $emp["net_salary"] = $baseNetSalary;
+                    $emp["net_salary"] = (float) roundSalary($baseNetRaw);
                     // Keep extra_day_pay as the default calculation (what they could add),
                     // but don't add it to net_salary until they click save in the modal.
                 }
@@ -2530,7 +2570,7 @@ class PayrollController extends ResourceController
                 $halfDayRows = $attendanceModel
                     ->select("work_hours, status, date, check_in_time, check_out_time")
                     ->where("user_id", $emp["user_id"])
-                    ->where("status", "half-day")
+                    ->whereIn("status", ["half-day", "half_day", "half day"])
                     ->where("date >=", $startOfMonth)
                     ->where("date <=", $endOfMonth)
                     ->findAll();
@@ -2548,7 +2588,7 @@ class PayrollController extends ResourceController
                 $unpaidFullDays = max($totalLeaves - $fullDaysCoveredByPaidLeave, 0);
                 $unpaidHalfDays = max($emp["half_days"] - $halfDaysCoveredByPaidLeave, 0);
 
-                $fullDayDeduction = $unpaidFullDays * $emp["per_day"];
+                $fullDayDeduction = $unpaidFullDays * $perDayExact;
 
                 // Half-day deduction based on missing hours (same logic as breakdown)
                 $halfDayMissingHoursTotal = 0.0;
@@ -2582,7 +2622,9 @@ class PayrollController extends ResourceController
                     ? round($halfDayMissingHoursTotal * $perHourRateForHalfDay, 2)
                     : 0;
 
-                $leaveHalfDeduction = $fullDayDeduction + $halfDayDeduction;
+                $leaveHalfDeduction = ($emp["salary_type"] === "fixed_monthly")
+                    ? 0.0
+                    : ($fullDayDeduction + $halfDayDeduction);
 
                 // Late arrival is tracked for info only – NOT deducted from salary
                 $lateDeduction = 0;
@@ -2608,27 +2650,34 @@ class PayrollController extends ResourceController
                 }
 
                 $emp["late_deduction"] = 0; // late arrival not deducted
-                $baseFullDayDeduction = $totalLeaves * $emp["per_day"];
-                $baseLeaveHalfDeduction = $baseFullDayDeduction + $halfDayDeduction;
+                $baseFullDayDeduction = $totalLeaves * $perDayExact;
+                $baseLeaveHalfDeduction = ($emp["salary_type"] === "fixed_monthly")
+                    ? 0.0
+                    : ($baseFullDayDeduction + $halfDayDeduction);
                 $emp["base_deduction"] = round($baseLeaveHalfDeduction, 2);
                 $emp["overtime_pay"] = $overtimePay;
                 $emp["total_overtime_hours"] = round($overtimeSeconds / 3600, 2);
-                $emp["salary_deduction"] = round($leaveHalfDeduction, 2);
-                $emp["tax_deduction"] = $emp["tax_amount"];
+                $emp["salary_deduction"] = (float) round($leaveHalfDeduction, 0);
+                $emp["tax_deduction"] = $emp["pt_amount"];
+                $emp["adjustment_amount"] = 0.0;
+                $emp["adjustment_remark"] = '';
                 $incSummary = $this->getEmployeeMonthlyIncentiveSummary(
                     (int) $emp["user_id"],
                     sprintf("%04d-%02d", $year, $monthNum)
                 );
                 $emp["incentive_amount"] = $incSummary['amount'];
                 $emp["incentive_percentage"] = $incSummary['percentage'];
-                $emp["net_salary"] = round(
+                $netSalaryRaw = max(
                     $emp["salary"]
                     - $emp["salary_deduction"]
-                    - $emp["tax_deduction"]
+                    - $emp["pt_amount"]
+                    - $emp["pf_employee"]
+                    - $emp["esic_employee"]
                     + ($emp["overtime_pay"] ?? 0)
                     + $emp["incentive_amount"],
-                    2,
+                    0.0
                 );
+                $emp["net_salary"] = (float) roundSalary($netSalaryRaw);
             }
 
             $leaveBalance = $employeeLeaveModel
@@ -2657,7 +2706,7 @@ class PayrollController extends ResourceController
             );
 
             // Calculate Total Adjustment (Additions - Deductions)
-            $emp['total_adjustment'] = ($emp['overtime_pay'] ?? 0) - ($emp['salary_deduction'] ?? 0) - ($emp['tax_deduction'] ?? 0);
+            $emp['total_adjustment'] = ($emp['overtime_pay'] ?? 0) + ($emp['adjustment_amount'] ?? 0) - ($emp['salary_deduction'] ?? 0) - ($emp['pt_amount'] ?? 0) - ($emp['pf_employee'] ?? 0) - ($emp['esic_employee'] ?? 0);
         }
 
         return view("payroll/salary-details", [
@@ -2684,12 +2733,11 @@ class PayrollController extends ResourceController
         $netSalaries = $request->getPost("net_salary");
         $overtime_pay = $request->getPost("overtime_pay");
         $total_overtime_hours = $request->getPost("total_overtime_hours");
+        $extra_day_pay = $request->getPost("extra_day_pay") ?? [];
         $month = $request->getPost("month");
 
         $payrollModel = new \App\Models\PayrollModel();
         $employeeLeaveModel = new EmployeeLeaveModel();
-        $companyRulesModel = new \App\Models\CompanyRulesModel();
-        $rules = $this->resolveRulesForUser(null);
         $db = \Config\Database::connect();
 
         $db->transBegin();
@@ -2713,27 +2761,87 @@ class PayrollController extends ResourceController
                     $existing
                 );
 
-                // Determine tax deduction based on branch/company rules
-                $empRules = $this->resolveRulesForUser((int) $empId);
-                $taxDeduction = $this->calculateTaxForSalary((float) $salaries[$index], $empRules);
+                $grossSalary = (float) ($salaries[$index] ?? 0);
+                $overrideGroupId     = $existing && !empty($existing["salary_group_id"]) ? (int) $existing["salary_group_id"] : null;
+                $overrideSalaryType  = $existing && !empty($existing["salary_type"]) ? (string) $existing["salary_type"] : null;
+                $overrideFormulaMode = $existing && !empty($existing["formula_mode"]) && in_array($existing["formula_mode"], ["korvia_statutory", "standard_40_10"], true)
+                    ? (string) $existing["formula_mode"]
+                    : null;
+                $overrideEsicMode    = $existing && !empty($existing["esic_mode"]) ? (string) $existing["esic_mode"] : null;
+
+                $statutory = $this->resolveStatutoryForEmployee(
+                    (int) $empId,
+                    $grossSalary,
+                    $overrideGroupId,
+                    $overrideSalaryType,
+                    $overrideFormulaMode,
+                    $overrideEsicMode
+                );
+
+                $effectiveSalaryType = $statutory["salary_type"] ?: "monthly_per_day";
+                $deductionAmt = ($effectiveSalaryType === "fixed_monthly")
+                    ? 0.0
+                    : (float) round((float) ($deductions[$index] ?? 0), 0);
+                $pfEmployee   = (float) ($statutory["pf_employee"] ?? 0);
+                $pfEmployer   = (float) ($statutory["pf_employer"] ?? 0);
+                $esicEmployee = (float) ($statutory["esic_employee"] ?? 0);
+                $esicEmployer = (float) ($statutory["esic_employer"] ?? 0);
+                $ptAmount     = (float) ($statutory["pt_amount"] ?? 0);
                 $incentiveAmt = $this->getEmployeeMonthlyIncentive((int) $empId, (string) $month);
+                $overtimeAmt  = isset($overtime_pay[$index]) ? (float) $overtime_pay[$index] : 0.0;
+                $extraDayAmt  = isset($extra_day_pay[$index]) ? (float) $extra_day_pay[$index] : 0.0;
+                $existingAdj  = $existing ? (float) ($existing["adjustment_amount"] ?? 0) : 0.0;
+                $existingRem  = $existing ? ($existing["adjustment_remark"] ?? null) : null;
+
+                $computedNetRaw = max(
+                    $grossSalary
+                    - $deductionAmt
+                    - $pfEmployee
+                    - $esicEmployee
+                    - $ptAmount
+                    + $overtimeAmt
+                    + $extraDayAmt
+                    + $incentiveAmt
+                    + $existingAdj,
+                    0.0
+                );
+                $roundedNet = (float) roundSalary($computedNetRaw);
 
                 $data = [
                     "user_id" => $empId,
                     "month_year" => $month,
-                    "salary_amount" => $salaries[$index],
+                    "salary_amount" => $grossSalary,
+                    "salary_group_id" => $statutory["salary_group_id"],
+                    "salary_type" => $effectiveSalaryType,
+                    "formula_mode" => $statutory["formula_mode"],
+                    "esic_mode" => $statutory["esic_mode"],
+                    "basic_salary" => (float) ($statutory["basic_salary"] ?? 0),
+                    "hra" => (float) ($statutory["hra"] ?? 0),
+                    "statutory_bonus" => (float) ($statutory["statutory_bonus"] ?? 0),
+                    "other_allowance" => (float) ($statutory["other_allowance"] ?? 0),
+                    "pf_employee" => $pfEmployee,
+                    "pf_employer" => $pfEmployer,
+                    "esic_employee" => $esicEmployee,
+                    "esic_employer" => $esicEmployer,
+                    "pt_amount" => $ptAmount,
+                    "total_employee_deductions" => (float) ($statutory["total_employee_deductions"] ?? 0),
+                    "total_employer_contributions" => (float) ($statutory["total_employer_contributions"] ?? 0),
+                    "company_ctc" => (float) ($statutory["company_ctc"] ?? 0),
+                    "annual_company_ctc" => (float) ($statutory["annual_company_ctc"] ?? 0),
                     "total_leaves" => $leaves[$index],
                     "total_half_day" => $half_day[$index],
                     "used_paid_leaves" => $usedPaidLeaves,
                     "used_sick_leaves" => $usedSickLeaves,
                     "remaining_paid_leaves" => $remainingLeaves["paid_leave"],
                     "remaining_sick_leaves" => $remainingLeaves["casual_leave"],
-                    "salary_deduction" => $deductions[$index],
-                    "tax_deduction" => $taxDeduction,
+                    "salary_deduction" => $deductionAmt,
+                    "tax_deduction" => $ptAmount,
                     "incentive_amount" => $incentiveAmt,
-                    "net_salary" => $netSalaries[$index],
-                    "overtime_pay" => isset($overtime_pay[$index]) ? (float) $overtime_pay[$index] : 0,
+                    "net_salary" => $roundedNet,
+                    "overtime_pay" => $overtimeAmt,
                     "total_overtime_hours" => isset($total_overtime_hours[$index]) ? (float) $total_overtime_hours[$index] : 0,
+                    "adjustment_amount" => $existingAdj,
+                    "adjustment_remark" => $existingRem,
                     "payment_date" => $existing ? $existing["payment_date"] : date("Y-m-d H:i:s"),
                     "payment_status" => $existing ? $existing["payment_status"] : "Paid",
                 ];
@@ -2798,7 +2906,7 @@ class PayrollController extends ResourceController
         $leaveModel = new LeaveModel();
         $companyRulesModel = new CompanyRulesModel();
         $holidayCalendarModel = new HolidayCalendarModel();
-        $rules = $this->resolveRulesForUser(null);
+        $rules = $this->resolveRulesForUser((int) $userId);
         $workingHoursPerDay = (float) ($rules["working_hours_per_day"] ?? 8);
 
         $holidayRows = $holidayCalendarModel
@@ -2892,29 +3000,24 @@ class PayrollController extends ResourceController
             $dayOfWeek = (int) date("w", strtotime($dateStr)); // 0=Sun,6=Sat
 
             // Determine if this day is a non-working day (holiday/Sunday/Saturday-off).
-            $isHoliday = isset($holidayLookup[$dateStr]);
-            $isSundayOff = ($dayOfWeek === 0 && ($rules["sunday_off"] ?? 0) == 1);
-            $isSaturdayOff = false;
-            if (($rules["saturday_off_enabled"] ?? 0) == 1 && $dayOfWeek === 6) {
-                if (($rules["saturday_off_type"] ?? "") === "all") {
-                    $isSaturdayOff = true;
-                }
-            }
-            $isNonWorking = $isHoliday || $isSundayOff || $isSaturdayOff;
+            $isHoliday = isset($holidayLookup[$dateKey]);
+            $isWeekOff = $this->isWeekOffDay($dateKey, $rules);
+            $isNonWorking = $isHoliday || $isWeekOff;
 
             // Only treat a day as "absent" for payroll if:
             // - status is 'absent'
             // - it is a working day (not holiday/week off)
             // - it is NOT already covered by an approved leave
             if (
-                $row["status"] === "absent" &&
+                strtolower((string) ($row["status"] ?? "")) === "absent" &&
+                empty($row["check_in_time"]) &&
                 !$isNonWorking &&
                 empty($leaveCoveredDates[$dateKey]) &&
                 !$hasNonAbsentStatusForDate
             ) {
-                $absentDates[] = ["date" => $dateStr, "label" => date("d M Y", strtotime($dateStr))];
+                $absentDates[] = ["date" => $dateKey, "label" => date("d M Y", strtotime($dateKey))];
             }
-            if ($row["status"] === "half-day") {
+            if (in_array(strtolower((string) ($row["status"] ?? "")), ["half-day", "half_day", "half day"], true)) {
                 // Skip Saturdays that are company-wide scheduled half-days – those are
                 // not employee-specific absences and should not appear in the deduction breakdown.
                 if (isset($satBreakdownDates[$dateKey])) {
@@ -2966,7 +3069,7 @@ class PayrollController extends ResourceController
                     "missing_hours" => $missingHours,
                 ];
             }
-            if ($row["status"] != "half-day") {
+            if ($row["status"] != "half-day" && $row["status"] != "half_day" && $row["status"] != "half day") {
                 if (!empty($row["is_late"]) && (int) $row["late_minutes"] > 0) {
                     $mins = (int) $row["late_minutes"];
                     $lateList[] = [
@@ -3009,6 +3112,51 @@ class PayrollController extends ResourceController
         // Include inactive period in leave breakdown for inactive/resigned employees
         $empUserInfo = (new UserInfoModel())->where("user_id", $userId)->first();
         $empUserStatus = strtolower(trim($empUserInfo["status"] ?? "active"));
+
+        // Include unmarked working-day absences up to Today (IST) so breakdown matches countMonthlyLeaves()
+        $existingAbsentSet = array_flip(array_column($absentDates, "date"));
+        $attCheckInSet = [];
+        foreach ($attendance as $attRow) {
+            if (!empty($attRow["check_in_time"])) {
+                $attCheckInSet[substr((string) $attRow["date"], 0, 10)] = true;
+            }
+        }
+        $empJoin = !empty($empUserInfo["joining_date"]) ? substr(trim((string) $empUserInfo["joining_date"]), 0, 10) : null;
+        if ($empJoin && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $empJoin)) {
+            $empJoin = null;
+        }
+        $todayIst = (new \DateTimeImmutable("now", new \DateTimeZone("Asia/Kolkata")))->format("Y-m-d");
+        $reqMonth = $date->format("Y-m");
+        $todayMonth = substr($todayIst, 0, 7);
+        $cutoffAbs = ($reqMonth < $todayMonth) ? $endOfMonth : (($reqMonth === $todayMonth) ? min($endOfMonth, $todayIst) : "");
+        $startAbs  = ($empJoin && $empJoin > $startOfMonth) ? $empJoin : $startOfMonth;
+        if ($cutoffAbs !== "" && $startAbs <= $cutoffAbs) {
+            $curAbs = strtotime($startAbs);
+            $endAbs = strtotime($cutoffAbs);
+            while ($curAbs <= $endAbs) {
+                $ds = date("Y-m-d", $curAbs);
+                $stForDate = $statusesByDate[$ds] ?? [];
+                $hasNonAbs = false;
+                foreach ($stForDate as $sVal) {
+                    if ($sVal !== "absent" && $sVal !== "") {
+                        $hasNonAbs = true;
+                        break;
+                    }
+                }
+                if (
+                    !$hasNonAbs &&
+                    empty($attCheckInSet[$ds]) &&
+                    empty($leaveCoveredDates[$ds]) &&
+                    !isset($holidayLookup[$ds]) &&
+                    !$this->isWeekOffDay($ds, $rules) &&
+                    !isset($existingAbsentSet[$ds])
+                ) {
+                    $absentDates[] = ["date" => $ds, "label" => date("d M Y", $curAbs)];
+                    $existingAbsentSet[$ds] = true;
+                }
+                $curAbs = strtotime("+1 day", $curAbs);
+            }
+        }
         if (in_array($empUserStatus, ["inactive", "resigned", "fired", "removed"])) {
             $lastWorkingDay = !empty($empUserInfo["last_working_day"]) ? trim($empUserInfo["last_working_day"]) : null;
             $latestPunch = $attendanceModel
@@ -3331,26 +3479,80 @@ class PayrollController extends ResourceController
                 $existing
             );
 
-            $overrideGroupId    = $this->request->getPost("salary_group_id") ? (int) $this->request->getPost("salary_group_id") : null;
-            $overrideSalaryType = $this->request->getPost("salary_type") ? (string) $this->request->getPost("salary_type") : null;
-            $statutory          = $this->resolveStatutoryForEmployee((int) $userId, (float) $salary, $overrideGroupId, $overrideSalaryType);
-            $rawNet             = (float) ($this->request->getPost("net_salary") ?? 0);
-            $roundedNet         = (float) ceil(max(round($rawNet, 2), 0.0));
+            $overrideGroupId     = $this->request->getPost("salary_group_id")
+                ? (int) $this->request->getPost("salary_group_id")
+                : ($existing && !empty($existing["salary_group_id"]) ? (int) $existing["salary_group_id"] : null);
+            $overrideSalaryType  = $this->request->getPost("salary_type")
+                ? (string) $this->request->getPost("salary_type")
+                : ($existing && !empty($existing["salary_type"]) ? (string) $existing["salary_type"] : null);
+            $overrideFormulaMode = $this->request->getPost("formula_mode")
+                ? (string) $this->request->getPost("formula_mode")
+                : ($existing && !empty($existing["formula_mode"]) && in_array($existing["formula_mode"], ["korvia_statutory", "standard_40_10"], true)
+                    ? (string) $existing["formula_mode"]
+                    : null);
+            $overrideEsicMode    = $this->request->getPost("esic_mode")
+                ? (string) $this->request->getPost("esic_mode")
+                : ($existing && !empty($existing["esic_mode"]) ? (string) $existing["esic_mode"] : null);
+
+            $statutory = $this->resolveStatutoryForEmployee(
+                (int) $userId,
+                (float) $salary,
+                $overrideGroupId,
+                $overrideSalaryType,
+                $overrideFormulaMode,
+                $overrideEsicMode
+            );
+
+            $effectiveSalaryType = $statutory["salary_type"] ?: "monthly_per_day";
+            $deductionAmt = ($effectiveSalaryType === "fixed_monthly")
+                ? 0.0
+                : (float) round((float) ($this->request->getPost("deduction") ?? 0), 0);
+            $pfEmployee   = (float) ($statutory["pf_employee"] ?? 0);
+            $pfEmployer   = (float) ($statutory["pf_employer"] ?? 0);
+            $esicEmployee = (float) ($statutory["esic_employee"] ?? 0);
+            $esicEmployer = (float) ($statutory["esic_employer"] ?? 0);
+            $ptAmount     = (float) ($statutory["pt_amount"] ?? 0);
+            $incentiveAmt = $this->getEmployeeMonthlyIncentive((int) $userId, (string) $month);
+            $overtimeAmt  = (float) ($this->request->getPost("overtime_pay") ?? 0);
+            $extraDayAmt  = (float) ($this->request->getPost("extra_day_pay") ?? 0);
+            $adjAmt       = (float) ($this->request->getPost("adjustment_amount") ?? 0);
+
+            $computedNetRaw = max(
+                (float) $salary
+                - $deductionAmt
+                - $pfEmployee
+                - $esicEmployee
+                - $ptAmount
+                + $overtimeAmt
+                + $extraDayAmt
+                + $incentiveAmt
+                + $adjAmt,
+                0.0
+            );
+            $roundedNet = (float) roundSalary($computedNetRaw);
 
             $data = [
                 "user_id" => $userId,
                 "month_year" => $month,
-                "salary_amount" => $salary,
+                "salary_amount" => (float) $salary,
                 "salary_group_id" => $statutory["salary_group_id"],
-                "salary_type" => $statutory["salary_type"] ?: "monthly_per_day",
+                "salary_type" => $effectiveSalaryType,
+                "formula_mode" => $statutory["formula_mode"],
+                "esic_mode" => $statutory["esic_mode"],
                 "payable_days" => (float) ($this->request->getPost("payable_days") ?? 0),
                 "basic_salary" => (float) ($statutory["basic_salary"] ?? 0),
                 "hra" => (float) ($statutory["hra"] ?? 0),
                 "statutory_bonus" => (float) ($statutory["statutory_bonus"] ?? 0),
-                "pf_employee" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employee"] ?? 0) : 0.0,
-                "pf_employer" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employer"] ?? 0) : 0.0,
-                "esic_employee" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["esic_employee"] ?? 0) : 0.0,
-                "pt_amount" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : 0.0,
+                "other_allowance" => (float) ($statutory["other_allowance"] ?? 0),
+                "pf_employee" => $pfEmployee,
+                "pf_employer" => $pfEmployer,
+                "esic_employee" => $esicEmployee,
+                "esic_employer" => $esicEmployer,
+                "pt_amount" => $ptAmount,
+                "total_employee_deductions" => (float) ($statutory["total_employee_deductions"] ?? 0),
+                "total_employer_contributions" => (float) ($statutory["total_employer_contributions"] ?? 0),
+                "company_ctc" => (float) ($statutory["company_ctc"] ?? 0),
+                "annual_company_ctc" => (float) ($statutory["annual_company_ctc"] ?? 0),
                 "comp_off_used" => (float) ($this->request->getPost("comp_off_used") ?? 0),
                 "total_leaves" => $this->request->getPost("leaves"),
                 "total_half_day" => $this->request->getPost("half_day"),
@@ -3358,13 +3560,13 @@ class PayrollController extends ResourceController
                 "used_sick_leaves" => $usedSickLeaves,
                 "remaining_paid_leaves" => $remainingLeaves["paid_leave"],
                 "remaining_sick_leaves" => $remainingLeaves["casual_leave"],
-                "salary_deduction" => $this->request->getPost("deduction"),
-                "tax_deduction" => !empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : $taxDeduction,
-                "incentive_amount" => $this->getEmployeeMonthlyIncentive((int) $userId, (string) $month),
+                "salary_deduction" => $deductionAmt,
+                "tax_deduction" => $ptAmount,
+                "incentive_amount" => $incentiveAmt,
                 "net_salary" => $roundedNet,
-                "overtime_pay" => (float) ($this->request->getPost("overtime_pay") ?? 0),
+                "overtime_pay" => $overtimeAmt,
                 "total_overtime_hours" => (float) ($this->request->getPost("total_overtime_hours") ?? 0),
-                "adjustment_amount" => (float) ($this->request->getPost("adjustment_amount") ?? 0),
+                "adjustment_amount" => $adjAmt,
                 "adjustment_remark" => $this->request->getPost("adjustment_remark"),
                 "payment_date" => $existing ? $existing["payment_date"] : date("Y-m-d H:i:s"),
                 "payment_status" => $existing ? $existing["payment_status"] : "Paid",

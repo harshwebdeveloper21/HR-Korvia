@@ -2,15 +2,16 @@
 <?= $this->section("content") ?>
 <?php
 $isEdit       = !empty($incentive);
-$selectedDept = $isEdit ? ($incentive['department_id'] ?? 'all') : 'all';
-$selectedEmp  = $isEdit ? (int) ($incentive['employee_id'] ?? 0) : 0;
-$selectedMon  = $isEdit ? (int) ($incentive['month'] ?? date('n')) : (int) date('n');
-$selectedYr   = $isEdit ? (int) ($incentive['year'] ?? date('Y')) : (int) date('Y');
-$selectedType = $isEdit ? ($incentive['incentive_type'] ?? '') : '';
+$prefill      = $prefill ?? [];
+$selectedDept = $isEdit ? ($incentive['department_id'] ?? 'all') : ($prefill['department_id'] ?? 'all');
+$selectedEmp  = $isEdit ? (int) ($incentive['employee_id'] ?? 0) : (int) ($prefill['employee_id'] ?? 0);
+$selectedMon  = $isEdit ? (int) ($incentive['month'] ?? date('n')) : (int) ($prefill['month'] ?? date('n'));
+$selectedYr   = $isEdit ? (int) ($incentive['year'] ?? date('Y')) : (int) ($prefill['year'] ?? date('Y'));
+$selectedType = $isEdit ? ($incentive['incentive_type'] ?? '') : (string) ($prefill['incentive_type'] ?? '');
 $pctVal       = $isEdit ? number_format((float) ($incentive['percentage'] ?? 0), 2, '.', '') : '';
 $baseSalVal   = $isEdit ? number_format((float) ($incentive['base_salary'] ?? 0), 2, '.', '') : '0.00';
 $incAmtVal    = $isEdit ? number_format((float) ($incentive['incentive_amount'] ?? 0), 2, '.', '') : '0.00';
-$remarksVal   = $isEdit ? ($incentive['remarks'] ?? '') : '';
+$remarksVal   = $isEdit ? ($incentive['remarks'] ?? '') : (string) ($prefill['remarks'] ?? '');
 $currentYear  = (int) date('Y');
 ?>
 <style>

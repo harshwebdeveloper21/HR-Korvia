@@ -1217,6 +1217,7 @@ $routes->group(
         $routes->get("incentives/employees", "IncentiveController::getEmployees");
         $routes->get("incentives/base-salary", "IncentiveController::getBaseSalary");
         $routes->get("incentives/list", "IncentiveController::list");
+        $routes->get("incentives/staff-product-sales", "IncentiveController::fetchStaffProductSales");
         $routes->post("incentives/create", "IncentiveController::create");
         $routes->post("incentives/update/(:num)", 'IncentiveController::update/$1');
         $routes->delete("incentives/delete/(:num)", 'IncentiveController::delete/$1');
