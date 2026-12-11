@@ -469,6 +469,201 @@ class ShiftChangeController extends ResourceController
     }
 
     /**
+     * POST /shift-change/update — Edit an existing shift change record (and re-sync assignment if Approved).
+     */
+    public function updateRecord()
+    {
+        $ctx = $this->resolveActorContext();
+        if (!$ctx) {
+            return $this->jsonError('Unauthorized access.', 401);
+        }
+
+        ShiftChangeRequestModel::ensureTableExists();
+        $payload          = $this->extractPayload();
+        $requestId        = (int) ($payload['request_id'] ?? 0);
+        $requestedShiftId = (int) ($payload['requested_shift_id'] ?? 0);
+        $changeType       = strtolower(trim((string) ($payload['change_type'] ?? 'permanent')));
+        $effectiveFrom    = trim((string) ($payload['effective_from'] ?? ''));
+        $effectiveTo      = trim((string) ($payload['effective_to'] ?? ''));
+        $reason           = trim((string) ($payload['reason'] ?? ''));
+
+        if ($requestId <= 0 || $requestedShiftId <= 0) {
+            return $this->jsonError('Invalid record or shift selection.', 422);
+        }
+
+        $req = $this->requestModel->find($requestId);
+        if (!$req) {
+            return $this->jsonError('Shift change record not found.', 404);
+        }
+
+        $permError = $this->authorizeModifyRequest($ctx, $req);
+        if ($permError !== null) {
+            return $permError;
+        }
+
+        if (!in_array($changeType, ['permanent', 'temporary'], true)) {
+            $changeType = 'permanent';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveFrom)) {
+            return $this->jsonError('Invalid Effective From date.', 422);
+        }
+        if ($changeType === 'temporary') {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveTo) || $effectiveTo < $effectiveFrom) {
+                return $this->jsonError('Please select a valid Effective To date on or after Effective From.', 422);
+            }
+        } else {
+            $effectiveTo = null;
+        }
+
+        $employeeId = (int) $req['user_id'];
+        $db = \Config\Database::connect();
+        $emp = $db->table('users u')
+            ->select('u.id, u.branch_id')
+            ->where('u.id', $employeeId)
+            ->where('u.is_deleted', 0)
+            ->get()
+            ->getRowArray();
+        if (!$emp) {
+            return $this->jsonError('Employee associated with this record was not found.', 404);
+        }
+
+        $targetShift = $db->table('shifts')
+            ->where('id', $requestedShiftId)
+            ->where('deleted_at IS NULL')
+            ->where('status', 'active')
+            ->get()
+            ->getRowArray();
+        if (!$targetShift) {
+            return $this->jsonError('Selected shift is inactive or does not exist.', 404);
+        }
+
+        $restrictedBranchId = ($ctx['role'] === 'branch_admin') ? $ctx['scoped_branch_id'] : null;
+        $allowCrossBranch   = in_array($ctx['role'], ['admin', 'hr'], true);
+        if (!$allowCrossBranch && (int) ($emp['branch_id'] ?? 0) !== (int) $targetShift['branch_id']) {
+            return $this->jsonError('Selected shift must belong to the employee\'s branch.', 422);
+        }
+        if ($restrictedBranchId !== null && (int) $targetShift['branch_id'] !== $restrictedBranchId) {
+            return $this->jsonError('You can only assign shifts belonging to your branch.', 403);
+        }
+
+        $isApproved = strtolower((string) ($req['status'] ?? '')) === 'approved';
+        if ($isApproved) {
+            $this->employeeShiftModel->revertShiftChangeAssignment(
+                $employeeId,
+                (int) $req['requested_shift_id'],
+                (string) ($req['change_type'] ?? 'permanent'),
+                (string) $req['effective_from'],
+                !empty($req['effective_to']) ? (string) $req['effective_to'] : null
+            );
+
+            if ($changeType === 'temporary') {
+                $applyRes = $this->employeeShiftModel->assignTemporaryShiftForEmployee(
+                    $employeeId,
+                    $requestedShiftId,
+                    $effectiveFrom,
+                    (string) $effectiveTo,
+                    $ctx['user_id'],
+                    $restrictedBranchId,
+                    $allowCrossBranch
+                );
+            } else {
+                $applyRes = $this->employeeShiftModel->assignShiftToEmployees(
+                    [$employeeId],
+                    $requestedShiftId,
+                    $effectiveFrom,
+                    $ctx['user_id'],
+                    $restrictedBranchId,
+                    $allowCrossBranch
+                );
+            }
+
+            if (empty($applyRes['status'])) {
+                return $this->jsonError($applyRes['message'] ?? 'Failed to update shift assignment.', (int) ($applyRes['code'] ?? 422));
+            }
+        }
+
+        $updateData = [
+            'requested_shift_id' => $requestedShiftId,
+            'change_type'        => $changeType,
+            'effective_from'     => $effectiveFrom,
+            'effective_to'       => $effectiveTo,
+            'reason'             => $reason !== '' ? $reason : ($req['reason'] ?? ''),
+        ];
+        if ($isApproved) {
+            $updateData['action_by'] = $ctx['user_id'];
+            $updateData['action_at'] = date('Y-m-d H:i:s');
+        }
+
+        $this->requestModel->update($requestId, $updateData);
+
+        return $this->jsonSuccess('Shift change record updated successfully.');
+    }
+
+    /**
+     * POST /shift-change/delete — Delete a shift change record (and revert employee_shifts if Approved).
+     */
+    public function deleteRecord()
+    {
+        $ctx = $this->resolveActorContext();
+        if (!$ctx) {
+            return $this->jsonError('Unauthorized access.', 401);
+        }
+
+        ShiftChangeRequestModel::ensureTableExists();
+        $payload   = $this->extractPayload();
+        $requestId = (int) ($payload['request_id'] ?? 0);
+
+        if ($requestId <= 0) {
+            return $this->jsonError('Invalid shift change record ID.', 422);
+        }
+
+        $req = $this->requestModel->find($requestId);
+        if (!$req) {
+            return $this->jsonError('Shift change record not found.', 404);
+        }
+
+        $permError = $this->authorizeModifyRequest($ctx, $req);
+        if ($permError !== null) {
+            return $permError;
+        }
+
+        if (strtolower((string) ($req['status'] ?? '')) === 'approved') {
+            $this->employeeShiftModel->revertShiftChangeAssignment(
+                (int) $req['user_id'],
+                (int) $req['requested_shift_id'],
+                (string) ($req['change_type'] ?? 'permanent'),
+                (string) $req['effective_from'],
+                !empty($req['effective_to']) ? (string) $req['effective_to'] : null
+            );
+        }
+
+        $this->requestModel->delete($requestId);
+
+        return $this->jsonSuccess('Shift change record deleted successfully.');
+    }
+
+    private function authorizeModifyRequest(array $ctx, array $req)
+    {
+        $role   = $ctx['role'] ?? 'employee';
+        $userId = (int) ($ctx['user_id'] ?? 0);
+
+        if (in_array($role, ['admin', 'hr'], true)) {
+            return null;
+        }
+        if ($role === 'branch_admin') {
+            if ((int) ($req['branch_id'] ?? 0) !== (int) ($ctx['scoped_branch_id'] ?? 0)) {
+                return $this->jsonError('Access denied for shift change records outside your branch.', 403);
+            }
+            return null;
+        }
+        if ((int) ($req['user_id'] ?? 0) === $userId && strtolower((string) ($req['status'] ?? '')) === 'pending') {
+            return null;
+        }
+
+        return $this->jsonError('You do not have permission to edit or delete this record.', 403);
+    }
+
+    /**
      * GET /shift-change/count
      */
     public function pendingCount()

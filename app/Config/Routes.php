@@ -560,6 +560,8 @@ $routes->get("shift-change", "api\ShiftChangeController::index");
 $routes->post("shift-change/request", "api\ShiftChangeController::submit");
 $routes->post("shift-change/action", "api\ShiftChangeController::action");
 $routes->post("shift-change/direct", "api\ShiftChangeController::directChange");
+$routes->post("shift-change/update", "api\ShiftChangeController::updateRecord");
+$routes->post("shift-change/delete", "api\ShiftChangeController::deleteRecord");
 $routes->get("shift-change/count", "api\ShiftChangeController::pendingCount");
 
 $routes->get("view-rules", "api\CompanyRulesController::display_rules");
