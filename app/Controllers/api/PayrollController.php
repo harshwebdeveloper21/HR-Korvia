@@ -4154,6 +4154,13 @@ class PayrollController extends ResourceController
             $customPt    = null;
         }
 
+        if (!class_exists(\App\Controllers\Api\SalaryStructureController::class, false)) {
+            $sscFile = APPPATH . 'Controllers/api/SalaryStructureController.php';
+            if (is_file($sscFile)) {
+                require_once $sscFile;
+            }
+        }
+
         $breakdown = \App\Controllers\Api\SalaryStructureController::calculateBreakdown(
             $grossSalary,
             $formulaMode,
