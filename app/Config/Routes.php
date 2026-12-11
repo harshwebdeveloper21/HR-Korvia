@@ -392,6 +392,8 @@ $routes->get("/addressview", "api\JobaddressController::display");
 
 $routes->get("/leave_type", "api\LeaveTypeController::creates");
 $routes->get("/leavetypeview", "api\LeaveTypeController::display");
+$routes->get("/leave-groups", "api\LeaveGroupController::index");
+$routes->get("/employee/leave-types", "api\LeaveGroupController::employeeLeaveTypes");
 
 $routes->get("/empReport", "api\EmployeeReportController::create");
 $routes->post("report/fetchEmployeesByDepartment", "api\EmployeeReportController::fetchEmployeesByDepartment");
@@ -1018,6 +1020,19 @@ $routes->group(
         $routes->post("leavetype/(:num)", 'LeaveTypeController::update/$1'); // Update leave_type
         $routes->delete("leavetype/(:num)", 'LeaveTypeController::delete/$1'); // Delete leave_type
         $routes->get("leavetype/(:segment)", 'LeaveTypeController::getById/$1');
+
+        // Leave Groups CRUD & Assignment
+        $routes->get("leave-groups", "LeaveGroupController::list");
+        $routes->post("leave-groups", "LeaveGroupController::create");
+        $routes->get("leave-groups/filter-employees", "LeaveGroupController::filterEmployees");
+        $routes->get("leave-groups/(:num)", "LeaveGroupController::show/$1");
+        $routes->put("leave-groups/(:num)", "LeaveGroupController::update/$1");
+        $routes->post("leave-groups/(:num)", "LeaveGroupController::update/$1");
+        $routes->delete("leave-groups/(:num)", "LeaveGroupController::delete/$1");
+        $routes->get("leave-groups/(:num)/employees", "LeaveGroupController::employees/$1");
+        $routes->post("leave-groups/(:num)/assign", "LeaveGroupController::assign/$1");
+        $routes->delete("leave-groups/(:num)/employees/(:num)", "LeaveGroupController::removeEmployee/$1/$2");
+        $routes->get("employee/leave-types", "LeaveGroupController::employeeLeaveTypes");
         $routes->post("leavetype/add", "LeaveController::add"); // Create leave_type00000000000000000
         $routes->get("leaves/remaining", "LeaveController::getRemainingLeaves");
         $routes->get(

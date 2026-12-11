@@ -21,6 +21,38 @@ class LeaveTypeController extends ResourceController
     {
         $this->leaveTypeModel = new LeaveTypeModel();
         $this->authService = new AuthService(service('request'));
+        $this->ensureLeaveTypeColumns();
+    }
+
+    private function ensureLeaveTypeColumns(): void
+    {
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('leave_type')) {
+                return;
+            }
+            $columns = [
+                'short_name'          => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => true],
+                'allow_half_day'      => ['type' => 'VARCHAR', 'constraint' => 10, 'default' => 'Yes'],
+                'requires_approval'   => ['type' => 'VARCHAR', 'constraint' => 10, 'default' => 'Yes'],
+                'attachment_required' => ['type' => 'VARCHAR', 'constraint' => 10, 'default' => 'No'],
+                'apply_on_holiday'    => ['type' => 'VARCHAR', 'constraint' => 10, 'default' => 'No'],
+                'applicable_to'       => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'All'],
+                'description'         => ['type' => 'TEXT', 'null' => true],
+                'is_active'           => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
+            ];
+            $missing = [];
+            foreach ($columns as $col => $def) {
+                if (!$db->fieldExists($col, 'leave_type')) {
+                    $missing[$col] = $def;
+                }
+            }
+            if (!empty($missing)) {
+                \Config\Database::forge()->addColumn('leave_type', $missing);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'ensureLeaveTypeColumns skipped: ' . $e->getMessage());
+        }
     }
 
     public function creates()
