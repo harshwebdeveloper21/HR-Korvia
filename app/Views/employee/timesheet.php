@@ -607,6 +607,74 @@
         cursor: not-allowed;
         pointer-events: none;
     }
+    @media (max-width: 767.98px) {
+        #tsApplyLeaveModal .modal-dialog {
+            max-width: 92%;
+            margin: 12px auto;
+        }
+        #tsApplyLeaveModal .modal-content {
+            max-height: 84vh;
+            border-radius: 12px;
+        }
+        #tsApplyLeaveModal .modal-header {
+            padding: 10px 14px;
+        }
+        #tsApplyLeaveModal .modal-title {
+            font-size: 14px;
+        }
+        #tsApplyLeaveModal .modal-body {
+            padding: 10px 14px;
+            row-gap: 8px !important;
+        }
+        #tsApplyLeaveModal .form-label {
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+        #tsApplyLeaveModal .ts-select-btn {
+            padding: 7px 10px;
+            font-size: 12.5px;
+        }
+        #tsApplyLeaveModal .ts-dur-label {
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+        #tsApplyLeaveModal .ts-mcal-box {
+            padding: 8px;
+        }
+        #tsApplyLeaveModal .ts-mcal-head {
+            margin-bottom: 6px;
+        }
+        #tsApplyLeaveModal .ts-mcal-nav-btn {
+            width: 26px;
+            height: 26px;
+        }
+        #tsApplyLeaveModal .ts-mcal-grid {
+            gap: 3px;
+        }
+        #tsApplyLeaveModal .ts-mcal-day {
+            height: 26px;
+            font-size: 11.5px;
+            border-radius: 6px;
+        }
+        #tsApplyLeaveModal .ts-days-pill {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+        #tsApplyLeaveModal #ts_leave_reason {
+            min-height: 44px;
+            height: 44px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+        }
+        #tsApplyLeaveModal .modal-footer {
+            padding: 8px 14px;
+        }
+        #tsApplyLeaveModal .ts-modal-btn-cancel,
+        #tsApplyLeaveModal .ts-modal-btn-submit {
+            padding: 7px 12px;
+            font-size: 12.5px;
+        }
+    }
     .ts-mcal-chips {
         display: flex;
         flex-wrap: wrap;
@@ -917,7 +985,7 @@
 
 <!-- Apply Leave Modal -->
 <div class="modal fade" id="tsApplyLeaveModal" tabindex="-1" aria-labelledby="tsApplyLeaveModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div class="modal-header" style="background:#0b3d2e;color:#ffffff;">
                 <h5 class="modal-title mb-0" id="tsApplyLeaveModalLabel">
