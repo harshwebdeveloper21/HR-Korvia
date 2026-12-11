@@ -86,14 +86,17 @@ trait CompanyRuleTrait
 
         $attendanceModel = new AttendanceModel();
 
-        // Fetch present/half-day attendance records so we can skip those dates from leave count
+        // Fetch present/half-day/worked attendance records so we can skip those dates from leave/absent count
         $presentOrHalfDay = $attendanceModel
             ->where('user_id', $userId)
-            ->whereIn('status', ['present', 'half-day'])
+            ->whereIn('status', ['present', 'half-day', 'half_day', 'half day', 'late', 'working', 'on_duty', 'wfh', 'week_off', 'holiday'])
             ->where('date >=', $startOfMonth->format('Y-m-d'))
             ->where('date <=', $endOfMonth->format('Y-m-d'))
             ->findAll();
-        $presentOrHalfDayDates = array_flip(array_column($presentOrHalfDay, 'date'));
+        $presentOrHalfDayDates = [];
+        foreach ($presentOrHalfDay as $pRow) {
+            $presentOrHalfDayDates[substr((string) ($pRow['date'] ?? ''), 0, 10)] = true;
+        }
 
         // Fetch ALL attendance rows for the month so we can check check_in_time on any given day.
         // An employee who has a check_in_time is physically present (even if marked absent/on-leave
@@ -204,12 +207,57 @@ trait CompanyRuleTrait
             ->findAll();
 
         foreach ($absences as $absence) {
-            $dateStr = $absence['date'];
+            $dateStr = substr((string) $absence['date'], 0, 10);
             if ($this->isWorkingDay(new DateTime($dateStr), $rules) && !isset($holidaySet[$dateStr])) {
-                if (!isset($presentOrHalfDayDates[$dateStr]) && !isset($countedDates[$dateStr])) {
+                if (!isset($presentOrHalfDayDates[$dateStr]) && !isset($checkedInDates[$dateStr]) && !isset($countedDates[$dateStr])) {
                     $total += 1;
                     $countedDates[$dateStr] = true;
                 }
+            }
+        }
+
+        // ── Employee Profile (Joining Date & Status) ───────────────────────────
+        $userInfoModel = new \App\Models\UserInfoModel();
+        $userInfo = $userInfoModel->where('user_id', $userId)->first();
+        $userStatus = strtolower(trim($userInfo['status'] ?? 'active'));
+        $isInactive = in_array($userStatus, ['inactive', 'resigned', 'fired', 'removed']);
+        $joiningDate = !empty($userInfo['joining_date']) ? substr(trim((string) $userInfo['joining_date']), 0, 10) : null;
+        if ($joiningDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $joiningDate)) {
+            $joiningDate = null;
+        }
+
+        // ── Unmarked Working-Day Absences (elapsed working days up to Today) ─
+        // Counts working days in the month up to today (IST) where the employee
+        // has no check-in/present record and no approved leave (matches Attendance view).
+        $todayIst = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        $startOfMonthStr = $startOfMonth->format('Y-m-d');
+        $endOfMonthStr   = $endOfMonth->format('Y-m-d');
+        $effectiveStartStr = ($joiningDate && $joiningDate > $startOfMonthStr) ? $joiningDate : $startOfMonthStr;
+        $todayMonth = substr($todayIst, 0, 7);
+        if ($month < $todayMonth) {
+            $absentCutoffStr = $endOfMonthStr;
+        } elseif ($month === $todayMonth) {
+            $absentCutoffStr = min($endOfMonthStr, $todayIst);
+        } else {
+            $absentCutoffStr = '';
+        }
+
+        if ($absentCutoffStr !== '' && $effectiveStartStr <= $absentCutoffStr) {
+            $cursor = new DateTime($effectiveStartStr);
+            $limit  = new DateTime($absentCutoffStr);
+            while ($cursor <= $limit) {
+                $dStr = $cursor->format('Y-m-d');
+                if (
+                    $this->isWorkingDay($cursor, $rules) &&
+                    !isset($holidaySet[$dStr]) &&
+                    !isset($presentOrHalfDayDates[$dStr]) &&
+                    !isset($checkedInDates[$dStr]) &&
+                    !isset($countedDates[$dStr])
+                ) {
+                    $total += 1;
+                    $countedDates[$dStr] = true;
+                }
+                $cursor->modify('+1 day');
             }
         }
 
@@ -217,15 +265,8 @@ trait CompanyRuleTrait
         // If employee is inactive/resigned, any days in the month after their
         // last active day (last working day or latest attendance punch in this month)
         // are treated as absent/leave so they are correctly deducted in payroll.
-        $userInfoModel = new \App\Models\UserInfoModel();
-        $userInfo = $userInfoModel->where('user_id', $userId)->first();
-        $userStatus = strtolower(trim($userInfo['status'] ?? 'active'));
-        $isInactive = in_array($userStatus, ['inactive', 'resigned', 'fired', 'removed']);
-
         if ($isInactive) {
             $lastWorkingDay = !empty($userInfo['last_working_day']) ? trim($userInfo['last_working_day']) : null;
-            $startOfMonthStr = $startOfMonth->format('Y-m-d');
-            $endOfMonthStr = $endOfMonth->format('Y-m-d');
 
             // Find the latest attendance punch date in this month (if any)
             $latestPunch = $attendanceModel

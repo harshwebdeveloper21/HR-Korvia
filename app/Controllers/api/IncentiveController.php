@@ -19,6 +19,8 @@ class IncentiveController extends ResourceController
     private EmployeeIncentiveModel $incentiveModel;
     private AuthService $authService;
 
+    private const POS_SALES_API_URL = 'https://koravia.fableadtech.com/api/reports/staff-product-sales';
+
     private const ALLOWED_TYPES = [
         'Performance',
         'Sales Target',
@@ -72,10 +74,24 @@ class IncentiveController extends ResourceController
         $departmentModel = new DepartmentModel();
         $departments     = $departmentModel->orderBy('department_name', 'ASC')->findAll();
 
+        $prefillMonth = (int) $this->request->getGet('month');
+        $prefillYear  = (int) $this->request->getGet('year');
+        $prefillType  = trim((string) $this->request->getGet('incentive_type'));
+
+        $prefill = [
+            'department_id'  => $this->request->getGet('department_id') ?: 'all',
+            'employee_id'    => (int) ($this->request->getGet('employee_id') ?: 0),
+            'month'          => ($prefillMonth >= 1 && $prefillMonth <= 12) ? $prefillMonth : (int) date('n'),
+            'year'           => ($prefillYear >= 2000 && $prefillYear <= 2100) ? $prefillYear : (int) date('Y'),
+            'incentive_type' => in_array($prefillType, self::ALLOWED_TYPES, true) ? $prefillType : '',
+            'remarks'        => trim((string) ($this->request->getGet('remarks') ?? '')),
+        ];
+
         return view('payroll/add_incentive', [
             'departments'    => $departments,
             'incentiveTypes' => self::ALLOWED_TYPES,
             'incentive'      => null,
+            'prefill'        => $prefill,
         ]);
     }
 
@@ -622,5 +638,246 @@ class IncentiveController extends ResourceController
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
             ->setHeader('Cache-Control', 'max-age=0')
             ->setBody($excelOutput);
+    }
+
+    /**
+     * GET /api/incentives/staff-product-sales?from_date=...&to_date=...&branch_id=...
+     * Proxies external Korvia POS staff-product-sales report, enriches with HR employee matches,
+     * and returns both per-employee totals and product-level sales details.
+     */
+    public function fetchStaffProductSales()
+    {
+        [$user, $error] = $this->checkApiAccess();
+        if ($error) {
+            return $error;
+        }
+
+        $today    = date('Y-m-d');
+        $fromDate = trim((string) ($this->request->getGet('from_date') ?: date('Y-m-01')));
+        $toDate   = trim((string) ($this->request->getGet('to_date') ?: $today));
+        $branchId = (int) ($this->request->getGet('branch_id') ?: 1);
+        $staffId  = trim((string) ($this->request->getGet('staff_id') ?? ''));
+
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+            return $this->failValidationErrors(['date' => 'Valid from_date and to_date (YYYY-MM-DD) are required.']);
+        }
+        if ($fromDate > $toDate) {
+            return $this->failValidationErrors(['date' => 'From Date cannot be after To Date.']);
+        }
+        if ($branchId <= 0) {
+            $branchId = 1;
+        }
+
+        $queryParams = [
+            'from_date' => $fromDate,
+            'to_date'   => $toDate,
+            'branch_id' => $branchId,
+        ];
+        if ($staffId !== '' && ctype_digit($staffId)) {
+            $queryParams['staff_id'] = (int) $staffId;
+        }
+
+        $apiUrl = self::POS_SALES_API_URL . '?' . http_build_query($queryParams);
+        $ch     = curl_init($apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+
+        $rawResponse = curl_exec($ch);
+        $curlErr     = curl_error($ch);
+        $httpCode    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($rawResponse === false || $curlErr !== '') {
+            return $this->response->setStatusCode(502)->setJSON([
+                'status'  => false,
+                'message' => 'Unable to connect to Sales API: ' . ($curlErr ?: 'Unknown error'),
+            ]);
+        }
+
+        $decoded = json_decode($rawResponse, true);
+        if ($httpCode >= 400 || !is_array($decoded) || empty($decoded['status'])) {
+            return $this->response->setStatusCode(502)->setJSON([
+                'status'  => false,
+                'message' => $decoded['message'] ?? "Sales API returned HTTP {$httpCode}.",
+            ]);
+        }
+
+        $rawRows    = is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
+        $hrMatchers = $this->buildHrEmployeeMatchers();
+
+        $staffSummaryMap = [];
+        $productRows     = [];
+
+        foreach ($rawRows as $row) {
+            $posStaffId   = (int) ($row['staff_id'] ?? 0);
+            $posStaffName = trim((string) ($row['staff_name'] ?? 'Unknown'));
+            $matchedHr    = $this->matchHrEmployeeByPosName($posStaffName, $hrMatchers);
+
+            $qty        = (int) ($row['total_qty'] ?? 0);
+            $amount     = round((float) ($row['total_amount'] ?? 0), 2);
+            $billCount  = (int) ($row['bill_count'] ?? 0);
+            $lineCount  = (int) ($row['line_count'] ?? 0);
+            $rank       = (int) ($row['rank'] ?? 0);
+            $prodName   = trim((string) ($row['product_name'] ?? 'N/A'));
+            $catName    = trim((string) ($row['category_name'] ?? ''));
+            $sku        = trim((string) ($row['sku'] ?? ''));
+            $productId  = (int) ($row['product_id'] ?? 0);
+
+            $productEntry = [
+                'rank'                    => $rank,
+                'product_id'              => $productId,
+                'product_name'            => $prodName,
+                'category_name'           => $catName !== '' ? $catName : '-',
+                'sku'                     => $sku !== '' ? $sku : '-',
+                'staff_id'                => $posStaffId,
+                'staff_name'              => $posStaffName,
+                'total_qty'               => $qty,
+                'total_amount'            => $amount,
+                'bill_count'              => $billCount,
+                'line_count'              => $lineCount,
+                'matched_employee_id'     => $matchedHr['id'] ?? null,
+                'matched_employee_name'   => $matchedHr['name'] ?? null,
+                'matched_emp_code'        => $matchedHr['emp_code'] ?? null,
+                'matched_department_id'   => $matchedHr['department_id'] ?? null,
+                'matched_department_name' => $matchedHr['department_name'] ?? null,
+            ];
+            $productRows[] = $productEntry;
+
+            $staffKey = $posStaffId > 0 ? (string) $posStaffId : strtolower($posStaffName);
+            if (!isset($staffSummaryMap[$staffKey])) {
+                $staffSummaryMap[$staffKey] = [
+                    'staff_id'                => $posStaffId,
+                    'staff_name'              => $posStaffName,
+                    'matched_employee_id'     => $matchedHr['id'] ?? null,
+                    'matched_employee_name'   => $matchedHr['name'] ?? null,
+                    'matched_emp_code'        => $matchedHr['emp_code'] ?? null,
+                    'matched_department_id'   => $matchedHr['department_id'] ?? null,
+                    'matched_department_name' => $matchedHr['department_name'] ?? null,
+                    'product_count'           => 0,
+                    'total_qty'               => 0,
+                    'total_bills'             => 0,
+                    'total_lines'             => 0,
+                    'total_amount'            => 0.0,
+                    'top_product_name'        => '',
+                    'top_product_amount'      => -1.0,
+                    'products'                => [],
+                ];
+            }
+
+            $staffSummaryMap[$staffKey]['product_count']++;
+            $staffSummaryMap[$staffKey]['total_qty']    += $qty;
+            $staffSummaryMap[$staffKey]['total_bills']  += $billCount;
+            $staffSummaryMap[$staffKey]['total_lines']  += $lineCount;
+            $staffSummaryMap[$staffKey]['total_amount']  = round($staffSummaryMap[$staffKey]['total_amount'] + $amount, 2);
+            if ($amount > $staffSummaryMap[$staffKey]['top_product_amount']) {
+                $staffSummaryMap[$staffKey]['top_product_amount'] = $amount;
+                $staffSummaryMap[$staffKey]['top_product_name']   = $prodName;
+            }
+            $staffSummaryMap[$staffKey]['products'][] = $productEntry;
+        }
+
+        $staffSummary = array_values($staffSummaryMap);
+        usort($staffSummary, static function ($a, $b) {
+            return $b['total_amount'] <=> $a['total_amount'];
+        });
+        foreach ($staffSummary as $idx => &$st) {
+            $st['rank'] = $idx + 1;
+            unset($st['top_product_amount']);
+        }
+        unset($st);
+
+        return $this->respond([
+            'status'        => true,
+            'api_url'       => $apiUrl,
+            'filters'       => $decoded['filters'] ?? $queryParams,
+            'summary'       => $decoded['summary'] ?? [
+                'total_orders'     => 0,
+                'total_units_sold' => 0,
+                'total_amount'     => 0,
+                'staff_count'      => count($staffSummary),
+            ],
+            'staff_summary' => $staffSummary,
+            'product_rows'  => $productRows,
+        ]);
+    }
+
+    /**
+     * Build lookup maps of active HR employees by normalized full name, first name, and last name.
+     */
+    private function buildHrEmployeeMatchers(): array
+    {
+        $db   = \Config\Database::connect();
+        $rows = $db->table('users')
+            ->select('users.id, user_info.firstname, user_info.lastname, user_info.employee_id as emp_code, user_info.department_id, department.department_name')
+            ->join('user_info', 'user_info.user_id = users.id', 'inner')
+            ->join('department', 'department.id = user_info.department_id', 'left')
+            ->where('users.is_deleted', 0)
+            ->where('users.role !=', 'admin')
+            ->get()
+            ->getResultArray();
+
+        $byFull  = [];
+        $byFirst = [];
+        $byLast  = [];
+
+        foreach ($rows as $row) {
+            $first    = trim((string) ($row['firstname'] ?? ''));
+            $last     = trim((string) ($row['lastname'] ?? ''));
+            $fullName = trim($first . ' ' . $last);
+            $empCode  = !empty($row['emp_code']) ? $row['emp_code'] : ('K-' . str_pad((string) $row['id'], 4, '0', STR_PAD_LEFT));
+
+            $entry = [
+                'id'              => (int) $row['id'],
+                'name'            => $fullName,
+                'emp_code'        => $empCode,
+                'department_id'   => !empty($row['department_id']) ? (int) $row['department_id'] : null,
+                'department_name' => $row['department_name'] ?? 'N/A',
+            ];
+
+            $fullKey  = strtolower(preg_replace('/\s+/', ' ', $fullName));
+            $firstKey = strtolower($first);
+            $lastKey  = strtolower($last);
+
+            if ($fullKey !== '') {
+                $byFull[$fullKey][] = $entry;
+            }
+            if ($firstKey !== '') {
+                $byFirst[$firstKey][] = $entry;
+            }
+            if ($lastKey !== '') {
+                $byLast[$lastKey][] = $entry;
+            }
+        }
+
+        return [
+            'byFull'  => $byFull,
+            'byFirst' => $byFirst,
+            'byLast'  => $byLast,
+        ];
+    }
+
+    /**
+     * Match a POS staff_name against HR employees safely.
+     */
+    private function matchHrEmployeeByPosName(string $posStaffName, array $matchers): ?array
+    {
+        $key = strtolower(trim((string) preg_replace('/\s+/', ' ', $posStaffName)));
+        if ($key === '') {
+            return null;
+        }
+
+        foreach (['byFull', 'byFirst', 'byLast'] as $bucket) {
+            if (!empty($matchers[$bucket][$key]) && count($matchers[$bucket][$key]) === 1) {
+                return $matchers[$bucket][$key][0];
+            }
+        }
+
+        return null;
     }
 }

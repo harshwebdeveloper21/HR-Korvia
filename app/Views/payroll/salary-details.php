@@ -45,7 +45,101 @@
   #deductionBreakdownModal .summary-row {
     font-weight: 600;
   }
+
+  .payroll-assumptions-list {
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: 13px;
+    color: #374151;
+    line-height: 1.65;
+  }
+
+  .payroll-assumptions-list li + li {
+    margin-top: 6px;
+  }
+
+  #payroll-table th,
+  #payroll-table td {
+    vertical-align: middle;
+    font-size: 12.5px;
+    padding: 0.55rem 0.45rem;
+  }
+
+  #payroll-table thead th {
+    background-color: #0b3d2e;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .statutory-subline {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.3;
+  }
+
+  .btn-formula-details {
+    background: #ffffff;
+    color: #0b3d2e;
+    border: 1px solid #cbd5e1;
+    font-weight: 600;
+  }
+
+  .btn-formula-details:hover {
+    background: #f0fdf4;
+    border-color: #0b3d2e;
+    color: #0b3d2e;
+  }
 </style>
+<!-- Formula & Statutory Assumptions Modal (same as Add Payroll) -->
+<div class="modal fade" id="formulaAssumptionsModal" tabindex="-1" aria-labelledby="formulaAssumptionsModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 640px;">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background: var(--hr-primary-text, #0b3d2e); color: #ffffff;">
+        <h5 class="modal-title mb-0" id="formulaAssumptionsModalLabel">
+          <i class="mdi mdi-calculator-variant-outline me-1"></i> Formula &amp; Statutory Assumptions
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        <ul class="payroll-assumptions-list">
+          <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
+          <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
+          <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+          <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
+          <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
+          <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>
+          <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
+        </ul>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn hr-btnbg btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Statutory Salary Breakdown & CTC Modal -->
+<div class="modal fade" id="statutoryBreakdownModal" tabindex="-1" aria-labelledby="statutoryBreakdownModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 640px;">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background: var(--hr-primary-text, #0b3d2e); color: #ffffff;">
+        <h5 class="modal-title mb-0" id="statutoryBreakdownModalLabel">
+          <i class="mdi mdi-cash-multiple me-1"></i> Salary Breakdown &amp; Statutory CTC
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3" id="statutoryBreakdownBody"></div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn hr-btnbg btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- Deduction breakdown modal -->
 <div class="modal fade" id="deductionBreakdownModal" tabindex="-1" aria-labelledby="deductionBreakdownModalLabel"
   aria-hidden="true">
@@ -158,6 +252,10 @@
 
               <input type="text" id="employeeSearch" class="form-control" placeholder="Search employee name..." style="width: auto; min-width: 180px;">
 
+              <button type="button" id="btnOpenFormulaModal" class="btn btn-formula-details text-nowrap">
+                <i class="mdi mdi-file-document-outline iconfontsize me-1"></i> Formula Details
+              </button>
+
               <a href="/payrollview" class="btn hr-btnbg text-nowrap">
                 <i class="mdi mdi-arrow-left iconfontsize me-1"></i> Back
               </a>
@@ -180,12 +278,13 @@
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Leaves / Half-Day<br><small class="text-muted" style="font-size: 10px; color:white !important;">(Leaves / Half-Day)</small></th>
-                  <th>Used Leave<br><small class="text-muted" style="font-size: 10px; color:white !important;">(Paid / Sick)</small></th>
-                  <th>Rem. Leave<br><small class="text-muted" style="font-size: 10px; color:white !important;">(Paid / Sick)</small></th>
+                  <th>Leaves / Half-Day<br><small style="font-size: 10px; color:#d1fae5 !important;">(Leaves / Half-Day)</small></th>
+                  <th>Used Leave<br><small style="font-size: 10px; color:#d1fae5 !important;">(Paid / Sick)</small></th>
+                  <th>Rem. Leave<br><small style="font-size: 10px; color:#d1fae5 !important;">(Paid / Sick)</small></th>
                   <th>Per-Day<br>Salary</th>
                   <th>Extra Day</th>
-                  <th>Tax</th>
+                  <th>PF / ESIC<br><small style="font-size: 10px; color:#d1fae5 !important;">(Employee)</small></th>
+                  <th>PT<br><small style="font-size: 10px; color:#d1fae5 !important;">(Tax)</small></th>
                   <th>Salary<br>Deduction</th>
                   <th>Incentive</th>
                   <th>Net Salary</th>
@@ -196,34 +295,66 @@
                 <?php foreach ($employees as $index => $emp): ?>
                   <tr data-overtime-pay="<?= esc($emp['overtime_pay'] ?? 0) ?>"
                     data-incentive="<?= esc($emp['incentive_amount'] ?? 0) ?>"
+                    data-adjustment-amount="<?= esc($emp['adjustment_amount'] ?? 0) ?>"
+                    data-adjustment-remark="<?= esc($emp['adjustment_remark'] ?? '') ?>"
                     data-late-deduction="<?= esc($emp['late_deduction'] ?? 0) ?>"
                     data-base-deduction="<?= esc($emp['base_deduction'] ?? $emp['salary_deduction']) ?>"
-                    data-per-day="<?= esc($emp['per_day']) ?>">
-                    <!-- Name: avatar + name & salary text below -->
+                    data-per-day="<?= esc($emp['per_day']) ?>"
+                    data-exact-per-day="<?= esc($emp['per_day_exact'] ?? $emp['per_day']) ?>"
+                    data-salary-type="<?= esc($emp['salary_type'] ?? 'monthly_per_day') ?>"
+                    data-pf-employee="<?= esc($emp['pf_employee'] ?? 0) ?>"
+                    data-esic-employee="<?= esc($emp['esic_employee'] ?? 0) ?>"
+                    data-pt-amount="<?= esc($emp['pt_amount'] ?? 0) ?>"
+                    data-pf-employer="<?= esc($emp['pf_employer'] ?? 0) ?>"
+                    data-esic-employer="<?= esc($emp['esic_employer'] ?? 0) ?>"
+                    data-basic-salary="<?= esc($emp['basic_salary'] ?? 0) ?>"
+                    data-hra="<?= esc($emp['hra'] ?? 0) ?>"
+                    data-statutory-bonus="<?= esc($emp['statutory_bonus'] ?? 0) ?>"
+                    data-other-allowance="<?= esc($emp['other_allowance'] ?? 0) ?>"
+                    data-company-ctc="<?= esc($emp['company_ctc'] ?? 0) ?>"
+                    data-annual-ctc="<?= esc($emp['annual_company_ctc'] ?? 0) ?>"
+                    data-formula-mode="<?= esc($emp['formula_mode'] ?? 'korvia_statutory') ?>"
+                    data-esic-mode="<?= esc($emp['esic_mode'] ?? 'basic_all') ?>"
+                    data-total-emp-ded="<?= esc($emp['total_employee_deductions'] ?? 0) ?>"
+                    data-total-er-contrib="<?= esc($emp['total_employer_contributions'] ?? 0) ?>">
+                    <!-- Name: avatar + name, gross salary, Basic/CTC summary & breakdown button -->
                     <td>
-                      <a href="/employee/profile/<?= $emp["id"] ?>" class="text-decoration-none text-dark">
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <a href="/employee/profile/<?= $emp["id"] ?>" class="text-decoration-none text-dark flex-shrink-0">
                           <?php if (!empty($emp["profile_image"])) { ?>
                             <img src="/upload/<?= esc($emp["profile_image"]) ?>" alt="Profile" onerror="this.onerror=null;this.src='/assets/images/default_avatar.png';"
-                              style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                              style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
                           <?php } else { ?>
                             <img src="/assets/images/default_avatar.png" alt="Profile"
-                              style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                              style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
                           <?php } ?>
-                          <div style="display: flex; flex-direction: column;">
-                            <div class="d-flex align-items-center gap-1">
-                              <?php $empFullName = trim(($emp["firstname"] ?? '') . ' ' . ($emp["lastname"] ?? '')) ?: ($emp["firstname"] ?? ''); ?>
+                        </a>
+                        <div style="display: flex; flex-direction: column; min-width: 135px;">
+                          <div class="d-flex align-items-center gap-1">
+                            <?php $empFullName = trim(($emp["firstname"] ?? '') . ' ' . ($emp["lastname"] ?? '')) ?: ($emp["firstname"] ?? ''); ?>
+                            <a href="/employee/profile/<?= $emp["id"] ?>" class="text-decoration-none text-dark">
                               <span class="capitalize-text fw-bold"><?= esc($empFullName) ?></span>
-                              <?php 
-                              $empStatus = strtolower(trim($emp['status'] ?? 'active'));
-                              if (in_array($empStatus, ['inactive', 'resigned', 'fired', 'removed'])) { ?>
-                                <span class="badge bg-secondary-subtle text-secondary" style="font-size: 10px; padding: 1px 4px;">Inactive</span>
-                              <?php } ?>
-                            </div>
-                            <small class="text-muted" style="font-size: 13px;">₹<?= number_format($emp["salary"], 0) ?></small>
+                            </a>
+                            <?php 
+                            $empStatus = strtolower(trim($emp['status'] ?? 'active'));
+                            if (in_array($empStatus, ['inactive', 'resigned', 'fired', 'removed'])) { ?>
+                              <span class="badge bg-secondary-subtle text-secondary" style="font-size: 10px; padding: 1px 4px;">Inactive</span>
+                            <?php } ?>
+                          </div>
+                          <div class="d-flex align-items-center gap-1">
+                            <small class="fw-semibold text-dark" style="font-size: 12.5px;">₹<?= number_format($emp["salary"], 0) ?></small>
+                            <button type="button" class="btn btn-sm btn-link p-0 btn-statutory-info"
+                              title="View Salary Breakdown & Company CTC"
+                              data-name="<?= esc($empFullName) ?>"
+                              data-month="<?= esc($month) ?>">
+                              <i class="mdi mdi-calculator-variant-outline" style="font-size: 1rem; color: #0b3d2e;"></i>
+                            </button>
+                          </div>
+                          <div class="statutory-subline">
+                            Basic ₹<?= number_format($emp['basic_salary'] ?? 0, 0) ?> &bull; CTC ₹<?= number_format($emp['company_ctc'] ?? 0, 0) ?>
                           </div>
                         </div>
-                      </a>
+                      </div>
                     </td>
                     <!-- Leaves / Half-Day: merged -->
                     <td>
@@ -299,9 +430,15 @@
                         </div>
                       <?php endif; ?>
                     </td>
-                    <td><?= esc($emp["tax"]) ?></td>
-                    <td class="deduction-cell">
-                      <span>₹<?= number_format($emp["salary_deduction"], 2) ?></span>
+                    <td>
+                      <div style="line-height: 1.35; white-space: nowrap;">
+                        <div><span class="fw-semibold text-dark">PF:</span> ₹<?= number_format($emp['pf_employee'] ?? 0, 0) ?></div>
+                        <div class="text-muted" style="font-size: 11.5px;"><span>ESIC:</span> ₹<?= number_format($emp['esic_employee'] ?? 0, 0) ?></div>
+                      </div>
+                    </td>
+                    <td class="pt-cell" style="white-space: nowrap;"><?= esc($emp["tax"]) ?></td>
+                    <td class="deduction-cell" style="white-space: nowrap;">
+                      <span>₹<?= number_format((float) round($emp["salary_deduction"] ?? 0, 0), 0) ?></span>
                       <button type="button" class="btn btn-sm btn-link p-0 ms-1 btn-deduction-info"
                         title="Why is this amount deducted?" data-user-id="<?= $emp["user_id"] ?>"
                         data-month="<?= esc($month) ?>" data-name="<?= esc($empFullName) ?>">
@@ -309,41 +446,52 @@
                       </button>
                     </td>
                     <td class="incentive-cell">
-                      ₹<?= number_format($emp["incentive_amount"] ?? 0, 2) ?><br>
+                      ₹<?= number_format($emp["incentive_amount"] ?? 0, 0) ?><br>
                       <small class="text-muted"><?= number_format($emp["incentive_percentage"] ?? 0, 2) ?>%</small>
                     </td>
-                    <td class="net-salary-cell">₹<?= number_format(
-                      $emp["net_salary"],
-                      2,
+                    <td class="net-salary-cell fw-bold" style="color: #0b3d2e; white-space: nowrap;">₹<?= number_format(
+                      (float) roundSalary($emp["net_salary"] ?? 0),
+                      0,
                     ) ?></td>
                     <!-- Hidden Inputs -->
                     <input type="hidden" name="employee_id[]" value="<?= $emp[
-                      "id"
+                      "user_id"
                     ] ?>">
                     <input type="hidden" name="salary[]" value="<?= $emp[
                       "salary"
                     ] ?>">
-                    <input type="hidden" name="deduction[]" class="deduction-input" value="<?= $emp[
-                      "salary_deduction"
-                    ] ?>">
-                    <input type="hidden" name="net_salary[]" class="net-salary-input" value="<?= $emp[
-                      "net_salary"
-                    ] ?>">
+                    <input type="hidden" name="deduction[]" class="deduction-input" value="<?= round(
+                      (float) ($emp["salary_deduction"] ?? 0),
+                      0,
+                    ) ?>">
+                    <input type="hidden" name="net_salary[]" class="net-salary-input" value="<?= roundSalary(
+                      $emp["net_salary"] ?? 0,
+                    ) ?>">
                     <input type="hidden" name="overtime_pay[]" class="overtime-pay-input"
                       value="<?= $emp["overtime_pay"] ?? 0 ?>">
                     <input type="hidden" name="total_overtime_hours[]" class="total-overtime-hours-input"
                       value="<?= $emp["total_overtime_hours"] ?? 0 ?>">
                     <?php 
-                      // Calculate base net salary to see if extra_day_pay is included in the saved net_salary
-                      $baseNetSal = round($emp['salary'] - $emp['salary_deduction'] - $emp['tax_deduction'] + ($emp['overtime_pay'] ?? 0) + ($emp['incentive_amount'] ?? 0), 2);
-                      $isExtraAdded = (isset($emp['net_salary']) && round($emp['net_salary'], 2) > $baseNetSal);
+                      // Calculate base net salary matching Add Payroll rules to detect extra_day_pay inclusion
+                      $baseNetSal = (float) roundSalary(max(
+                          (float) $emp['salary']
+                          - (float) ($emp['salary_deduction'] ?? 0)
+                          - (float) ($emp['pf_employee'] ?? 0)
+                          - (float) ($emp['esic_employee'] ?? 0)
+                          - (float) ($emp['pt_amount'] ?? 0)
+                          + (float) ($emp['overtime_pay'] ?? 0)
+                          + (float) ($emp['incentive_amount'] ?? 0)
+                          + (float) ($emp['adjustment_amount'] ?? 0),
+                          0.0
+                      ));
+                      $isExtraAdded = (isset($emp['net_salary']) && (float) $emp['net_salary'] > $baseNetSal);
                     ?>
                     <input type="hidden" name="extra_day_pay[]" class="extra-day-pay-input"
                       value="<?= $isExtraAdded ? esc($emp['extra_day_pay']) : '0' ?>">
                     <!-- Per Row Save -->
                     <td>
                       <input type="hidden" class="single-employee-id" value="<?= $emp[
-                        "id"
+                        "user_id"
                       ] ?>">
                       <input type="hidden" class="single-salary" value="<?= $emp[
                         "salary"
@@ -476,21 +624,33 @@
   const paidLeaveInputs = document.querySelectorAll('.paid-leave-input');
   const sickLeaveInputs = document.querySelectorAll('.sick-leave-input');
 
+  function jsRoundSalary(amount) {
+    const numeric = Number(amount) || 0;
+    if (numeric <= 0) return 0;
+    const paise = Math.round(numeric * 100);
+    if (paise <= 0) return 0;
+    return Math.floor((paise + 99) / 100);
+  }
+
+  function formatRupeeInt(amount) {
+    return '₹' + Math.round(Number(amount) || 0).toLocaleString('en-IN');
+  }
+
   function ensureBaseDeduction(row) {
     if (row.dataset.baseDeductionInitialized) return;
     const leaveInput = row.querySelector('.leave-input');
     const halfInput = row.querySelector('.half_day-input');
     const paidLeaveInput = row.querySelector('.paid-leave-input');
     const sickLeaveInput = row.querySelector('.sick-leave-input');
-    const perDay = parseFloat(row.dataset.perDay) || (parseFloat(leaveInput.dataset.salary) / parseInt(leaveInput.dataset.days));
+    const perDay = parseFloat(row.dataset.exactPerDay) || parseFloat(row.dataset.perDay) || (parseFloat(leaveInput.dataset.salary) / parseInt(leaveInput.dataset.days));
     const initialDeduction = parseFloat(row.querySelector('.deduction-input').value) || 0;
     const initialPaidLeaves = parseFloat(paidLeaveInput.value) || 0;
     const initialSickLeaves = parseFloat(sickLeaveInput.value) || 0;
-    let baseDeduction = parseFloat(row.dataset.baseDeduction) || 0;
-    if (!baseDeduction) {
+    let baseDeduction = parseFloat(row.dataset.baseDeduction);
+    if (isNaN(baseDeduction)) {
       baseDeduction = initialDeduction + ((initialPaidLeaves + initialSickLeaves) * perDay);
     }
-    row.dataset.baseDeduction = baseDeduction.toFixed(2);
+    row.dataset.baseDeduction = baseDeduction.toFixed(4);
     row.dataset.initialLeaves = (parseFloat(leaveInput.value) || 0).toString();
     row.dataset.initialHalfDays = (parseFloat(halfInput.value) || 0).toString();
     row.dataset.baseDeductionInitialized = '1';
@@ -507,25 +667,43 @@
     const usedPaidLeaves = parseFloat(paidLeaveInput.value) || 0;
     const usedSickLeaves = parseFloat(sickLeaveInput.value) || 0;
     const salary = parseFloat(leaveInput.dataset.salary) || 0;
-    const tax = parseFloat(leaveInput.dataset.tax) || 0;
-    const daysInMonth = parseInt(leaveInput.dataset.days);
-    const perDay = parseFloat(row.dataset.perDay) || (salary / daysInMonth);
+    const daysInMonth = parseInt(leaveInput.dataset.days) || 1;
+    const perDayExact = parseFloat(row.dataset.exactPerDay) || parseFloat(row.dataset.perDay) || (salary / daysInMonth);
+    const salaryType = row.dataset.salaryType || 'monthly_per_day';
 
-    // Use backend-calculated base deduction when leaves/half-days are unchanged.
+    const pfEmployee = parseFloat(row.dataset.pfEmployee) || 0;
+    const esicEmployee = parseFloat(row.dataset.esicEmployee) || 0;
+    const ptAmount = parseFloat(row.dataset.ptAmount) || parseFloat(leaveInput.dataset.tax) || 0;
+
+    // Preserve backend missing-hours base deduction when leave/half-day counts have not been edited
     ensureBaseDeduction(row);
     const initialLeaves = parseFloat(row.dataset.initialLeaves || '0') || 0;
     const initialHalfDays = parseFloat(row.dataset.initialHalfDays || '0') || 0;
-    let baseDeduction = parseFloat(row.dataset.baseDeduction) || 0;
     const lateDeduction = parseFloat(row.dataset.lateDeduction) || 0;
-    baseDeduction = (leaves * perDay) + (halfDays * (perDay / 2)) + lateDeduction;
 
-    const paidLeaveCredit = (usedPaidLeaves + usedSickLeaves) * perDay;
-    const salaryDeduction = Math.max(baseDeduction - paidLeaveCredit, 0);
+    let baseDeduction;
+    if (salaryType === 'fixed_monthly') {
+      baseDeduction = 0;
+    } else if (Math.abs(leaves - initialLeaves) < 0.0001 && Math.abs(halfDays - initialHalfDays) < 0.0001) {
+      baseDeduction = parseFloat(row.dataset.baseDeduction) || 0;
+    } else {
+      baseDeduction = (leaves * perDayExact) + (halfDays * (perDayExact / 2)) + lateDeduction;
+    }
+
+    const paidLeaveCredit = (usedPaidLeaves + usedSickLeaves) * perDayExact;
+    const rawLeaveDeduction = salaryType === 'fixed_monthly' ? 0 : Math.max(baseDeduction - paidLeaveCredit, 0);
+    const salaryDeduction = Math.round(rawLeaveDeduction);
+
     const overtimePay = parseFloat(row.dataset.overtimePay) || 0;
     const incentiveAmt = parseFloat(row.dataset.incentive) || 0;
+    const adjAmount = parseFloat(row.dataset.adjustmentAmount) || 0;
     const extraDayPay = parseFloat(row.querySelector('.extra-day-pay-input')?.value) || 0;
-    const totalAdjustment = overtimePay + extraDayPay + incentiveAmt - salaryDeduction - tax;
-    const netSalary = salary + totalAdjustment;
+
+    const netSalaryRaw = Math.max(
+      salary - salaryDeduction - pfEmployee - esicEmployee - ptAmount + overtimePay + extraDayPay + incentiveAmt + adjAmount,
+      0
+    );
+    const netSalary = jsRoundSalary(netSalaryRaw);
 
     // Update Remaining Balances and Validation
     const allocatedPaid = parseFloat(paidLeaveInput.dataset.allocated) || 0;
@@ -556,19 +734,19 @@
     }
 
     const deductionSpan = row.querySelector('.deduction-cell span');
-    if (deductionSpan) deductionSpan.textContent = '₹' + salaryDeduction.toFixed(2);
+    if (deductionSpan) deductionSpan.textContent = formatRupeeInt(salaryDeduction);
 
-    row.querySelector('.net-salary-cell').textContent = '₹' + netSalary.toFixed(2);
-    row.querySelector('.deduction-input').value = salaryDeduction.toFixed(2);
-    row.querySelector('.net-salary-input').value = netSalary.toFixed(2);
+    row.querySelector('.net-salary-cell').textContent = formatRupeeInt(netSalary);
+    row.querySelector('.deduction-input').value = salaryDeduction;
+    row.querySelector('.net-salary-input').value = netSalary;
     const opInput = row.querySelector('.overtime-pay-input');
     if (opInput) opInput.value = overtimePay.toFixed(2);
     row.querySelector('.single-leave-input').value = leaves;
     row.querySelector('.single-halfday-input').value = halfDays;
     row.querySelector('.single-paid-leave-input').value = usedPaidLeaves;
     row.querySelector('.single-sick-leave-input').value = usedSickLeaves;
-    row.querySelector('.single-deduction-input').value = salaryDeduction.toFixed(2);
-    row.querySelector('.single-net-salary-input').value = netSalary.toFixed(2);
+    row.querySelector('.single-deduction-input').value = salaryDeduction;
+    row.querySelector('.single-net-salary-input').value = netSalary;
   }
 
   leaveInputs.forEach(input => {
@@ -609,11 +787,17 @@
     const paidLeave = row.querySelector('.paid-leave-input')?.value || 0;
     const sickLeave = row.querySelector('.sick-leave-input')?.value || 0;
     const deduction = row.querySelector('.deduction-input')?.value || 0;
-    const baseNet = parseFloat(row.querySelector('.net-salary-input')?.value || 0);
-    const netSalary = (baseNet + parseFloat(adjustmentAmount || 0)).toFixed(2);
+
+    row.dataset.adjustmentAmount = (parseFloat(adjustmentAmount) || 0).toString();
+    row.dataset.adjustmentRemark = adjustmentRemark || '';
+    updateRowCalculations(row);
+
+    const netSalary = row.querySelector('.net-salary-input')?.value || 0;
     const overtimePay = (row.querySelector('.overtime-pay-input') && row.querySelector('.overtime-pay-input').value) || 0;
     const extraDayPay = (row.querySelector('.extra-day-pay-input') && row.querySelector('.extra-day-pay-input').value) || 0;
     const totalOvertimeHours = (row.querySelector('.total-overtime-hours-input') && row.querySelector('.total-overtime-hours-input').value) || 0;
+    const formulaMode = row.dataset.formulaMode || 'korvia_statutory';
+    const esicMode = row.dataset.esicMode || 'basic_all';
     const month = row.querySelector('.single-month')?.value || '<?= esc($month) ?>';
 
     fetch("<?= base_url("/api/payroll/save") ?>", {
@@ -627,6 +811,8 @@
         employee_id: employeeId,
         month: month,
         salary: salary,
+        formula_mode: formulaMode,
+        esic_mode: esicMode,
         leaves: leaves,
         half_day: halfDay,
         paid_leave: paidLeave,
@@ -655,10 +841,9 @@
             saveBtn.parentNode.replaceChild(badge, saveBtn);
           }
 
-          // Update the UI net salary cell to reflect adjustment
           const netCell = row.querySelector('.net-salary-cell');
           if (netCell) {
-            netCell.textContent = '₹' + netSalary;
+            netCell.textContent = formatRupeeInt(netSalary);
           }
 
           Swal.fire({
@@ -696,7 +881,119 @@
       });
   }
 
-  // Save button: directly saves without opening modal
+  // Formula Details modal opener
+  const btnOpenFormula = document.getElementById('btnOpenFormulaModal');
+  if (btnOpenFormula) {
+    btnOpenFormula.addEventListener('click', function () {
+      const modalEl = document.getElementById('formulaAssumptionsModal');
+      if (!modalEl) return;
+      if (modalEl.parentNode !== document.body) {
+        document.body.appendChild(modalEl);
+      }
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+  }
+
+  // Statutory Breakdown & Company CTC modal opener
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.btn-statutory-info');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    let row = btn.closest('tr');
+    if (row && row.classList.contains('child')) {
+      row = row.previousElementSibling;
+    }
+    if (!row) return;
+
+    const empName = btn.dataset.name || 'Employee';
+    const monthStr = btn.dataset.month || '<?= esc($month) ?>';
+    const gross = parseFloat(row.querySelector('input[name="salary[]"]')?.value || 0);
+    const basic = parseFloat(row.dataset.basicSalary) || 0;
+    const hra = parseFloat(row.dataset.hra) || 0;
+    const bonus = parseFloat(row.dataset.statutoryBonus) || 0;
+    const other = parseFloat(row.dataset.otherAllowance) || 0;
+    const pfEmp = parseFloat(row.dataset.pfEmployee) || 0;
+    const pfEr = parseFloat(row.dataset.pfEmployer) || 0;
+    const esicEmp = parseFloat(row.dataset.esicEmployee) || 0;
+    const esicEr = parseFloat(row.dataset.esicEmployer) || 0;
+    const ptAmt = parseFloat(row.dataset.ptAmount) || 0;
+    const totalEmpDed = parseFloat(row.dataset.totalEmpDed) || (pfEmp + esicEmp + ptAmt);
+    const totalErContrib = parseFloat(row.dataset.totalErContrib) || (pfEr + esicEr);
+    const ctcMonthly = parseFloat(row.dataset.companyCtc) || (gross + totalErContrib);
+    const ctcAnnual = parseFloat(row.dataset.annualCtc) || (ctcMonthly * 12);
+    const leaveDed = parseFloat(row.querySelector('.deduction-input')?.value || 0);
+    const incentiveAmt = parseFloat(row.dataset.incentive) || 0;
+    const overtimePay = parseFloat(row.dataset.overtimePay) || 0;
+    const extraDayPay = parseFloat(row.querySelector('.extra-day-pay-input')?.value || 0);
+    const adjAmt = parseFloat(row.dataset.adjustmentAmount) || 0;
+    const netSalary = parseFloat(row.querySelector('.net-salary-input')?.value || 0);
+    const formulaMode = row.dataset.formulaMode === 'standard_40_10' ? 'Standard (40% HRA + 10% Bonus)' : 'Korvia Statutory (8.33% Bonus + HRA)';
+    const esicModeMap = {
+      basic_all: 'Basic Salary (All Salaries - No Cap)',
+      basic_21000: 'Basic Salary (Eligible <= ₹21,000)',
+      gross_21000: 'Gross Salary (Eligible <= ₹21,000)'
+    };
+    const esicBasisLabel = esicModeMap[row.dataset.esicMode] || esicModeMap.basic_all;
+
+    const modalEl = document.getElementById('statutoryBreakdownModal');
+    const bodyEl = document.getElementById('statutoryBreakdownBody');
+    document.getElementById('statutoryBreakdownModalLabel').innerHTML =
+      '<i class="mdi mdi-cash-multiple me-1"></i> Breakdown &amp; CTC &ndash; ' + empName + ' (' + monthStr + ')';
+
+    bodyEl.innerHTML = `
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge bg-light text-dark border">Formula: ${formulaMode}</span>
+        <span class="badge bg-light text-dark border">ESIC Basis: ${esicBasisLabel}</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="border rounded p-2 h-100">
+            <h6 class="fw-bold mb-2" style="color:#0b3d2e;">Earnings Breakdown</h6>
+            <table class="table table-sm table-borderless mb-0" style="font-size:12.5px;">
+              <tr><td>Gross Salary</td><td class="text-end fw-bold">${formatRupeeInt(gross)}</td></tr>
+              <tr><td>Basic Salary</td><td class="text-end">${formatRupeeInt(basic)}</td></tr>
+              <tr><td>HRA</td><td class="text-end">${formatRupeeInt(hra)}</td></tr>
+              <tr><td>Statutory Bonus</td><td class="text-end">${formatRupeeInt(bonus)}</td></tr>
+              <tr><td>Other Allowance</td><td class="text-end">${formatRupeeInt(other)}</td></tr>
+              <tr><td>Incentive</td><td class="text-end text-success">${formatRupeeInt(incentiveAmt)}</td></tr>
+              ${overtimePay > 0 ? `<tr><td>Overtime Pay</td><td class="text-end text-success">${formatRupeeInt(overtimePay)}</td></tr>` : ''}
+              ${extraDayPay > 0 ? `<tr><td>Extra Day Pay</td><td class="text-end text-success">${formatRupeeInt(extraDayPay)}</td></tr>` : ''}
+              ${adjAmt !== 0 ? `<tr><td>Adjustment</td><td class="text-end">${adjAmt > 0 ? '+' : ''}${formatRupeeInt(adjAmt)}</td></tr>` : ''}
+            </table>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="border rounded p-2 h-100">
+            <h6 class="fw-bold mb-2 text-danger">Deductions &amp; Employer CTC</h6>
+            <table class="table table-sm table-borderless mb-0" style="font-size:12.5px;">
+              <tr><td>Employee PF (12%)</td><td class="text-end">${formatRupeeInt(pfEmp)}</td></tr>
+              <tr><td>Employee ESIC (0.75%)</td><td class="text-end">${formatRupeeInt(esicEmp)}</td></tr>
+              <tr><td>Professional Tax (PT)</td><td class="text-end">${formatRupeeInt(ptAmt)}</td></tr>
+              <tr class="border-top"><td><strong>Total Statutory Ded.</strong></td><td class="text-end fw-bold">${formatRupeeInt(totalEmpDed)}</td></tr>
+              <tr><td>Leave Deduction</td><td class="text-end text-danger">${formatRupeeInt(leaveDed)}</td></tr>
+              <tr class="border-top"><td>Employer PF (13%)</td><td class="text-end">${formatRupeeInt(pfEr)}</td></tr>
+              <tr><td>Employer ESIC (3.25%)</td><td class="text-end">${formatRupeeInt(esicEr)}</td></tr>
+              <tr><td><strong>Company CTC (Monthly)</strong></td><td class="text-end fw-bold">${formatRupeeInt(ctcMonthly)}</td></tr>
+              <tr><td>Annual Company CTC</td><td class="text-end">${formatRupeeInt(ctcAnnual)}</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 p-2 rounded d-flex justify-content-between align-items-center" style="background:#ecfdf5;border:1px solid #a7f3d0;">
+        <span class="fw-bold" style="color:#0b3d2e;">NET Salary (In-Hand)</span>
+        <span class="fs-5 fw-bold" style="color:#0b3d2e;">${formatRupeeInt(netSalary)}</span>
+      </div>
+    `;
+
+    if (modalEl.parentNode !== document.body) {
+      document.body.appendChild(modalEl);
+    }
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  });
+
+  // Save button: directly saves preserving any existing adjustment
   document.querySelectorAll('.btn-save-single').forEach(btn => {
     btn.addEventListener('click', function () {
       const row = this.closest('tr');
@@ -715,7 +1012,9 @@
         return;
       }
 
-      doSavePayroll(row, this, 0, '');
+      const existingAdj = parseFloat(row.dataset.adjustmentAmount) || 0;
+      const existingRemark = row.dataset.adjustmentRemark || '';
+      doSavePayroll(row, this, existingAdj, existingRemark);
     });
   });
 
@@ -738,12 +1037,14 @@
     // Point to the Save button (sibling) for saving after modal confirm
     currentSavingBtn = row.querySelector('.btn-save-single');
 
-    // Populate Modal
+    // Populate Modal with existing adjustment values if present
+    const savedAdj = parseFloat(row.dataset.adjustmentAmount) || 0;
+    const savedRemark = row.dataset.adjustmentRemark || '';
     document.getElementById('modal_employee_id').value = employeeId;
     document.getElementById('modal_employee_name').textContent = employeeName;
     document.getElementById('modal_month_year').textContent = monthYear;
-    document.getElementById('adjustment_amount').value = '';
-    document.getElementById('adjustment_remark').value = '';
+    document.getElementById('adjustment_amount').value = savedAdj !== 0 ? savedAdj : '';
+    document.getElementById('adjustment_remark').value = savedRemark;
 
     const remarkModal = new bootstrap.Modal(document.getElementById('remarkModal'));
     remarkModal.show();

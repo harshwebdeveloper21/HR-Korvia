@@ -2686,29 +2686,87 @@ class AdminController extends ResourceController
         $endDate = sprintf('%04d-%02d-%02d', $year, $month, $daysInMonth);
 
         $db = \Config\Database::connect();
+        $branchRulesModel = new \App\Models\BranchRulesModel();
+        $rules = $branchRulesModel->getRulesForUser($employeeId);
+        if (empty($rules)) {
+            $firstRule = $branchRulesModel->orderBy('id', 'ASC')->first();
+            $rules = !empty($firstRule) ? $firstRule : $branchRulesModel->getDefaultRules();
+        }
+        $userInfoRow = $db->table('user_info')->select('joining_date')->where('user_id', $employeeId)->get()->getRowArray() ?? [];
+        $joiningDate = !empty($userInfoRow['joining_date']) ? substr(trim((string) $userInfoRow['joining_date']), 0, 10) : null;
+        if ($joiningDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $joiningDate)) {
+            $joiningDate = null;
+        }
+
         $attMap = [];
         try {
             foreach ($db->table('attendance')->where('user_id', $employeeId)->where('date >=', $startDate)->where('date <=', $endDate)->get()->getResultArray() as $r) {
-                $attMap[$r['date']] = $r;
+                $attMap[substr((string) ($r['date'] ?? ''), 0, 10)] = $r;
             }
         } catch (\Throwable $e) {}
 
         $holidays = [];
         try {
             foreach ($db->table('holiday_calendar')->where('holiday_date >=', $startDate)->where('holiday_date <=', $endDate)->get()->getResultArray() as $h) {
-                $holidays[$h['holiday_date']] = $h['title'] ?? 'Holiday';
+                $holidays[substr((string) ($h['holiday_date'] ?? ''), 0, 10)] = $h['title'] ?? 'Holiday';
             }
         } catch (\Throwable $e) {}
 
-        $leavesCount = 0;
+        $leaveDates = [];
+        $leavesCount = 0.0;
         try {
-            $leavesCount = (int)$db->table('leaves')->where('user_id', $employeeId)->where('LOWER(status)', 'approved')->where('start_date <=', $endDate)->where('end_date >=', $startDate)->countAllResults();
+            $lvRows = $db->table('leaves')
+                ->where('user_id', $employeeId)
+                ->where('LOWER(status)', 'approved')
+                ->where('start_date <=', $endDate)
+                ->where('end_date >=', $startDate)
+                ->get()
+                ->getResultArray();
+            foreach ($lvRows as $lv) {
+                $ls = max($startDate, substr((string) $lv['start_date'], 0, 10));
+                $le = min($endDate, substr((string) $lv['end_date'], 0, 10));
+                $isHdLeave = (isset($lv['leave_duration']) && $lv['leave_duration'] === 'half_day');
+                $curTs = strtotime($ls);
+                $endTs = strtotime($le);
+                while ($curTs <= $endTs) {
+                    $ds = date('Y-m-d', $curTs);
+                    $leaveDates[$ds] = $isHdLeave ? 0.5 : 1.0;
+                    $curTs = strtotime('+1 day', $curTs);
+                }
+            }
         } catch (\Throwable $e) {}
+
+        // Precompute configured Saturday week-offs (only when saturday_off_enabled = 1)
+        $saturdayOffMap = [];
+        if (($rules['saturday_off_enabled'] ?? 0) == 1) {
+            $satType = (string) ($rules['saturday_off_type'] ?? 'all');
+            $satPattern = array_filter(array_map('intval', explode(',', (string) ($rules['saturday_off_pattern'] ?? ''))), fn($w) => $w > 0);
+            $satIdx = 0;
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $ds = sprintf('%04d-%02d-%02d', $year, $month, $d);
+                if ((int) date('N', strtotime($ds)) === 6) {
+                    $satIdx++;
+                    if (
+                        $satType === 'all' ||
+                        ($satType === 'alternate-even' && $satIdx % 2 === 0) ||
+                        ($satType === 'alternate-odd' && $satIdx % 2 === 1) ||
+                        ($satType === 'custom' && in_array($satIdx, $satPattern, true))
+                    ) {
+                        $saturdayOffMap[$ds] = true;
+                    }
+                }
+            }
+        }
+
+        $todayIst = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        $includeHolidaysInWorkingDays = (($rules['include_holidays_in_working_days'] ?? 0) == 1);
+        $sundayOffEnabled = (($rules['sunday_off'] ?? 1) == 1);
 
         $presentDays = 0;
         $absentDays = 0;
         $halfDays = 0;
         $weekOffs = 0;
+        $holidayCountInWorking = 0;
         $lateIn = 0;
         $missingPunchOut = 0;
         $loggedMinutes = 0;
@@ -2716,38 +2774,50 @@ class AdminController extends ResourceController
 
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $dateStr = sprintf('%04d-%02d-%02d', $year, $month, $d);
-            $dow = (int)date('N', strtotime($dateStr));
-            $isSunday = ($dow === 7);
+            $dow = (int) date('N', strtotime($dateStr)); // 1=Mon .. 7=Sun
+            $isSundayOff = ($dow === 7 && $sundayOffEnabled);
+            $isRuleWeekOff = ($isSundayOff || isset($saturdayOffMap[$dateStr]));
             $isHoliday = isset($holidays[$dateStr]);
             $rec = $attMap[$dateStr] ?? null;
+            $recStatus = strtolower(trim((string) ($rec['status'] ?? '')));
 
-            $dayType = 'absent';
-            if ($rec && !empty($rec['check_in_time'])) {
-                $st = strtolower($rec['status'] ?? 'present');
-                if ($st === 'half day' || $st === 'half_day') {
+            if ($isRuleWeekOff) {
+                $weekOffs++;
+            } elseif ($isHoliday && !$includeHolidaysInWorkingDays) {
+                $holidayCountInWorking++;
+            }
+
+            $dayType = 'future';
+            if ($rec && (!empty($rec['check_in_time']) || in_array($recStatus, ['present', 'half-day', 'half_day', 'half day', 'late', 'working'], true))) {
+                if (in_array($recStatus, ['half-day', 'half_day', 'half day'], true)) {
                     $halfDays++;
                     $dayType = 'halfday';
                 } else {
                     $presentDays++;
                     $dayType = 'present';
                 }
-                if (!empty($rec['check_out_time'])) {
+                if (!empty($rec['check_in_time']) && !empty($rec['check_out_time'])) {
                     $t1 = strtotime($dateStr . ' ' . $rec['check_in_time']);
                     $t2 = strtotime($dateStr . ' ' . $rec['check_out_time']);
-                    if ($t2 > $t1) $loggedMinutes += (int)round(($t2 - $t1) / 60);
-                } else {
+                    if ($t2 > $t1) $loggedMinutes += (int) round(($t2 - $t1) / 60);
+                } elseif (!empty($rec['check_in_time'])) {
                     $missingPunchOut++;
                 }
-                if (!empty($rec['is_late']) || (!empty($rec['late_minutes']) && (int)$rec['late_minutes'] > 0)) {
+                if (!empty($rec['is_late']) || (!empty($rec['late_minutes']) && (int) $rec['late_minutes'] > 0)) {
                     $lateIn++;
                 }
             } elseif ($isHoliday) {
                 $dayType = 'holiday';
-            } elseif ($isSunday) {
-                $weekOffs++;
+            } elseif ($isRuleWeekOff) {
                 $dayType = 'weekoff';
+            } elseif (isset($leaveDates[$dateStr])) {
+                $leavesCount += $leaveDates[$dateStr];
+                $dayType = 'leave';
+            } elseif ($dateStr > $todayIst || ($joiningDate && $dateStr < $joiningDate)) {
+                $dayType = 'future';
             } else {
                 $absentDays++;
+                $dayType = 'absent';
             }
 
             $calendarDays[] = [
@@ -2757,8 +2827,9 @@ class AdminController extends ResourceController
             ];
         }
 
-        $workingDays = max(0, $daysInMonth - $weekOffs - count($holidays));
-        $requiredMinutes = $workingDays * 8 * 60;
+        $workingDays = max(1, $daysInMonth - $weekOffs - $holidayCountInWorking);
+        $reqHoursPerDay = (float) ($rules['working_hours_per_day'] ?? 8);
+        $requiredMinutes = (int) round($workingDays * $reqHoursPerDay * 60);
         $pct = $requiredMinutes > 0 ? min(100, round(($loggedMinutes / $requiredMinutes) * 100)) : 0;
         $extraMinutes = max(0, $loggedMinutes - $requiredMinutes);
         $remainMinutes = max(0, $requiredMinutes - $loggedMinutes);
@@ -2769,7 +2840,7 @@ class AdminController extends ResourceController
             'status' => 'success',
             'data' => [
                 'fulfillment_pct' => $pct,
-                'required_hours' => ($workingDays * 8) . ' hr',
+                'required_hours' => round($workingDays * $reqHoursPerDay) . ' hr',
                 'logged_hours' => $fmtHm($loggedMinutes),
                 'working_days' => $workingDays,
                 'present_days' => $presentDays,

@@ -23,6 +23,8 @@
     .ma-cal-day.halfday { background:#fef3c7; color:#b45309; }
     .ma-cal-day.holiday { background:#dbeafe; color:#1d4ed8; }
     .ma-cal-day.weekoff { background:#e2e8f0; color:#475569; }
+    .ma-cal-day.leave   { background:#ede9fe; color:#6d28d9; }
+    .ma-cal-day.future  { background:#f8fafc; color:#94a3b8; }
 </style>
 
 <div class="container-fluid py-3 hr-compact-mobile-page">
@@ -218,6 +220,7 @@
                         <span><span style="width:7px;height:7px;border-radius:50%;background:#2563eb;display:inline-block;margin-right:3px;"></span>Holiday</span>
                         <span><span style="width:7px;height:7px;border-radius:50%;background:#64748b;display:inline-block;margin-right:3px;"></span>Week Off</span>
                         <span><span style="width:7px;height:7px;border-radius:50%;background:#d97706;display:inline-block;margin-right:3px;"></span>Half Day</span>
+                        <span><span style="width:7px;height:7px;border-radius:50%;background:#6d28d9;display:inline-block;margin-right:3px;"></span>Leave</span>
                         <span><span style="width:7px;height:7px;border-radius:50%;background:#dc2626;display:inline-block;margin-right:3px;"></span>Absent</span>
                     </div>
                     <div class="ma-cal-grid mb-1">

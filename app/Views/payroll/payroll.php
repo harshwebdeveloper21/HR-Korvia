@@ -1386,7 +1386,7 @@
                 url: '<?= base_url("api/payroll/get-working-days") ?>',
                 method: 'POST',
                 headers: headers,
-                data: { year: year, month: month },
+                data: { user_id: userId, year: year, month: month },
                 dataType: 'json'
             }).done(function (res) {
                 if (seq !== payrollSyncSeq) return;
