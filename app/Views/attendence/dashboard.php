@@ -155,10 +155,12 @@
     <div class="ad-card p-3 mb-3 shadow-sm">
         <div class="row g-2 align-items-center">
             <div class="col-md-3 <?= $isEmpRole ? 'd-none' : '' ?>">
-                <select id="adBranchFilter" class="form-select form-select-sm">
-                    <option value="">All Branches</option>
+                <select id="adBranchFilter" class="form-select form-select-sm" <?= !empty($branchLocked) ? 'disabled' : '' ?>>
+                    <?php if (empty($branchLocked)): ?>
+                        <option value="">All Branches</option>
+                    <?php endif; ?>
                     <?php foreach (($branches ?? []) as $b): ?>
-                        <option value="<?= (int) $b['id'] ?>"><?= esc($b['name']) ?></option>
+                        <option value="<?= (int) $b['id'] ?>" <?= ((int) $b['id'] === (int) ($selectedBranch ?? 0)) ? 'selected' : '' ?>><?= esc($b['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -166,7 +168,7 @@
                 <select id="adDeptFilter" class="form-select form-select-sm">
                     <option value="">All Departments</option>
                     <?php foreach (($departments ?? []) as $d): ?>
-                        <option value="<?= (int) $d['id'] ?>"><?= esc($d['department_name']) ?></option>
+                        <option value="<?= (int) $d['id'] ?>" data-branch="<?= (int) ($d['branch_id'] ?? 0) ?>"><?= esc($d['department_name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -176,7 +178,7 @@
                         <option value="">All Staff</option>
                     <?php endif; ?>
                     <?php foreach (($employees ?? []) as $e): ?>
-                        <option value="<?= (int) $e['id'] ?>" <?= $isEmpRole ? 'selected' : '' ?>>
+                        <option value="<?= (int) $e['id'] ?>" data-branch="<?= (int) ($e['branch_id'] ?? 0) ?>" data-dept="<?= (int) ($e['department_id'] ?? 0) ?>" <?= $isEmpRole ? 'selected' : '' ?>>
                             <?= esc(trim(($e['emp_code'] ? $e['emp_code'] . ' - ' : '') . ($e['firstname'] ?? '') . ' ' . ($e['lastname'] ?? ''))) ?>
                         </option>
                     <?php endforeach; ?>
@@ -569,9 +571,53 @@
     if (typeof window.enhanceKorviaSelect === 'function') {
         window.enhanceKorviaSelect('.ad-page-wrap select');
     }
-    ['adBranchFilter', 'adDeptFilter', 'adEmpFilter', 'adMonthFilter'].forEach(id => {
-        document.getElementById(id).addEventListener('change', loadDashboard);
-    });
+
+    function syncAdFilterCascade(triggerReload) {
+        const branchSel = document.getElementById('adBranchFilter');
+        const deptSel = document.getElementById('adDeptFilter');
+        const empSel = document.getElementById('adEmpFilter');
+        const bId = parseInt(branchSel ? (branchSel.value || '0') : '0', 10) || 0;
+
+        if (deptSel) {
+            Array.from(deptSel.options).forEach(opt => {
+                if (!opt.value) { opt.hidden = false; return; }
+                const ob = parseInt(opt.dataset.branch || '0', 10) || 0;
+                opt.hidden = (bId > 0 && ob > 0 && ob !== bId);
+            });
+            if (deptSel.selectedOptions[0] && deptSel.selectedOptions[0].hidden) {
+                deptSel.value = '';
+            }
+            if (typeof deptSel._korviaRefreshSelect === 'function') {
+                deptSel._korviaRefreshSelect();
+            }
+        }
+
+        const dId = parseInt(deptSel ? (deptSel.value || '0') : '0', 10) || 0;
+        if (empSel && !empSel.disabled) {
+            Array.from(empSel.options).forEach(opt => {
+                if (!opt.value) { opt.hidden = false; return; }
+                const ob = parseInt(opt.dataset.branch || '0', 10) || 0;
+                const od = parseInt(opt.dataset.dept || '0', 10) || 0;
+                const hideBranch = (bId > 0 && ob !== bId);
+                const hideDept = (dId > 0 && od !== dId);
+                opt.hidden = (hideBranch || hideDept);
+            });
+            if (empSel.selectedOptions[0] && empSel.selectedOptions[0].hidden) {
+                empSel.value = '';
+            }
+            if (typeof empSel._korviaRefreshSelect === 'function') {
+                empSel._korviaRefreshSelect();
+            }
+        }
+
+        if (triggerReload) loadDashboard();
+    }
+
+    document.getElementById('adBranchFilter').addEventListener('change', () => syncAdFilterCascade(true));
+    document.getElementById('adDeptFilter').addEventListener('change', () => syncAdFilterCascade(true));
+    document.getElementById('adEmpFilter').addEventListener('change', loadDashboard);
+    document.getElementById('adMonthFilter').addEventListener('change', loadDashboard);
+    syncAdFilterCascade(false);
     loadDashboard();
 })();
 </script>

@@ -1813,26 +1813,95 @@ class AdminController extends ResourceController
         }
 
         if ($isAdminView) {
-            $totalEmployees = $safeCount("SELECT COUNT(*) AS cnt FROM users WHERE is_deleted = 0 AND role != 'admin'");
-            $presentToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (check_in_time IS NOT NULL OR LOWER(status) IN ('present', 'half day', 'half_day'))", [$today]);
-            $lateInToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM attendance WHERE date = ? AND (is_late = 1 OR late_minutes > 0)", [$today]);
-            $fullDayLeaveToday = $safeCount("SELECT COUNT(DISTINCT user_id) AS cnt FROM leaves WHERE LOWER(status) = 'approved' AND ? BETWEEN start_date AND end_date", [$today]);
+            $scopeBranchId = $scope['branch_id'] ?? null;
+            $scopeDeptId   = $scope['department_id'] ?? null;
+            $scopeRoles    = $scope['staff_roles'] ?? ['employee', 'hr', 'branch_admin', 'department_manager'];
+            $rolesSql      = "'" . implode("','", array_map(static fn($r) => addslashes((string) $r), $scopeRoles)) . "'";
+
+            $uWhere = "u.is_deleted = 0 AND u.role IN ({$rolesSql})";
+            $uBinds = [];
+            if (!empty($scopeBranchId)) {
+                $uWhere .= " AND u.branch_id = ?";
+                $uBinds[] = (int) $scopeBranchId;
+            }
+            if (!empty($scopeDeptId)) {
+                $uWhere .= " AND (u.department_id = ? OR ui.department_id = ?)";
+                $uBinds[] = (int) $scopeDeptId;
+                $uBinds[] = (int) $scopeDeptId;
+            }
+            $activeUiWhere = " AND (ui.status IS NULL OR LOWER(ui.status) NOT IN ('inactive', 'resigned', 'fired', 'removed')) AND (ui.last_working_day IS NULL OR ui.last_working_day >= ?)";
+
+            $totalEmployees = $safeCount(
+                "SELECT COUNT(DISTINCT u.id) AS cnt FROM users u LEFT JOIN user_info ui ON ui.user_id = u.id WHERE {$uWhere}{$activeUiWhere}",
+                array_merge($uBinds, [$today])
+            );
+            $presentToday = $safeCount(
+                "SELECT COUNT(DISTINCT a.user_id) AS cnt FROM attendance a INNER JOIN users u ON u.id = a.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE a.date = ? AND (a.check_in_time IS NOT NULL OR LOWER(a.status) IN ('present', 'half day', 'half_day')) AND {$uWhere}{$activeUiWhere}",
+                array_merge([$today], $uBinds, [$today])
+            );
+            $lateInToday = $safeCount(
+                "SELECT COUNT(DISTINCT a.user_id) AS cnt FROM attendance a INNER JOIN users u ON u.id = a.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE a.date = ? AND (a.is_late = 1 OR a.late_minutes > 0) AND {$uWhere}{$activeUiWhere}",
+                array_merge([$today], $uBinds, [$today])
+            );
+            $fullDayLeaveToday = $safeCount(
+                "SELECT COUNT(DISTINCT l.user_id) AS cnt FROM leaves l INNER JOIN users u ON u.id = l.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE LOWER(l.status) = 'approved' AND ? BETWEEN l.start_date AND l.end_date AND {$uWhere}{$activeUiWhere}",
+                array_merge([$today], $uBinds, [$today])
+            );
             $absentToday = max(0, $totalEmployees - $presentToday - $fullDayLeaveToday);
 
             $holidayCount = $safeCount("SELECT COUNT(*) AS cnt FROM holiday_calendar WHERE MONTH(holiday_date) = ? AND YEAR(holiday_date) = ?", [$currentMonth, $currentYear]);
-            $allLeaveRequests = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending'");
-            $allLeavesCount = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?", [$currentMonth, $currentYear]);
-            $allAttendanceCount = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ?", [$currentMonth, $currentYear]);
-            $allTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task");
-            $pendingTasksCount = $safeCount("SELECT COUNT(*) AS cnt FROM task WHERE LOWER(task_status) NOT IN ('completed', 'done')");
-            $missingPunchOut = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE date < ? AND date >= DATE_SUB(?, INTERVAL 30 DAY) AND check_in_time IS NOT NULL AND (check_out_time IS NULL OR check_out_time = '')", [$today, $today]);
-            $pendingExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses");
-            $outOfRange = $safeCount("SELECT COUNT(*) AS cnt FROM attendance WHERE MONTH(date) = ? AND YEAR(date) = ? AND (is_out_of_range = 1 OR LOWER(location_status) = 'out_of_range')", [$currentMonth, $currentYear]);
-            $shortLeave = $safeCount("SELECT COUNT(*) AS cnt FROM leaves WHERE LOWER(status) = 'pending' AND (LOWER(leave_type) LIKE '%short%' OR LOWER(duration_type) = 'short')");
-            $attendanceMod = $safeCount("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
-            $advanceSalary = $safeCount("SELECT COUNT(*) AS cnt FROM advance_salary WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(status) = 'pending'", [$currentMonth, $currentYear]);
-            $advanceExpenses = $safeCount("SELECT COUNT(*) AS cnt FROM expenses WHERE MONTH(created_at) = ? AND YEAR(created_at) = ? AND LOWER(expense_type) = 'advance'", [$currentMonth, $currentYear]);
-            $openComplaints = $safeCount("SELECT COUNT(*) AS cnt FROM complaints WHERE LOWER(status) != 'resolved'");
+            $allLeaveRequests = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM leaves l INNER JOIN users u ON u.id = l.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE LOWER(l.status) = 'pending' AND {$uWhere}",
+                $uBinds
+            );
+            $allLeavesCount = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM leaves l INNER JOIN users u ON u.id = l.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(l.created_at) = ? AND YEAR(l.created_at) = ? AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $allAttendanceCount = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM attendance a INNER JOIN users u ON u.id = a.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(a.date) = ? AND YEAR(a.date) = ? AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $allTasksCount = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM task t INNER JOIN users u ON u.id = t.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE {$uWhere}",
+                $uBinds
+            );
+            $pendingTasksCount = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM task t INNER JOIN users u ON u.id = t.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE LOWER(t.task_status) NOT IN ('completed', 'done') AND {$uWhere}",
+                $uBinds
+            );
+            $missingPunchOut = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM attendance a INNER JOIN users u ON u.id = a.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE a.date < ? AND a.date >= DATE_SUB(?, INTERVAL 30 DAY) AND a.check_in_time IS NOT NULL AND (a.check_out_time IS NULL OR a.check_out_time = '') AND {$uWhere}",
+                array_merge([$today, $today], $uBinds)
+            );
+            $pendingExpenses = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM expenses e INNER JOIN users u ON u.id = e.created_by LEFT JOIN user_info ui ON ui.user_id = u.id WHERE {$uWhere}",
+                $uBinds
+            );
+            $outOfRange = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM attendance a INNER JOIN users u ON u.id = a.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(a.date) = ? AND YEAR(a.date) = ? AND (a.is_out_of_range = 1 OR LOWER(a.location_status) = 'out_of_range') AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $shortLeave = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM leaves l INNER JOIN users u ON u.id = l.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE LOWER(l.status) = 'pending' AND (LOWER(l.leave_type) LIKE '%short%' OR LOWER(l.duration_type) = 'short') AND {$uWhere}",
+                $uBinds
+            );
+            $attendanceMod = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM attendance_requests ar INNER JOIN users u ON u.id = ar.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(ar.created_at) = ? AND YEAR(ar.created_at) = ? AND LOWER(ar.status) = 'pending' AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $advanceSalary = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM advance_salary s INNER JOIN users u ON u.id = s.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(s.created_at) = ? AND YEAR(s.created_at) = ? AND LOWER(s.status) = 'pending' AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $advanceExpenses = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM expenses e INNER JOIN users u ON u.id = e.created_by LEFT JOIN user_info ui ON ui.user_id = u.id WHERE MONTH(e.created_at) = ? AND YEAR(e.created_at) = ? AND LOWER(e.expense_type) = 'advance' AND {$uWhere}",
+                array_merge([$currentMonth, $currentYear], $uBinds)
+            );
+            $openComplaints = $safeCount(
+                "SELECT COUNT(*) AS cnt FROM complaints c INNER JOIN users u ON u.id = c.user_id LEFT JOIN user_info ui ON ui.user_id = u.id WHERE LOWER(c.status) != 'resolved' AND {$uWhere}",
+                $uBinds
+            );
             $activeCandidates = $safeCount("SELECT COUNT(*) AS cnt FROM candidate WHERE LOWER(status) != 'rejected'");
             $pctBase = $totalEmployees;
         } else {

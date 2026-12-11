@@ -1228,8 +1228,8 @@
     }
 
     // Filter department options when branch changes
-    document.getElementById('fdBranchFilter').addEventListener('change', function () {
-        const bId = parseInt(this.value || '0', 10);
+    function syncFdDeptFilter() {
+        const bId = parseInt(document.getElementById('fdBranchFilter').value || '0', 10);
         const deptSel = document.getElementById('fdDeptFilter');
         Array.from(deptSel.options).forEach(opt => {
             if (opt.value === '0') {
@@ -1245,8 +1245,13 @@
         if (typeof deptSel._korviaRefreshSelect === 'function') {
             deptSel._korviaRefreshSelect();
         }
+    }
+
+    document.getElementById('fdBranchFilter').addEventListener('change', function () {
+        syncFdDeptFilter();
         loadDashboard();
     });
+    syncFdDeptFilter();
     document.getElementById('fdDeptFilter').addEventListener('change', loadDashboard);
     document.getElementById('fdYearFilter').addEventListener('change', loadDashboard);
 
