@@ -282,18 +282,35 @@ class PayrollController extends ResourceController
         $data["created_by"] = $user->sub;
         $data["total_half_day"] = $data["total_halfday_leaves"] ?? 0;
 
-        $overrideGroupId    = !empty($data["salary_group_id"]) ? (int) $data["salary_group_id"] : null;
-        $overrideSalaryType = !empty($data["salary_type"]) ? (string) $data["salary_type"] : null;
-        $statutory          = $this->resolveStatutoryForEmployee((int) $data["user_id"], (float) ($data["salary_amount"] ?? 0), $overrideGroupId, $overrideSalaryType);
-        $data["salary_group_id"] = $statutory["salary_group_id"];
-        $data["salary_type"]     = $statutory["salary_type"] ?: ($data["payroll_type"] ?? "monthly_per_day");
-        $data["basic_salary"]    = isset($data["basic_salary"]) && $data["basic_salary"] !== "" ? (float) $data["basic_salary"] : (float) ($statutory["basic_salary"] ?? 0);
-        $data["hra"]             = isset($data["hra"]) && $data["hra"] !== "" ? (float) $data["hra"] : (float) ($statutory["hra"] ?? 0);
-        $data["statutory_bonus"] = isset($data["statutory_bonus"]) && $data["statutory_bonus"] !== "" ? (float) $data["statutory_bonus"] : (float) ($statutory["statutory_bonus"] ?? 0);
-        $data["pf_employee"]     = isset($data["pf_employee"]) && $data["pf_employee"] !== "" ? (float) $data["pf_employee"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employee"] ?? 0) : 0.0);
-        $data["pf_employer"]     = isset($data["pf_employer"]) && $data["pf_employer"] !== "" ? (float) $data["pf_employer"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pf_employer"] ?? 0) : 0.0);
-        $data["esic_employee"]   = isset($data["esic_employee"]) && $data["esic_employee"] !== "" ? (float) $data["esic_employee"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["esic_employee"] ?? 0) : 0.0);
-        $data["pt_amount"]       = isset($data["pt_amount"]) && $data["pt_amount"] !== "" ? (float) $data["pt_amount"] : (!empty($statutory["salary_group_id"]) ? (float) ($statutory["pt_amount"] ?? 0) : 0.0);
+        $overrideGroupId     = !empty($data["salary_group_id"]) ? (int) $data["salary_group_id"] : null;
+        $overrideSalaryType  = !empty($data["salary_type"]) ? (string) $data["salary_type"] : null;
+        $overrideFormulaMode = !empty($data["formula_mode"]) ? (string) $data["formula_mode"] : null;
+        $overrideEsicMode    = !empty($data["esic_mode"]) ? (string) $data["esic_mode"] : null;
+        $statutory           = $this->resolveStatutoryForEmployee(
+            (int) $data["user_id"],
+            (float) ($data["salary_amount"] ?? 0),
+            $overrideGroupId,
+            $overrideSalaryType,
+            $overrideFormulaMode,
+            $overrideEsicMode
+        );
+        $data["salary_group_id"]              = $statutory["salary_group_id"];
+        $data["salary_type"]                  = $statutory["salary_type"] ?: ($data["payroll_type"] ?? "monthly_per_day");
+        $data["formula_mode"]                 = $statutory["formula_mode"];
+        $data["esic_mode"]                    = $statutory["esic_mode"];
+        $data["basic_salary"]                 = isset($data["basic_salary"]) && $data["basic_salary"] !== "" ? (float) $data["basic_salary"] : (float) ($statutory["basic_salary"] ?? 0);
+        $data["hra"]                          = isset($data["hra"]) && $data["hra"] !== "" ? (float) $data["hra"] : (float) ($statutory["hra"] ?? 0);
+        $data["statutory_bonus"]              = isset($data["statutory_bonus"]) && $data["statutory_bonus"] !== "" ? (float) $data["statutory_bonus"] : (float) ($statutory["statutory_bonus"] ?? 0);
+        $data["other_allowance"]              = isset($data["other_allowance"]) && $data["other_allowance"] !== "" ? (float) $data["other_allowance"] : (float) ($statutory["other_allowance"] ?? 0);
+        $data["pf_employee"]                  = isset($data["pf_employee"]) && $data["pf_employee"] !== "" ? (float) $data["pf_employee"] : (float) ($statutory["pf_employee"] ?? 0);
+        $data["pf_employer"]                  = isset($data["pf_employer"]) && $data["pf_employer"] !== "" ? (float) $data["pf_employer"] : (float) ($statutory["pf_employer"] ?? 0);
+        $data["esic_employee"]                = isset($data["esic_employee"]) && $data["esic_employee"] !== "" ? (float) $data["esic_employee"] : (float) ($statutory["esic_employee"] ?? 0);
+        $data["esic_employer"]                = isset($data["esic_employer"]) && $data["esic_employer"] !== "" ? (float) $data["esic_employer"] : (float) ($statutory["esic_employer"] ?? 0);
+        $data["pt_amount"]                    = isset($data["pt_amount"]) && $data["pt_amount"] !== "" ? (float) $data["pt_amount"] : (float) ($statutory["pt_amount"] ?? 0);
+        $data["total_employee_deductions"]    = isset($data["total_employee_deductions"]) && $data["total_employee_deductions"] !== "" ? (float) $data["total_employee_deductions"] : (float) ($statutory["total_employee_deductions"] ?? 0);
+        $data["total_employer_contributions"] = isset($data["total_employer_contributions"]) && $data["total_employer_contributions"] !== "" ? (float) $data["total_employer_contributions"] : (float) ($statutory["total_employer_contributions"] ?? 0);
+        $data["company_ctc"]                  = isset($data["company_ctc"]) && $data["company_ctc"] !== "" ? (float) $data["company_ctc"] : (float) ($statutory["company_ctc"] ?? 0);
+        $data["annual_company_ctc"]           = isset($data["annual_company_ctc"]) && $data["annual_company_ctc"] !== "" ? (float) $data["annual_company_ctc"] : (float) ($statutory["annual_company_ctc"] ?? 0);
 
         $monthlyIncentive = $this->getEmployeeMonthlyIncentive((int) $data["user_id"], (string) $data["month_year"]);
         if (!isset($data["incentive_amount"]) || $data["incentive_amount"] === "") {
@@ -586,6 +603,10 @@ class PayrollController extends ResourceController
         if (isset($data["total_halfday_leaves"])) {
             $data["total_half_day"] = $data["total_halfday_leaves"];
             unset($data["total_halfday_leaves"]);
+        }
+
+        if (isset($data["tax_deduction"]) && $data["tax_deduction"] !== "" && !isset($data["pt_amount"])) {
+            $data["pt_amount"] = (float) $data["tax_deduction"];
         }
 
         // Remove fields that shouldn't be updated
@@ -1173,11 +1194,20 @@ class PayrollController extends ResourceController
             $deduction    = max($deduction - ($compOffApplied * $perDayOffset), 0.0);
         }
 
-        // Salary Group (Group A: PF + PT 200, Group B: PT 200 only) & Salary Type support
-        $overrideGroupId    = $this->request->getPost('salary_group_id') ? (int) $this->request->getPost('salary_group_id') : null;
-        $overrideSalaryType = $this->request->getPost('salary_type') ? (string) $this->request->getPost('salary_type') : null;
-        $payableDaysInput   = $this->request->getPost('payable_days');
-        $statutory          = $this->resolveStatutoryForEmployee((int) $userId, (float) $baseSalary, $overrideGroupId, $overrideSalaryType);
+        // Salary Group (Group A: PF + ESIC + PT, Group B: PT only) & Salary Type support
+        $overrideGroupId     = $this->request->getPost('salary_group_id') ? (int) $this->request->getPost('salary_group_id') : null;
+        $overrideSalaryType  = $this->request->getPost('salary_type') ? (string) $this->request->getPost('salary_type') : null;
+        $overrideFormulaMode = $this->request->getPost('formula_mode') ? (string) $this->request->getPost('formula_mode') : null;
+        $overrideEsicMode    = $this->request->getPost('esic_mode') ? (string) $this->request->getPost('esic_mode') : null;
+        $payableDaysInput    = $this->request->getPost('payable_days');
+        $statutory           = $this->resolveStatutoryForEmployee(
+            (int) $userId,
+            (float) $baseSalary,
+            $overrideGroupId,
+            $overrideSalaryType,
+            $overrideFormulaMode,
+            $overrideEsicMode
+        );
 
         $effectiveType = $statutory['salary_type'] ?: ($payrollType ?: 'monthly_per_day');
         $presentDays   = max($workingDays - $totalLeaves - ($halfDays * 0.5), 0);
@@ -1189,20 +1219,24 @@ class PayrollController extends ResourceController
             $dailyRate  = $statutory['daily_rate'] > 0 ? $statutory['daily_rate'] : ($workingDays > 0 ? ($baseSalary / $workingDays) : 0.0);
             $baseSalary = round($dailyRate * $payableDays, 2);
             $deduction  = 0.0;
+            // Recalculate statutory components against effective earned gross for fixed_daily
+            $statutory  = $this->resolveStatutoryForEmployee(
+                (int) $userId,
+                (float) $baseSalary,
+                $overrideGroupId,
+                $effectiveType,
+                $overrideFormulaMode,
+                $overrideEsicMode
+            );
         }
 
-        $pfEmployee   = 0.0;
-        $pfEmployer   = 0.0;
-        $esicEmployee = 0.0;
-        $ptAmount     = 0.0;
-        if (!empty($statutory['salary_group_id'])) {
-            $pfEmployee   = (float) ($statutory['pf_employee'] ?? 0);
-            $pfEmployer   = (float) ($statutory['pf_employer'] ?? 0);
-            $esicEmployee = (float) ($statutory['esic_employee'] ?? 0);
-            $ptAmount     = (float) ($statutory['pt_amount'] ?? 0);
-            // Avoid duplicate PT/tax deduction when Salary Group already defines PT
-            $taxDeduction = $ptAmount;
-        }
+        $deduction    = (float) round($deduction, 0);
+        $pfEmployee   = (float) ($statutory['pf_employee'] ?? 0);
+        $pfEmployer   = (float) ($statutory['pf_employer'] ?? 0);
+        $esicEmployee = (float) ($statutory['esic_employee'] ?? 0);
+        $esicEmployer = (float) ($statutory['esic_employer'] ?? 0);
+        $ptAmount     = (float) ($statutory['pt_amount'] ?? 0);
+        $taxDeduction = $ptAmount;
 
         $netSalaryRaw = max(
             $baseSalary - $deduction - $taxDeduction - $pfEmployee - $esicEmployee + $incentiveAmount,
@@ -1237,10 +1271,18 @@ class PayrollController extends ResourceController
                 "pf_employee" => round($pfEmployee, 2),
                 "pf_employer" => round($pfEmployer, 2),
                 "esic_employee" => round($esicEmployee, 2),
+                "esic_employer" => round($esicEmployer, 2),
                 "pt_amount" => round($ptAmount, 2),
                 "basic_salary" => round((float) ($statutory['basic_salary'] ?? 0), 2),
                 "hra" => round((float) ($statutory['hra'] ?? 0), 2),
                 "statutory_bonus" => round((float) ($statutory['statutory_bonus'] ?? 0), 2),
+                "other_allowance" => round((float) ($statutory['other_allowance'] ?? 0), 2),
+                "total_employee_deductions" => round((float) ($statutory['total_employee_deductions'] ?? 0), 2),
+                "total_employer_contributions" => round((float) ($statutory['total_employer_contributions'] ?? 0), 2),
+                "company_ctc" => round((float) ($statutory['company_ctc'] ?? 0), 2),
+                "annual_company_ctc" => round((float) ($statutory['annual_company_ctc'] ?? 0), 2),
+                "formula_mode" => $statutory['formula_mode'],
+                "esic_mode" => $statutory['esic_mode'],
                 "salary_group_id" => $statutory['salary_group_id'],
                 "salary_type" => $effectiveType,
                 "comp_off_applied" => round($compOffApplied, 2),
@@ -3871,7 +3913,9 @@ class PayrollController extends ResourceController
         int $employeeId,
         float $grossSalary,
         ?int $overrideGroupId = null,
-        ?string $overrideSalaryType = null
+        ?string $overrideSalaryType = null,
+        ?string $overrideFormulaMode = null,
+        ?string $overrideEsicMode = null
     ): array {
         $structure = (new \App\Models\EmployeeSalaryStructureModel())
             ->where('employee_id', $employeeId)
@@ -3881,39 +3925,61 @@ class PayrollController extends ResourceController
         $salaryType = $overrideSalaryType ?: (!empty($structure['salary_type']) ? (string) $structure['salary_type'] : '');
         $dailyRate  = (float) ($structure['daily_rate'] ?? 0);
 
-        $pfEnabled   = (bool) ($structure['pf_enabled'] ?? false);
-        $esicEnabled = (bool) ($structure['esic_enabled'] ?? false);
-        $customPt    = isset($structure['professional_tax']) ? (float) $structure['professional_tax'] : null;
+        $formulaMode = $overrideFormulaMode ?: (!empty($structure['formula_mode']) && in_array($structure['formula_mode'], ['korvia_statutory', 'standard_40_10'], true)
+            ? (string) $structure['formula_mode']
+            : 'korvia_statutory');
+        $esicMode    = $overrideEsicMode ?: (!empty($structure['esic_mode']) ? (string) $structure['esic_mode'] : 'basic_all');
 
         if ($groupId) {
-            $group = (new \App\Models\SalaryGroupModel())->find($groupId);
+            $group       = (new \App\Models\SalaryGroupModel())->find($groupId);
+            $pfEnabled   = $group ? (bool) $group['pf_enabled'] : true;
+            $esicEnabled = $group ? (bool) $group['esic_enabled'] : true;
             if ($group) {
-                $pfEnabled   = (bool) $group['pf_enabled'];
-                $esicEnabled = (bool) $group['esic_enabled'];
-                $customPt    = $group['pt_enabled'] ? (float) $group['pt_amount'] : 0.0;
+                $groupPt  = (float) ($group['pt_amount'] ?? 200.0);
+                // Gujarat PT rule: default ₹200/month when Gross >= ₹12,000
+                $customPt = $group['pt_enabled'] ? ($grossSalary >= 12000.0 ? $groupPt : 0.0) : 0.0;
+            } else {
+                $customPt = null;
             }
+        } elseif ($structure) {
+            $pfEnabled   = (bool) ($structure['pf_enabled'] ?? true);
+            $esicEnabled = (bool) ($structure['esic_enabled'] ?? true);
+            $customPt    = isset($structure['professional_tax']) ? (float) $structure['professional_tax'] : null;
+        } else {
+            // Default to Korvia Statutory guideline when no custom structure/group is set yet
+            $pfEnabled   = true;
+            $esicEnabled = true;
+            $customPt    = null;
         }
 
-        $breakdown = \App\Controllers\api\SalaryStructureController::calculateBreakdown(
+        $breakdown = \App\Controllers\Api\SalaryStructureController::calculateBreakdown(
             $grossSalary,
-            (string) ($structure['formula_mode'] ?? 'configurable_rules'),
-            (string) ($structure['esic_mode'] ?? 'basic_21000'),
+            $formulaMode,
+            $esicMode,
             $pfEnabled,
             $esicEnabled,
             $customPt
         );
 
         return [
-            'salary_group_id' => $groupId,
-            'salary_type'     => $salaryType,
-            'daily_rate'      => $dailyRate,
-            'basic_salary'    => $breakdown['basic_salary'],
-            'hra'             => $breakdown['hra'],
-            'statutory_bonus' => $breakdown['statutory_bonus'],
-            'pf_employee'     => $breakdown['pf_employee'],
-            'pf_employer'     => $breakdown['pf_employer'],
-            'esic_employee'   => $breakdown['esic_employee'],
-            'pt_amount'       => $breakdown['professional_tax'],
+            'salary_group_id'              => $groupId,
+            'salary_type'                  => $salaryType,
+            'daily_rate'                   => $dailyRate,
+            'formula_mode'                 => $breakdown['formula_mode'],
+            'esic_mode'                    => $breakdown['esic_mode'],
+            'basic_salary'                 => $breakdown['basic_salary'],
+            'hra'                          => $breakdown['hra'],
+            'statutory_bonus'              => $breakdown['statutory_bonus'],
+            'other_allowance'              => $breakdown['other_allowance'],
+            'pf_employee'                  => $breakdown['pf_employee'],
+            'pf_employer'                  => $breakdown['pf_employer'],
+            'esic_employee'                => $breakdown['esic_employee'],
+            'esic_employer'                => $breakdown['esic_employer'],
+            'pt_amount'                    => $breakdown['professional_tax'],
+            'total_employee_deductions'    => $breakdown['total_employee_deductions'],
+            'total_employer_contributions' => $breakdown['total_employer_contributions'],
+            'company_ctc'                  => $breakdown['company_ctc'],
+            'annual_company_ctc'           => $breakdown['annual_company_ctc'],
         ];
     }
 }
