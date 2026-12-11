@@ -3302,54 +3302,99 @@ class AdminController extends ResourceController
         }
 
         $db = \Config\Database::connect();
-        $ltBuilder = $db->table('leave_type');
-        if ($leaveTypeId > 0) {
-            $ltBuilder->where('id', $leaveTypeId);
+        $groupInfo = null;
+        if ($db->tableExists('leave_group_employees') && $db->tableExists('leave_group_items')) {
+            try {
+                \App\Models\LeaveGroupModel::ensureTablesExist();
+                $groupInfo = (new \App\Models\EmployeeLeaveBalanceModel())->getEmployeeGroupLeaveTypes($employeeId, $year);
+            } catch (\Throwable $e) {
+                $groupInfo = null;
+            }
         }
-        $leaveTypes = $ltBuilder->orderBy('leave_type', 'ASC')->get()->getResultArray();
 
         $rows = [];
         $totAssign = 0;
         $totRemain = 0;
         $totUsed = 0;
         $totUnpaid = 0;
+        $totCarry = 0;
 
-        foreach ($leaveTypes as $idx => $lt) {
-            $ltId = (int)$lt['id'];
-            $assign = (float)($lt['number_of_leaves'] ?? 0);
-            $used = 0.0;
-            try {
-                $q = $db->query("
-                    SELECT COALESCE(SUM(no_of_day), 0) AS used_days
-                    FROM leaves
-                    WHERE user_id = ? AND leave_id = ? AND LOWER(status) = 'approved'
-                      AND YEAR(start_date) = ?
-                ", [$employeeId, $ltId, $year])->getRowArray();
-                $used = (float)($q['used_days'] ?? 0);
-            } catch (\Throwable $e) {}
+        if ($groupInfo && !empty($groupInfo['has_group'])) {
+            $idx = 0;
+            foreach ($groupInfo['items'] as $item) {
+                $ltId = (int) $item['leave_type_id'];
+                if ($leaveTypeId > 0 && $ltId !== $leaveTypeId) {
+                    continue;
+                }
+                $assign = (float) ($item['allocated_days'] ?? 0);
+                $carry  = (float) ($item['carry_forward_days'] ?? 0);
+                $used   = (float) ($item['used_days'] ?? 0);
+                $avail  = $assign + $carry;
+                $remain = max(0.0, $avail - $used);
+                $unpaid = max(0.0, $used - $avail);
 
-            $remain = max(0.0, $assign - $used);
-            $unpaid = max(0.0, $used - $assign);
+                $totAssign += $assign;
+                $totRemain += $remain;
+                $totUsed   += $used;
+                $totUnpaid += $unpaid;
+                $totCarry  += $carry;
 
-            $totAssign += $assign;
-            $totRemain += $remain;
-            $totUsed += $used;
-            $totUnpaid += $unpaid;
+                $rows[] = [
+                    'sr' => ++$idx,
+                    'leave_type' => $item['leave_type'],
+                    'assign_leaves' => $assign,
+                    'remaining_paid' => $remain,
+                    'used_paid' => min($avail, $used),
+                    'unpaid' => $unpaid,
+                    'payout' => '0.00',
+                    'carry_forward' => number_format($carry, 2, '.', ''),
+                ];
+            }
+        } else {
+            $ltBuilder = $db->table('leave_type');
+            if ($leaveTypeId > 0) {
+                $ltBuilder->where('id', $leaveTypeId);
+            }
+            $leaveTypes = $ltBuilder->orderBy('leave_type', 'ASC')->get()->getResultArray();
 
-            $rows[] = [
-                'sr' => $idx + 1,
-                'leave_type' => $lt['leave_type'],
-                'assign_leaves' => $assign,
-                'remaining_paid' => $remain,
-                'used_paid' => min($assign, $used),
-                'unpaid' => $unpaid,
-                'payout' => '0.00',
-                'carry_forward' => '0.00',
-            ];
+            foreach ($leaveTypes as $idx => $lt) {
+                $ltId = (int)$lt['id'];
+                $assign = (float)($lt['number_of_leaves'] ?? 0);
+                $used = 0.0;
+                try {
+                    $q = $db->query("
+                        SELECT COALESCE(SUM(no_of_day), 0) AS used_days
+                        FROM leaves
+                        WHERE user_id = ? AND leave_id = ? AND LOWER(status) = 'approved'
+                          AND YEAR(start_date) = ?
+                    ", [$employeeId, $ltId, $year])->getRowArray();
+                    $used = (float)($q['used_days'] ?? 0);
+                } catch (\Throwable $e) {}
+
+                $remain = max(0.0, $assign - $used);
+                $unpaid = max(0.0, $used - $assign);
+
+                $totAssign += $assign;
+                $totRemain += $remain;
+                $totUsed += $used;
+                $totUnpaid += $unpaid;
+
+                $rows[] = [
+                    'sr' => $idx + 1,
+                    'leave_type' => $lt['leave_type'],
+                    'assign_leaves' => $assign,
+                    'remaining_paid' => $remain,
+                    'used_paid' => min($assign, $used),
+                    'unpaid' => $unpaid,
+                    'payout' => '0.00',
+                    'carry_forward' => '0.00',
+                ];
+            }
         }
 
         return $this->response->setJSON([
             'status' => 'success',
+            'group_name' => $groupInfo['group']['name'] ?? null,
             'rows' => $rows,
             'summary' => [
                 'assign' => $totAssign,
@@ -3357,7 +3402,7 @@ class AdminController extends ResourceController
                 'used' => $totUsed,
                 'unpaid' => $totUnpaid,
                 'payout' => 0,
-                'carry_forward' => 0,
+                'carry_forward' => $totCarry,
             ],
         ]);
     }

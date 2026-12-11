@@ -76,7 +76,21 @@ class TimesheetController extends ResourceController
             $month = date('Y-m');
         }
 
-        $leaveTypes = $db->table('leave_type')->orderBy('leave_type', 'ASC')->get()->getResultArray();
+        \App\Models\LeaveGroupModel::ensureTablesExist();
+        $groupInfo = ($selectedEmpId > 0)
+            ? (new \App\Models\EmployeeLeaveBalanceModel())->getEmployeeGroupLeaveTypes($selectedEmpId)
+            : ['has_group' => false, 'items' => []];
+        $leaveTypes = [];
+        if (!empty($groupInfo['has_group'])) {
+            foreach ($groupInfo['items'] as $gItem) {
+                $rem = (float) ($gItem['remaining_days'] ?? 0);
+                $remText = rtrim(rtrim(number_format($rem, 2, '.', ''), '0'), '.');
+                $leaveTypes[] = [
+                    'id'         => (int) $gItem['leave_type_id'],
+                    'leave_type' => $gItem['leave_type'] . ' (' . $remText . ' left)',
+                ];
+            }
+        }
 
         return view('employee/timesheet', [
             'employees'         => $employees,
@@ -429,10 +443,34 @@ class TimesheetController extends ResourceController
             }
         }
 
-        // 7. Leave balance
+        // 7. Leave balance (from Leave Groups if assigned, else legacy employee_leaves)
+        \App\Models\LeaveGroupModel::ensureTablesExist();
+        $groupInfo = (new \App\Models\EmployeeLeaveBalanceModel())->getEmployeeGroupLeaveTypes($empId, $yearNum);
+        $leaveItems = [];
+        $totalLeft  = 0.0;
+
+        if (!empty($groupInfo['has_group']) && !empty($groupInfo['items'])) {
+            foreach ($groupInfo['items'] as $gItem) {
+                $rem = (float) ($gItem['remaining_days'] ?? 0);
+                $alloc = (float) ($gItem['allocated_days'] ?? 0) + (float) ($gItem['carry_forward_days'] ?? 0);
+                $used = (float) ($gItem['used_days'] ?? 0);
+                $totalLeft += $rem;
+                $leaveItems[] = [
+                    'leave_type_id'  => (int) $gItem['leave_type_id'],
+                    'leave_type'     => $gItem['leave_type'],
+                    'allocated_days' => $alloc,
+                    'used_days'      => $used,
+                    'remaining_days' => $rem,
+                ];
+            }
+        }
+
         $lbRow = $db->table('employee_leaves')->where('employee_id', $empId)->get()->getRowArray();
         $paidLeft   = (float) ($lbRow['paid_leave'] ?? 0);
         $casualLeft = (float) ($lbRow['casual_leave'] ?? 0);
+        if (empty($leaveItems)) {
+            $totalLeft = $paidLeft + $casualLeft;
+        }
         $usedYear   = $db->table('leaves')
             ->select('COALESCE(SUM(no_of_day), 0) AS total_used')
             ->where('user_id', $empId)
@@ -522,9 +560,11 @@ class TimesheetController extends ResourceController
                 'leave_balance'     => [
                     'paid'       => $paidLeft,
                     'casual'     => $casualLeft,
-                    'total_left' => round($paidLeft + $casualLeft, 1),
+                    'total_left' => round($totalLeft, 1),
                     'used_year'  => $totalUsedYear,
                     'upcoming'   => $upcomingLeave,
+                    'items'      => $leaveItems,
+                    'has_group'  => !empty($groupInfo['has_group']),
                 ],
                 'tasks'             => $tasks,
                 'upcoming_holidays' => $upcomingHolidays,

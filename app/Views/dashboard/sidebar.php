@@ -518,6 +518,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/leavetypeview">Leave Types</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-leave-balance">Employee Leave Balance</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/leave-groups">Leave Groups</a></li>
                 </ul>
               </div>
             </li>

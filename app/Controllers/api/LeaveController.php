@@ -209,7 +209,8 @@ class LeaveController extends ResourceController
         $leaveTypeModel = new LeaveTypeModel();
         $userModel = new UserModel();
 
-        $leaveTypes = $leaveTypeModel->findAll();
+        $hasLeaveGroup = true;
+        $leaveGroupName = null;
 
         if (in_array($role, ['admin', 'hr'])) {
             // Admin and HR see all staff (filtered by active branch if selected)
@@ -219,23 +220,31 @@ class LeaveController extends ResourceController
                 $usersQuery->where('branch_id', (int)$filterBranchId);
             }
             $users = $usersQuery->findAll();
+            $leaveTypes = $leaveTypeModel->findAll();
         } elseif ($role === 'branch_admin') {
-            // Apply Leave is always for the logged-in manager. Team leave
-            // review remains available through the separate review screen.
             $users = [$userModel->find($userId)];
         } elseif ($role === 'department_manager') {
-            // A Department Manager is also an employee when applying leave.
             $users = [$userModel->find($userId)];
         } else {
-            // Employee sees only themselves
             $users = [$userModel->find($userId)];
         }
 
+        if (!in_array($role, ['admin', 'hr'])) {
+            \App\Models\LeaveGroupModel::ensureTablesExist();
+            $balModel = new \App\Models\EmployeeLeaveBalanceModel();
+            $groupInfo = $balModel->getEmployeeGroupLeaveTypes((int) $userId);
+            $hasLeaveGroup = !empty($groupInfo['has_group']);
+            $leaveGroupName = $groupInfo['group']['name'] ?? null;
+            $leaveTypes = $hasLeaveGroup ? $groupInfo['items'] : [];
+        }
+
         return view('leave/addleave', [
-            'leaveTypes' => $leaveTypes,
-            'users' => $users,
-            'role' => $role,
-            'currentUserId' => $userId,
+            'leaveTypes'     => $leaveTypes,
+            'users'          => $users,
+            'role'           => $role,
+            'currentUserId'  => $userId,
+            'hasLeaveGroup'  => $hasLeaveGroup,
+            'leaveGroupName' => $leaveGroupName,
         ]);
     }
 
@@ -363,7 +372,60 @@ class LeaveController extends ResourceController
             ], 400);
         }
 
+        // Enforce Leave Group policy & remaining balance check
+        try {
+            \App\Models\LeaveGroupModel::ensureTablesExist();
+            $targetUserId = (int) ($data['user_id'] ?? $userId);
+            $leaveYear = !empty($data['start_date']) ? (int) date('Y', strtotime((string) $data['start_date'])) : (int) date('Y');
+            $groupInfo = (new \App\Models\EmployeeLeaveBalanceModel())->getEmployeeGroupLeaveTypes($targetUserId, $leaveYear);
+            if (empty($groupInfo['has_group'])) {
+                return $this->respond([
+                    'status' => 'error',
+                    'message' => 'No leave policy assigned. Contact HR.',
+                ], 422);
+            }
+            $reqLeaveId = (int) ($data['leave_id'] ?? 0);
+            $reqDays = (float) ($data['no_of_day'] ?? 0);
+            $matchedItem = null;
+            foreach ($groupInfo['items'] as $gItem) {
+                if ((int) $gItem['leave_type_id'] === $reqLeaveId) {
+                    $matchedItem = $gItem;
+                    break;
+                }
+            }
+            if (!$matchedItem) {
+                return $this->respond([
+                    'status' => 'error',
+                    'message' => 'Selected leave type is not included in your assigned Leave Group.',
+                ], 422);
+            }
+            if (empty($matchedItem['allow_negative_balance']) && $reqDays > (float) $matchedItem['remaining_days']) {
+                return $this->respond([
+                    'status' => 'error',
+                    'message' => 'Insufficient leave balance. Only ' . $matchedItem['remaining_days'] . ' day(s) remaining for ' . $matchedItem['leave_type'] . '.',
+                ], 422);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'LeaveGroup validation check error: ' . $e->getMessage());
+        }
+
         $data['created_by'] = $userId;
+
+        try {
+            $db = \Config\Database::connect();
+            $missingCols = [];
+            if (!$db->fieldExists('leave_duration', 'leaves')) {
+                $missingCols['leave_duration'] = ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'full_day'];
+            }
+            if (!$db->fieldExists('half_day_type', 'leaves')) {
+                $missingCols['half_day_type'] = ['type' => 'VARCHAR', 'constraint' => 30, 'null' => true];
+            }
+            if (!empty($missingCols)) {
+                \Config\Database::forge()->addColumn('leaves', $missingCols);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'leaves duration column check: ' . $e->getMessage());
+        }
 
         if ($this->leaveModel->insert($data)) {
             $leaveId = $this->leaveModel->getInsertID();
@@ -645,6 +707,18 @@ class LeaveController extends ResourceController
 
         if ($wasApproved === $isApproved) {
             return;
+        }
+
+        // Sync per-leave-type balance in `employee_leave_balances` if employee has an assigned Leave Group
+        try {
+            $empId = (int) ($leave['user_id'] ?? 0);
+            $leaveYear = !empty($leave['start_date']) ? (int) date('Y', strtotime((string) $leave['start_date'])) : (int) date('Y');
+            $groupEmp = (new \App\Models\LeaveGroupEmployeeModel())->getActiveGroupForEmployee($empId);
+            if ($groupEmp) {
+                (new \App\Models\EmployeeLeaveBalanceModel())->syncForEmployeeGroup($empId, (int) $groupEmp['leave_group_id'], $leaveYear);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'employee_leave_balances sync skipped: ' . $e->getMessage());
         }
 
         $balanceColumn = $this->resolveLeaveBalanceColumn((int) ($leave['leave_id'] ?? 0));

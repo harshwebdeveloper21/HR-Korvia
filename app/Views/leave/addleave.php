@@ -93,13 +93,23 @@
                                 <?php endif; ?>
                             </div>
 
+                            <div id="leaveGroupNotice" class="alert alert-warning py-2 px-3 mt-2 mb-0 <?= !empty($hasLeaveGroup) ? 'd-none' : '' ?>" style="font-size:13px;">
+                                <i class="mdi mdi-alert-circle-outline me-1"></i>
+                                <span id="leaveGroupNoticeText">No leave policy assigned. Contact HR.</span>
+                            </div>
+
                             <div class="input-group mt-2">
                                 <span class="input-group-text"><i class="mdi mdi-account fs-5"></i></span>
-                                <select class="form-select" name="leave_id">
+                                <select class="form-select" name="leave_id" id="leaveTypeSelect" <?= empty($hasLeaveGroup) ? 'disabled' : '' ?>>
                                     <option value="" disabled selected>Select Leave Type</option>
                                     <?php foreach ($leaveTypes as $leaveType) : ?>
-                                        <option value="<?= $leaveType['id']; ?>">
-                                            <?= esc($leaveType['leave_type']); ?>
+                                        <?php
+                                            $ltId = $leaveType['leave_type_id'] ?? $leaveType['id'];
+                                            $rem  = isset($leaveType['remaining_days']) ? (float) $leaveType['remaining_days'] : null;
+                                            $label = $leaveType['leave_type'] . ($rem !== null ? ' (' . rtrim(rtrim(number_format($rem, 2, '.', ''), '0'), '.') . ' left)' : '');
+                                        ?>
+                                        <option value="<?= esc($ltId); ?>" <?= $rem !== null ? 'data-remaining="' . esc($rem) . '"' : '' ?>>
+                                            <?= esc($label); ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -275,6 +285,22 @@
             return; // Stop submission if validation fails
         }
 
+        const ltSelect = document.getElementById('leaveTypeSelect');
+        const selectedOpt = ltSelect ? ltSelect.options[ltSelect.selectedIndex] : null;
+        if (selectedOpt && selectedOpt.dataset.remaining !== undefined) {
+            const remDays = parseFloat(selectedOpt.dataset.remaining);
+            const reqDays = parseFloat((document.querySelector('[name="no_of_day"]') || {}).value || '0');
+            if (!isNaN(remDays) && reqDays > remDays) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Insufficient Leave Balance',
+                    text: 'You only have ' + remDays + ' day(s) remaining for this leave type.',
+                    confirmButtonColor: '#0f3d2e'
+                });
+                return;
+            }
+        }
+
         const data = {};
         formData.forEach((value, key) => {
             data[key] = value;
@@ -421,6 +447,44 @@
                 }
             });
         });
+
+        // Dynamic Leave Group leave types when Admin/HR selects an employee
+        const empSelect = document.querySelector('select[name="user_id"]');
+        if (empSelect) {
+            empSelect.addEventListener('change', function() {
+                const empId = this.value;
+                const ltSelect = document.getElementById('leaveTypeSelect');
+                const noticeEl = document.getElementById('leaveGroupNotice');
+                if (!empId || !ltSelect) return;
+
+                const token = localStorage.getItem('token') || '';
+                fetch('/api/employee/leave-types?employee_id=' + encodeURIComponent(empId), {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                    credentials: 'same-origin'
+                })
+                .then(r => r.json())
+                .then(res => {
+                    ltSelect.innerHTML = '<option value="" disabled selected>Select Leave Type</option>';
+                    if (!res || !res.has_group) {
+                        ltSelect.disabled = true;
+                        if (noticeEl) noticeEl.classList.remove('d-none');
+                        return;
+                    }
+                    if (noticeEl) noticeEl.classList.add('d-none');
+                    ltSelect.disabled = false;
+                    (res.leave_types || []).forEach(lt => {
+                        const opt = document.createElement('option');
+                        const rem = parseFloat(lt.remaining_days ?? 0);
+                        const remText = Number.isInteger(rem) ? rem : rem.toFixed(2).replace(/\.?0+$/, '');
+                        opt.value = lt.leave_type_id || lt.id;
+                        opt.dataset.remaining = rem;
+                        opt.textContent = lt.leave_type + ' (' + remText + ' left)';
+                        ltSelect.appendChild(opt);
+                    });
+                })
+                .catch(console.error);
+            });
+        }
     });
 </script>
 

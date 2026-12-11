@@ -537,6 +537,103 @@
         }
         .ts-day-sub { display: none; }
     }
+    /* Multi-select Leave Calendar inside Apply Leave Modal */
+    .ts-mcal-box {
+        border: 1px solid #d1d5db;
+        border-radius: 12px;
+        padding: 12px;
+        background: #ffffff;
+    }
+    .ts-mcal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    .ts-mcal-nav-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #f8fafc;
+        color: #1f2937;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .ts-mcal-nav-btn:hover { background: #eaf4ef; border-color: #0b3d2e; color: #0b3d2e; }
+    .ts-mcal-weekdays, .ts-mcal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        text-align: center;
+    }
+    .ts-mcal-weekdays div {
+        font-size: 11px;
+        font-weight: 600;
+        color: #6b7280;
+        padding-bottom: 4px;
+    }
+    .ts-mcal-day {
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: #f9fafb;
+        color: #111827;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all .15s ease;
+    }
+    .ts-mcal-day:hover { border-color: #0b3d2e; background: #ecfdf5; }
+    .ts-mcal-day.is-today { border-color: #2563eb; color: #1d4ed8; }
+    .ts-mcal-day.is-selected {
+        background: #0b3d2e !important;
+        color: #ffffff !important;
+        border-color: #0b3d2e !important;
+    }
+    .ts-mcal-day.is-disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        background: #f3f4f6;
+        color: #9ca3af;
+    }
+    .ts-mcal-nav-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+    .ts-mcal-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+    }
+    .ts-mcal-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        background: #eaf4ef;
+        color: #0b3d2e;
+        border: 1px solid #cce3d8;
+    }
+    .ts-mcal-chip button {
+        border: 0;
+        background: transparent;
+        color: #0b3d2e;
+        padding: 0;
+        line-height: 1;
+        font-size: 13px;
+        cursor: pointer;
+    }
 </style>
 
 <div class="ts-wrap hr-compact-mobile-page">
@@ -719,35 +816,12 @@
                 </div>
 
                 <!-- Desktop Leave Bars -->
-                <div class="ts-desktop-only">
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="fw-semibold text-dark">Paid Leave</span>
-                            <span class="ts-muted" id="dskPaidText">0 left</span>
-                        </div>
-                        <div class="ts-prog mt-0"><div class="ts-prog-bar" id="dskPaidBar" style="width:60%;background:#2563eb;"></div></div>
-                    </div>
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="fw-semibold text-dark">Casual / Sick Leave</span>
-                            <span class="ts-muted" id="dskCasualText">0 left</span>
-                        </div>
-                        <div class="ts-prog mt-0"><div class="ts-prog-bar" id="dskCasualBar" style="width:50%;background:#0f766e;"></div></div>
-                    </div>
+                <div class="ts-desktop-only" id="dskLeaveBalanceList">
+                    <div class="ts-muted small mb-2">Loading leave balance...</div>
                 </div>
 
                 <!-- Mobile Mini Leave Grid -->
-                <div class="ts-leave-mini-grid">
-                    <div class="ts-leave-mini-box">
-                        <div class="ts-muted">Paid</div>
-                        <div class="fw-bold fs-6 text-dark" id="mobPaidLeft">0</div>
-                        <div class="ts-muted" style="font-size:10.5px;">available</div>
-                    </div>
-                    <div class="ts-leave-mini-box">
-                        <div class="ts-muted">Casual</div>
-                        <div class="fw-bold fs-6 text-dark" id="mobCasualLeft">0</div>
-                        <div class="ts-muted" style="font-size:10.5px;">available</div>
-                    </div>
+                <div class="ts-leave-mini-grid" id="mobLeaveBalanceGrid">
                     <div class="ts-leave-mini-box">
                         <div class="ts-muted">Used</div>
                         <div class="fw-bold fs-6 text-dark" id="mobLeaveUsed">0</div>
@@ -905,13 +979,25 @@
                             <option value="second_half">Second Half (Afternoon)</option>
                         </select>
                     </div>
-                    <div class="col-6">
-                        <label class="form-label fw-semibold">Start Date <span class="text-danger">*</span></label>
-                        <input type="date" name="start_date" id="ts_start_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
-                    </div>
-                    <div class="col-6" id="tsEndDateWrap">
-                        <label class="form-label fw-semibold">End Date <span class="text-danger">*</span></label>
-                        <input type="date" name="end_date" id="ts_end_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-semibold mb-0">Select Leave Dates <span class="text-danger">*</span></label>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger" id="tsMcalClearBtn" style="font-size:12px;">Clear</button>
+                        </div>
+                        <input type="hidden" name="start_date" id="ts_start_date" value="<?= date('Y-m-d') ?>">
+                        <input type="hidden" name="end_date" id="ts_end_date" value="<?= date('Y-m-d') ?>">
+                        <div class="ts-mcal-box" id="tsLeaveMultiCal">
+                            <div class="ts-mcal-head">
+                                <button type="button" class="ts-mcal-nav-btn" id="tsMcalPrev"><i class="mdi mdi-chevron-left"></i></button>
+                                <span class="fw-bold small text-dark" id="tsMcalMonthLabel"><?= date('F Y') ?></span>
+                                <button type="button" class="ts-mcal-nav-btn" id="tsMcalNext"><i class="mdi mdi-chevron-right"></i></button>
+                            </div>
+                            <div class="ts-mcal-weekdays">
+                                <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+                            </div>
+                            <div class="ts-mcal-grid" id="tsMcalGrid"></div>
+                            <div class="ts-mcal-chips" id="tsMcalChips"></div>
+                        </div>
                     </div>
                     <div class="col-12">
                         <div class="ts-days-pill" id="tsLeaveDaysPreview"><i class="mdi mdi-calendar-clock"></i> Total Days: <strong>1</strong></div>
@@ -1081,13 +1167,107 @@
         });
         selectDay(defaultSelected || cachedDays[0]);
 
-        // Leave Balance
-        document.getElementById('tsLeaveHeaderLeft').textContent = `${lb.total_left || 0} days left`;
-        document.getElementById('dskPaidText').textContent = `${lb.paid || 0} days available`;
-        document.getElementById('dskCasualText').textContent = `${lb.casual || 0} days available`;
-        document.getElementById('mobPaidLeft').textContent = lb.paid || 0;
-        document.getElementById('mobCasualLeft').textContent = lb.casual || 0;
-        document.getElementById('mobLeaveUsed').textContent = lb.used_year || 0;
+        // Leave Balance (dynamic from Leave Groups)
+        const fmtNum = (n) => {
+            const v = Number(n || 0);
+            return Number.isInteger(v) ? String(v) : v.toFixed(1);
+        };
+        document.getElementById('tsLeaveHeaderLeft').textContent = `${fmtNum(lb.total_left)} days left`;
+
+        const lbItems = Array.isArray(lb.items) ? lb.items : [];
+        const dskList = document.getElementById('dskLeaveBalanceList');
+        const mobGrid = document.getElementById('mobLeaveBalanceGrid');
+        const barColors = ['#2563eb', '#0f766e', '#d97706', '#7c3aed', '#059669'];
+
+        if (lbItems.length > 0) {
+            if (dskList) {
+                dskList.innerHTML = lbItems.map((it, idx) => {
+                    const rem = Number(it.remaining_days || 0);
+                    const used = Number(it.used_days || 0);
+                    const alloc = Math.max(Number(it.allocated_days || 0), 1);
+                    const pct = Math.max(0, Math.min(100, Math.round((rem / alloc) * 100)));
+                    const col = barColors[idx % barColors.length];
+                    return `
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-semibold text-dark">${escapeHtml(it.leave_type)}</span>
+                                <span class="ts-muted"><strong>${fmtNum(rem)} left</strong> &bull; ${fmtNum(used)} used of ${fmtNum(it.allocated_days)}</span>
+                            </div>
+                            <div class="ts-prog mt-0"><div class="ts-prog-bar" style="width:${pct}%;background:${col};"></div></div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            if (mobGrid) {
+                mobGrid.innerHTML = lbItems.map(it => `
+                    <div class="ts-leave-mini-box">
+                        <div class="ts-muted text-truncate" title="${escapeHtml(it.leave_type)}">${escapeHtml(it.leave_type)}</div>
+                        <div class="fw-bold fs-6 text-dark">${fmtNum(it.remaining_days)} <span class="fw-normal ts-muted" style="font-size:11px;">/ ${fmtNum(it.allocated_days)}</span></div>
+                        <div class="ts-muted" style="font-size:10.5px;">${fmtNum(it.used_days || 0)} used</div>
+                    </div>
+                `).join('') + `
+                    <div class="ts-leave-mini-box">
+                        <div class="ts-muted">Used</div>
+                        <div class="fw-bold fs-6 text-dark">${fmtNum(lb.used_year)}</div>
+                        <div class="ts-muted" style="font-size:10.5px;">this year</div>
+                    </div>
+                `;
+            }
+        } else {
+            if (dskList) {
+                dskList.innerHTML = '<div class="alert alert-light border text-muted small py-2 mb-3">No leave policy assigned. Contact HR.</div>';
+            }
+            if (mobGrid) {
+                mobGrid.innerHTML = `
+                    <div class="ts-leave-mini-box">
+                        <div class="ts-muted">Paid</div>
+                        <div class="fw-bold fs-6 text-dark">${fmtNum(lb.paid)}</div>
+                        <div class="ts-muted" style="font-size:10.5px;">available</div>
+                    </div>
+                    <div class="ts-leave-mini-box">
+                        <div class="ts-muted">Casual</div>
+                        <div class="fw-bold fs-6 text-dark">${fmtNum(lb.casual)}</div>
+                        <div class="ts-muted" style="font-size:10.5px;">available</div>
+                    </div>
+                    <div class="ts-leave-mini-box">
+                        <div class="ts-muted">Used</div>
+                        <div class="fw-bold fs-6 text-dark">${fmtNum(lb.used_year)}</div>
+                        <div class="ts-muted" style="font-size:10.5px;">this year</div>
+                    </div>
+                `;
+            }
+        }
+
+        // Sync Apply Leave Modal's Leave Type dropdown to the active employee's Leave Group
+        const ltMenu = document.getElementById('tsLeaveTypeMenu');
+        const ltHidden = document.getElementById('ts_leave_id');
+        const ltLabel = document.getElementById('tsLeaveTypeLabel');
+        const ltBtn = document.getElementById('tsLeaveTypeBtn');
+        if (ltMenu && ltHidden && ltLabel && ltBtn) {
+            ltHidden.value = '';
+            ltLabel.textContent = 'Select Leave Type';
+            ltBtn.classList.add('is-placeholder');
+            if (lbItems.length > 0) {
+                ltBtn.disabled = false;
+                ltMenu.innerHTML = lbItems.map(it => {
+                    const remTxt = fmtNum(it.remaining_days);
+                    const fullLbl = `${it.leave_type} (${remTxt} left)`;
+                    return `<li><button type="button" class="dropdown-item ts-leave-type-opt" data-value="${it.leave_type_id}" data-label="${escapeHtml(fullLbl)}">${escapeHtml(fullLbl)}</button></li>`;
+                }).join('');
+                ltMenu.querySelectorAll('.ts-leave-type-opt').forEach(opt => {
+                    opt.addEventListener('click', function () {
+                        ltHidden.value = this.dataset.value || '';
+                        ltLabel.textContent = this.dataset.label || 'Select Leave Type';
+                        ltBtn.classList.remove('is-placeholder', 'is-invalid');
+                        ltMenu.querySelectorAll('.ts-leave-type-opt').forEach(o => o.classList.remove('active'));
+                        this.classList.add('active');
+                    });
+                });
+            } else {
+                ltBtn.disabled = false;
+                ltMenu.innerHTML = '<li><span class="dropdown-item-text text-muted small">No leave policy assigned. Contact HR.</span></li>';
+            }
+        }
 
         const upBox = document.getElementById('tsUpcomingLeaveBox');
         if (lb.upcoming) {
@@ -1251,31 +1431,134 @@
         });
     });
 
+    // Multi-select Leave Calendar State
+    const canSelectPastLeaveDates = <?= in_array(strtolower((string) ($role ?? '')), ['admin', 'hr'], true) ? 'true' : 'false' ?>;
+    const todayIso = '<?= date('Y-m-d') ?>';
+    const curYear = <?= (int) date('Y') ?>;
+    const curMonth0 = <?= (int) date('n') ?> - 1;
+    let mcalYear = curYear;
+    let mcalMonth = curMonth0; // 0-indexed
+    const selectedLeaveDates = new Set([todayIso]);
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function toIsoDate(y, m0, d) { return `${y}-${pad2(m0 + 1)}-${pad2(d)}`; }
+    function fmtShortDate(iso) {
+        const dt = new Date(iso + 'T00:00:00');
+        return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    }
+
+    function renderMultiCal() {
+        const grid = document.getElementById('tsMcalGrid');
+        const lbl = document.getElementById('tsMcalMonthLabel');
+        const prevBtn = document.getElementById('tsMcalPrev');
+        if (!grid || !lbl) return;
+
+        if (!canSelectPastLeaveDates && (mcalYear < curYear || (mcalYear === curYear && mcalMonth < curMonth0))) {
+            mcalYear = curYear;
+            mcalMonth = curMonth0;
+        }
+        if (prevBtn) {
+            prevBtn.disabled = (!canSelectPastLeaveDates && mcalYear === curYear && mcalMonth <= curMonth0);
+        }
+
+        const first = new Date(mcalYear, mcalMonth, 1);
+        lbl.textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const daysInMon = new Date(mcalYear, mcalMonth + 1, 0).getDate();
+        let startDow = first.getDay(); // 0=Sun..6=Sat
+        startDow = (startDow === 0) ? 6 : (startDow - 1); // Mon=0..Sun=6
+
+        let html = '';
+        for (let i = 0; i < startDow; i++) {
+            html += '<div></div>';
+        }
+        for (let d = 1; d <= daysInMon; d++) {
+            const iso = toIsoDate(mcalYear, mcalMonth, d);
+            const isPastBlocked = (!canSelectPastLeaveDates && iso < todayIso);
+            const cls = ['ts-mcal-day'];
+            if (iso === todayIso) cls.push('is-today');
+            if (isPastBlocked) cls.push('is-disabled');
+            else if (selectedLeaveDates.has(iso)) cls.push('is-selected');
+            html += `<button type="button" class="${cls.join(' ')}" data-date="${iso}" ${isPastBlocked ? 'disabled' : ''}>${d}</button>`;
+        }
+        grid.innerHTML = html;
+        updateLeaveDaysPreview();
+    }
+
     function updateLeaveDaysPreview() {
         const isHalf = document.getElementById('ts_dur_half').checked;
         const halfWrap = document.getElementById('tsHalfDayTypeWrap');
-        const endWrap = document.getElementById('tsEndDateWrap');
         const startEl = document.getElementById('ts_start_date');
         const endEl = document.getElementById('ts_end_date');
         const preview = document.getElementById('tsLeaveDaysPreview');
+        const chipsEl = document.getElementById('tsMcalChips');
 
         if (isHalf) {
             halfWrap.classList.remove('d-none');
-            endEl.value = startEl.value;
-            endWrap.classList.add('d-none');
-            preview.innerHTML = '<i class="mdi mdi-calendar-clock"></i> Total Days: <strong>0.5</strong>';
-            return;
+            if (selectedLeaveDates.size > 1) {
+                const first = Array.from(selectedLeaveDates).sort()[0];
+                selectedLeaveDates.clear();
+                selectedLeaveDates.add(first);
+                renderMultiCal();
+                return;
+            }
+        } else {
+            halfWrap.classList.add('d-none');
         }
-        halfWrap.classList.add('d-none');
-        endWrap.classList.remove('d-none');
-        if (startEl.value && (!endEl.value || endEl.value < startEl.value)) {
-            endEl.value = startEl.value;
+
+        const sorted = Array.from(selectedLeaveDates).sort();
+        startEl.value = sorted[0] || '';
+        endEl.value = sorted[sorted.length - 1] || '';
+
+        if (chipsEl) {
+            chipsEl.innerHTML = sorted.map(iso => `
+                <span class="ts-mcal-chip">
+                    ${fmtShortDate(iso)}
+                    <button type="button" class="ts-mcal-chip-rm" data-date="${iso}" title="Remove">&times;</button>
+                </span>
+            `).join('');
         }
-        if (startEl.value && endEl.value) {
-            const diff = Math.round((new Date(endEl.value) - new Date(startEl.value)) / 86400000) + 1;
-            preview.innerHTML = `<i class="mdi mdi-calendar-clock"></i> Total Days: <strong>${Math.max(1, diff)}</strong>`;
-        }
+
+        const totalDays = isHalf ? (sorted.length ? 0.5 : 0) : sorted.length;
+        preview.innerHTML = `<i class="mdi mdi-calendar-clock"></i> Total Days: <strong>${totalDays}</strong>`;
     }
+
+    document.getElementById('tsMcalPrev')?.addEventListener('click', () => {
+        if (!canSelectPastLeaveDates && mcalYear === curYear && mcalMonth <= curMonth0) return;
+        mcalMonth--;
+        if (mcalMonth < 0) { mcalMonth = 11; mcalYear--; }
+        renderMultiCal();
+    });
+    document.getElementById('tsMcalNext')?.addEventListener('click', () => {
+        mcalMonth++;
+        if (mcalMonth > 11) { mcalMonth = 0; mcalYear++; }
+        renderMultiCal();
+    });
+    document.getElementById('tsMcalClearBtn')?.addEventListener('click', () => {
+        selectedLeaveDates.clear();
+        renderMultiCal();
+    });
+    document.getElementById('tsMcalGrid')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.ts-mcal-day');
+        if (!btn || btn.disabled) return;
+        const iso = btn.dataset.date;
+        if (!iso || (!canSelectPastLeaveDates && iso < todayIso)) return;
+        const isHalf = document.getElementById('ts_dur_half').checked;
+        if (isHalf) {
+            selectedLeaveDates.clear();
+            selectedLeaveDates.add(iso);
+        } else {
+            if (selectedLeaveDates.has(iso)) selectedLeaveDates.delete(iso);
+            else selectedLeaveDates.add(iso);
+        }
+        renderMultiCal();
+    });
+    document.getElementById('tsMcalChips')?.addEventListener('click', (e) => {
+        const rm = e.target.closest('.ts-mcal-chip-rm');
+        if (!rm) return;
+        selectedLeaveDates.delete(rm.dataset.date);
+        renderMultiCal();
+    });
 
     document.querySelectorAll('.ts-leave-type-opt').forEach(opt => {
         opt.addEventListener('click', function () {
@@ -1313,24 +1596,44 @@
                 document.body.appendChild(modalEl);
             }
             clearLeaveModalAlert();
-            updateLeaveDaysPreview();
+            renderMultiCal();
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         });
     });
 
-    ['ts_dur_full', 'ts_dur_half', 'ts_start_date', 'ts_end_date'].forEach(id => {
+    ['ts_dur_full', 'ts_dur_half'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', updateLeaveDaysPreview);
     });
 
+    function buildContiguousRanges(sortedDates) {
+        const ranges = [];
+        for (const iso of sortedDates) {
+            if (!ranges.length) {
+                ranges.push({ start: iso, end: iso, days: 1 });
+                continue;
+            }
+            const last = ranges[ranges.length - 1];
+            const prevDt = new Date(last.end + 'T00:00:00');
+            prevDt.setDate(prevDt.getDate() + 1);
+            const nextExpected = `${prevDt.getFullYear()}-${pad2(prevDt.getMonth() + 1)}-${pad2(prevDt.getDate())}`;
+            if (iso === nextExpected) {
+                last.end = iso;
+                last.days += 1;
+            } else {
+                ranges.push({ start: iso, end: iso, days: 1 });
+            }
+        }
+        return ranges;
+    }
+
     const applyLeaveForm = document.getElementById('tsApplyLeaveForm');
     if (applyLeaveForm) {
-        applyLeaveForm.addEventListener('submit', function (e) {
+        applyLeaveForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             clearLeaveModalAlert();
             const isHalf = document.getElementById('ts_dur_half').checked;
-            const startDate = document.getElementById('ts_start_date').value;
-            const endDate = isHalf ? startDate : document.getElementById('ts_end_date').value;
+            const sortedDates = Array.from(selectedLeaveDates).sort();
             const leaveId = document.getElementById('ts_leave_id').value;
             const reason = document.getElementById('ts_leave_reason').value.trim();
             const halfType = isHalf ? document.getElementById('ts_half_day_type').value : null;
@@ -1342,20 +1645,17 @@
                 Swal.fire({ icon: 'warning', title: 'Leave Type Required', text: msg });
                 return;
             }
-            if (!startDate || !endDate || !reason) {
-                const msg = 'Please fill in Start Date, End Date, and Reason.';
+            if (!sortedDates.length || !reason) {
+                const msg = 'Please select at least one date and enter a Reason.';
                 showLeaveModalAlert('error', msg);
                 Swal.fire({ icon: 'warning', title: 'Required Fields', text: msg });
                 return;
             }
-            if (endDate < startDate) {
-                const msg = 'End date cannot be before start date.';
-                showLeaveModalAlert('error', msg);
-                Swal.fire({ icon: 'warning', title: 'Invalid Dates', text: msg });
-                return;
-            }
 
-            const diffDays = isHalf ? 0.5 : (Math.round((new Date(endDate) - new Date(startDate)) / 86400000) + 1);
+            const ranges = isHalf
+                ? [{ start: sortedDates[0], end: sortedDates[0], days: 0.5 }]
+                : buildContiguousRanges(sortedDates);
+
             const btn = document.getElementById('tsApplyLeaveSubmitBtn');
             btn.disabled = true;
 
@@ -1367,45 +1667,50 @@
             };
             if (token) headers['Authorization'] = 'Bearer ' + token;
 
-            fetch('<?= base_url('api/leave') ?>', {
-                method: 'POST',
-                headers: headers,
-                body: JSON.stringify({
-                    user_id: activeEmpId,
-                    leave_id: leaveId,
-                    leave_duration: isHalf ? 'half_day' : 'full_day',
-                    half_day_type: halfType,
-                    start_date: startDate,
-                    end_date: endDate,
-                    no_of_day: String(diffDays),
-                    reason: reason
-                })
-            })
-            .then(r => r.json())
-            .then(res => {
-                btn.disabled = false;
-                if (res && (res.status === 'success' || res.status === true)) {
-                    const inst = bootstrap.Modal.getInstance(document.getElementById('tsApplyLeaveModal'));
-                    if (inst) inst.hide();
-                    applyLeaveForm.reset();
-                    document.getElementById('ts_leave_id').value = '';
-                    document.getElementById('tsLeaveTypeLabel').textContent = 'Select Leave Type';
-                    document.getElementById('tsLeaveTypeBtn').classList.add('is-placeholder');
-                    document.querySelectorAll('.ts-leave-type-opt').forEach(o => o.classList.remove('active'));
-                    Swal.fire({ icon: 'success', title: 'Leave Applied', text: res.message || 'Leave request submitted successfully.', timer: 2000, showConfirmButton: false });
-                    loadTimesheet();
-                } else {
-                    const errMsg = typeof res?.message === 'object' ? Object.values(res.message).join(' ') : (res?.message || 'Failed to submit leave.');
-                    showLeaveModalAlert('error', errMsg);
-                    Swal.fire({ icon: 'error', title: 'Error', text: errMsg });
+            try {
+                for (const rg of ranges) {
+                    const r = await fetch('<?= base_url('api/leave') ?>', {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify({
+                            user_id: activeEmpId,
+                            leave_id: leaveId,
+                            leave_duration: isHalf ? 'half_day' : 'full_day',
+                            half_day_type: halfType,
+                            start_date: rg.start,
+                            end_date: rg.end,
+                            no_of_day: String(rg.days),
+                            reason: reason
+                        })
+                    });
+                    const res = await r.json();
+                    if (!res || (res.status !== 'success' && res.status !== true)) {
+                        const errMsg = typeof res?.message === 'object' ? Object.values(res.message).join(' ') : (res?.message || 'Failed to submit leave.');
+                        btn.disabled = false;
+                        showLeaveModalAlert('error', errMsg);
+                        Swal.fire({ icon: 'error', title: 'Error', text: errMsg });
+                        return;
+                    }
                 }
-            })
-            .catch(() => {
+                btn.disabled = false;
+                const inst = bootstrap.Modal.getInstance(document.getElementById('tsApplyLeaveModal'));
+                if (inst) inst.hide();
+                applyLeaveForm.reset();
+                selectedLeaveDates.clear();
+                selectedLeaveDates.add(todayIso);
+                renderMultiCal();
+                document.getElementById('ts_leave_id').value = '';
+                document.getElementById('tsLeaveTypeLabel').textContent = 'Select Leave Type';
+                document.getElementById('tsLeaveTypeBtn').classList.add('is-placeholder');
+                document.querySelectorAll('.ts-leave-type-opt').forEach(o => o.classList.remove('active'));
+                Swal.fire({ icon: 'success', title: 'Leave Applied', text: 'Leave request submitted successfully.', timer: 2000, showConfirmButton: false });
+                loadTimesheet();
+            } catch (err) {
                 btn.disabled = false;
                 const msg = 'Network error while submitting leave.';
                 showLeaveModalAlert('error', msg);
                 Swal.fire({ icon: 'error', title: 'Error', text: msg });
-            });
+            }
         });
     }
 
