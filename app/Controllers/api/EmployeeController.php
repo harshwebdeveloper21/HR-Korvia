@@ -623,6 +623,25 @@ class EmployeeController extends ResourceController
 
         $db->transComplete();
 
+        // Save Salary Type to employee_salary_structures
+        try {
+            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
+            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
+                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+                $essData = array_intersect_key([
+                    'employee_id'  => (int) $userId,
+                    'gross_salary' => (float) ($data['salary'] ?? 0),
+                    'salary_type'  => $salaryType,
+                    'formula_mode' => 'configurable_rules',
+                    'created_at'   => date('Y-m-d H:i:s'),
+                    'updated_at'   => date('Y-m-d H:i:s'),
+                ], $essCols);
+                $db->table('employee_salary_structures')->insert($essData);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
+        }
+
         try {
             (new \App\Services\ChatSyncService())->syncEmployee((int) $userId, true);
         } catch (\Throwable $e) {
@@ -1250,6 +1269,25 @@ class EmployeeController extends ResourceController
 
         $db->transComplete();
 
+        // Save Salary Type to employee_salary_structures
+        try {
+            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
+            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
+                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+                $essData = array_intersect_key([
+                    'employee_id'  => (int) $userId,
+                    'gross_salary' => (float) ($data['salary'] ?? 0),
+                    'salary_type'  => $salaryType,
+                    'formula_mode' => 'configurable_rules',
+                    'created_at'   => date('Y-m-d H:i:s'),
+                    'updated_at'   => date('Y-m-d H:i:s'),
+                ], $essCols);
+                $db->table('employee_salary_structures')->insert($essData);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
+        }
+
         if ($db->transStatus() === false) {
             return $this->failServerError('Failed to delete employee. Transaction rolled back.');
         }
@@ -1503,6 +1541,25 @@ class EmployeeController extends ResourceController
         ])->update();
 
         $db->transComplete();
+
+        // Save Salary Type to employee_salary_structures
+        try {
+            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
+            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
+                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+                $essData = array_intersect_key([
+                    'employee_id'  => (int) $userId,
+                    'gross_salary' => (float) ($data['salary'] ?? 0),
+                    'salary_type'  => $salaryType,
+                    'formula_mode' => 'configurable_rules',
+                    'created_at'   => date('Y-m-d H:i:s'),
+                    'updated_at'   => date('Y-m-d H:i:s'),
+                ], $essCols);
+                $db->table('employee_salary_structures')->insert($essData);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
+        }
 
         if ($db->transStatus() === false) {
             return $this->response->setJSON([
@@ -1927,6 +1984,25 @@ class EmployeeController extends ResourceController
         $historyId = (int) $db->insertID();
 
         $db->transComplete();
+
+        // Save Salary Type to employee_salary_structures
+        try {
+            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
+            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
+                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+                $essData = array_intersect_key([
+                    'employee_id'  => (int) $userId,
+                    'gross_salary' => (float) ($data['salary'] ?? 0),
+                    'salary_type'  => $salaryType,
+                    'formula_mode' => 'configurable_rules',
+                    'created_at'   => date('Y-m-d H:i:s'),
+                    'updated_at'   => date('Y-m-d H:i:s'),
+                ], $essCols);
+                $db->table('employee_salary_structures')->insert($essData);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
+        }
 
         if ($db->transStatus() === false) {
             return $this->failServerError('Failed to save salary increment.');
