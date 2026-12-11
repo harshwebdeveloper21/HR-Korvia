@@ -629,6 +629,33 @@ class EmployeeController extends ResourceController
             log_message('warning', 'Chat sync on employee create skipped: ' . $e->getMessage());
         }
 
+        try {
+            $empEmail = trim((string) ($data['email'] ?? ''));
+            if ($empEmail !== '' && filter_var($empEmail, FILTER_VALIDATE_EMAIL)) {
+                $empName = trim(($data['firstname'] ?? '') . ' ' . ($data['lastname'] ?? '')) ?: ($data['username'] ?? 'Employee');
+                $dept    = !empty($data['department_id']) ? ($db->table('department')->where('id', (int) $data['department_id'])->get()->getRowArray()['department_name'] ?? '-') : '-';
+                $desg    = !empty($data['designation_id']) ? ($db->table('designation')->where('id', (int) $data['designation_id'])->get()->getRowArray()['designation_name'] ?? '-') : '-';
+                $empCode = $data['employee_id'] ?? ('K-' . str_pad((string) $userId, 4, '0', STR_PAD_LEFT));
+                $salary  = !empty($data['salary']) ? '₹' . number_format((float) $data['salary'], 2) : 'As per offer';
+
+                (new \App\Services\AtsService())->sendEmail($empEmail, 'Congratulations! Welcome Aboard', [
+                    'title'         => 'Welcome Aboard!',
+                    'heading'       => 'Congratulations! Welcome to the Team',
+                    'candidateName' => $empName,
+                    'messageBody'   => 'We are thrilled to welcome you to our team! Your employee profile has been created. Here are your onboarding & compensation details:',
+                    'metaRows'      => [
+                        'Employee ID'  => $empCode,
+                        'Department'   => $dept,
+                        'Designation'  => $desg,
+                        'Joining Date' => !empty($data['joining_date']) ? $data['joining_date'] : date('Y-m-d'),
+                        'Salary / CTC' => $salary,
+                    ],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Welcome email on employee create skipped: ' . $e->getMessage());
+        }
+
         return $this->respondCreated(['message' => 'Employee created successfully!']);
     }
 
