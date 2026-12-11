@@ -274,7 +274,7 @@
                     <ol class="mb-0 ps-3">
                         <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code>.</li>
                         <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
-                        <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+                        <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
                         <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
                         <li><strong>Professional Tax:</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
                         <li><strong>NET Salary:</strong> Gross Salary minus (Employee PF + Employee ESIC + Professional Tax).</li>
@@ -364,7 +364,7 @@ $(document).ready(function () {
             hra = Math.round(Math.max(gross - basic - bonus, 0));
         }
 
-        const pfWage = pfEnabled ? Math.min(basic, 15000) : 0;
+        const pfWage = pfEnabled ? basic : 0;
         const pfEmp = pfEnabled ? Math.round(pfWage * 0.12) : 0;
         const pfEr = pfEnabled ? Math.round(pfWage * 0.13) : 0;
 

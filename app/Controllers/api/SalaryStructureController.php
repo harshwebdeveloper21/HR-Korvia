@@ -86,7 +86,8 @@ class SalaryStructureController extends ResourceController
         string $esicMode = 'basic_all',
         bool $pfEnabled = true,
         bool $esicEnabled = true,
-        ?float $customPt = null
+        ?float $customPt = null,
+        ?float $overrideBasic = null
     ): array {
         if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
             require_once APPPATH . 'Helpers/payroll_helper.php';
@@ -140,8 +141,12 @@ class SalaryStructureController extends ResourceController
             ];
         }
 
-        // 1. Basic = MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000 (rounded to whole rupee)
-        $basic = $gross > 0 ? (float) round(min($gross, max($gross * 0.50, 15000.0)), 0) : 0.0;
+        // 1. Basic = custom override (clamped to [0, Gross]) OR MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000
+        if ($overrideBasic !== null && $overrideBasic >= 0.0) {
+            $basic = $gross > 0 ? (float) round(min($gross, max($overrideBasic, 0.0)), 0) : 0.0;
+        } else {
+            $basic = $gross > 0 ? (float) round(min($gross, max($gross * 0.50, 15000.0)), 0) : 0.0;
+        }
 
         // 2. Earnings breakdown (rounded to whole rupees)
         if ($formulaMode === 'standard_40_10') {
@@ -168,8 +173,8 @@ class SalaryStructureController extends ResourceController
             $otherAllowance = 0.0;
         }
 
-        // 3. PF (12% Employee, 13% Employer on PF wages capped at 15,000)
-        $pfWage     = $pfEnabled ? min($basic, 15000.0) : 0.0;
+        // 3. PF (12% Employee, 13% Employer on Basic Salary, no fixed ₹15,000 cap)
+        $pfWage     = $pfEnabled ? $basic : 0.0;
         $pfEmployee = $pfEnabled ? (float) round($pfWage * 0.12, 0) : 0.0;
         $pfEmployer = $pfEnabled ? (float) round($pfWage * 0.13, 0) : 0.0;
 
