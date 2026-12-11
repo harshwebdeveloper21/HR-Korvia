@@ -182,9 +182,9 @@ class AdminController extends ResourceController
             ->orderBy('created_at', 'DESC')
             ->findAll();
 
-        // Calculate today's hours worked and remaining hours for employees
+        // Calculate today's hours worked and remaining hours for all check-in staff roles (including HR & managers)
         $todayHoursData = null;
-        if ($role == 'employee') {
+        if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager'], true)) {
             $todayHoursData = $this->calculateTodayHours($user->sub);
         }
 

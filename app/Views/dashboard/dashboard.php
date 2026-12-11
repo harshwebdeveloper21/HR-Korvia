@@ -1318,7 +1318,7 @@
                 </div>
                 <?php endif; ?>
 
-                <?php if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                <?php if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager'])) : ?>
                 <?php
                     $isCheckedIn = !empty($todayHoursData['is_checked_in']);
                     $isOnLunch   = !empty($todayHoursData['is_on_lunch']);
@@ -3990,7 +3990,7 @@
     });
 </script>
 
-<?php if ($role == 'employee' && isset($todayHoursData) && $todayHoursData && $todayHoursData['is_checked_in']) : ?>
+<?php if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager']) && isset($todayHoursData) && $todayHoursData && $todayHoursData['is_checked_in']) : ?>
     <script>
         // - CLEAN Real-time hours counter - server-anchored, no timezone math
         (function() {
