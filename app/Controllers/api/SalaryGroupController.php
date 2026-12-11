@@ -33,13 +33,14 @@ class SalaryGroupController extends BaseController
         $groups = $this->groupModel->getActiveGroups();
         $data = array_map(static function (array $g): array {
             return [
-                'id'            => (int) $g['id'],
-                'name'          => $g['group_name'],
-                'group_code'    => $g['group_code'],
-                'pf_applicable' => (bool) ($g['pf_enabled'] ?? false),
-                'pt_applicable' => (bool) ($g['pt_enabled'] ?? false),
-                'pt_amount'     => (float) ($g['pt_amount'] ?? 0),
-                'status'        => $g['status'] ?? ((int) ($g['is_active'] ?? 1) === 1 ? 'active' : 'inactive'),
+                'id'              => (int) $g['id'],
+                'name'            => $g['group_name'],
+                'group_code'      => $g['group_code'],
+                'pf_applicable'   => (bool) ($g['pf_enabled'] ?? false),
+                'esic_applicable' => (bool) ($g['esic_enabled'] ?? false),
+                'pt_applicable'   => (bool) ($g['pt_enabled'] ?? false),
+                'pt_amount'       => (float) ($g['pt_amount'] ?? 0),
+                'status'          => $g['status'] ?? ((int) ($g['is_active'] ?? 1) === 1 ? 'active' : 'inactive'),
             ];
         }, $groups);
 

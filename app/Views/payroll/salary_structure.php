@@ -144,7 +144,8 @@
                     <div class="col-md-6 col-lg-3">
                         <label for="ss_esic_mode" class="form-label fw-semibold">ESIC Wage Basis</label>
                         <select id="ss_esic_mode" class="form-select">
-                            <option value="basic_21000" selected>Basic/PF Wage &le; ₹21,000 (Korvia)</option>
+                            <option value="basic_all" selected>Basic Salary (No ₹21,000 Cap)</option>
+                            <option value="basic_21000">Basic/PF Wage &le; ₹21,000 (Korvia)</option>
                             <option value="gross_21000">Gross Salary &le; ₹21,000 (Standard)</option>
                         </select>
                     </div>
@@ -274,7 +275,7 @@
                         <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code>.</li>
                         <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
                         <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
-                        <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) when eligible wage &le; ₹21,000.</li>
+                        <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
                         <li><strong>Professional Tax:</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
                         <li><strong>NET Salary:</strong> Gross Salary minus (Employee PF + Employee ESIC + Professional Tax).</li>
                         <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
@@ -336,36 +337,36 @@ $(document).ready(function () {
         }
         const pt = Math.max(parseFloat($('#ss_pt').val()) || 0, 0);
 
-        const basic = gross > 0 ? Math.min(gross, Math.max(gross * 0.5, 15000)) : 0;
+        const basic = gross > 0 ? Math.round(Math.min(gross, Math.max(gross * 0.5, 15000))) : 0;
 
         let hra = 0;
         let bonus = 0;
         let other = 0;
 
         if (formulaMode === 'standard_40_10') {
-            hra = +(basic * 0.40).toFixed(2);
-            bonus = +(basic * 0.10).toFixed(2);
+            hra = Math.round(basic * 0.40);
+            bonus = Math.round(basic * 0.10);
             const used = basic + hra + bonus;
             if (used > gross && gross > 0) {
                 const rem = Math.max(gross - basic, 0);
                 const ratio = (hra + bonus) > 0 ? (rem / (hra + bonus)) : 0;
-                hra = +(hra * ratio).toFixed(2);
-                bonus = +(rem - hra).toFixed(2);
+                hra = Math.round(hra * ratio);
+                bonus = Math.round(Math.max(rem - hra, 0));
             } else {
-                other = +Math.max(gross - used, 0).toFixed(2);
+                other = Math.round(Math.max(gross - used, 0));
             }
         } else {
             const bonusWage = Math.min(basic, 15000);
-            bonus = +(bonusWage * 0.0833).toFixed(2);
+            bonus = Math.round(bonusWage * 0.0833);
             if (basic + bonus > gross) {
-                bonus = +Math.max(gross - basic, 0).toFixed(2);
+                bonus = Math.round(Math.max(gross - basic, 0));
             }
-            hra = +Math.max(gross - basic - bonus, 0).toFixed(2);
+            hra = Math.round(Math.max(gross - basic - bonus, 0));
         }
 
         const pfWage = pfEnabled ? Math.min(basic, 15000) : 0;
-        const pfEmp = pfEnabled ? +(pfWage * 0.12).toFixed(2) : 0;
-        const pfEr = pfEnabled ? +(pfWage * 0.13).toFixed(2) : 0;
+        const pfEmp = pfEnabled ? Math.round(pfWage * 0.12) : 0;
+        const pfEr = pfEnabled ? Math.round(pfWage * 0.13) : 0;
 
         let esicEmp = 0;
         let esicEr = 0;
@@ -375,11 +376,14 @@ $(document).ready(function () {
                     esicEmp = Math.ceil(gross * 0.0075);
                     esicEr = Math.ceil(gross * 0.0325);
                 }
-            } else {
+            } else if (esicMode === 'basic_21000') {
                 if (basic <= 21000) {
                     esicEmp = Math.ceil(basic * 0.0075);
                     esicEr = Math.ceil(basic * 0.0325);
                 }
+            } else {
+                esicEmp = Math.ceil(basic * 0.0075);
+                esicEr = Math.ceil(basic * 0.0325);
             }
         }
 
@@ -471,7 +475,7 @@ $(document).ready(function () {
                 ptManuallyEdited = !!res.is_saved;
                 $('#ss_gross_salary').val(Number(s.gross_salary || 0).toFixed(2));
                 $('#ss_formula_mode').val(s.formula_mode || 'korvia_statutory');
-                $('#ss_esic_mode').val(s.esic_mode || 'basic_21000');
+                $('#ss_esic_mode').val(s.esic_mode || 'basic_all');
                 $('#ss_pf_enabled').prop('checked', Number(s.pf_enabled ?? 1) === 1);
                 $('#ss_esic_enabled').prop('checked', Number(s.esic_enabled ?? 1) === 1);
                 $('#ss_pt').val(Number(s.professional_tax || 0).toFixed(2));

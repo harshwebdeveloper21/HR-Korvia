@@ -72,20 +72,84 @@
     #salary_deduction {
         border-right: 0;
     }
+    .payroll-form-4col .input-group {
+        flex-wrap: nowrap;
+        align-items: stretch;
+    }
+    .payroll-form-4col .input-group > .select2-container {
+        flex: 1 1 auto !important;
+        width: 1% !important;
+        min-width: 0;
+    }
+    .payroll-form-4col .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+    }
+    .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+    }
+    #btnFormulaDetails {
+        border: 1px solid var(--hr-primary-text, #0b3d2e);
+        color: var(--hr-primary-text, #0b3d2e);
+        background: #ffffff;
+        height: 36px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+        line-height: 1;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #btnFormulaDetails:hover,
+    #btnFormulaDetails:focus {
+        background: var(--hr-primary-text, #0b3d2e);
+        color: #ffffff;
+    }
+    .payroll-assumptions-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+    }
+    .payroll-assumptions-list li {
+        background: #f8faf9;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid var(--hr-primary-text, #0b3d2e);
+        border-radius: 6px;
+        padding: 9px 12px;
+        font-size: 13px;
+        color: #1e293b;
+        line-height: 1.45;
+    }
 </style>
 
 <div class="row">
     <div class="col-12 grid-margin">
         <div class="card">
             <div class="card-body">
-                <div class="d-md-flex justify-content-between align-items-center mb-3">
-                    <h4 class="card-title">Add Payroll</h4>
-                    <a href="/payrollview" class="btn hr-btnbg attendenceall">
-                        All Employee
-                    </a>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h4 class="card-title mb-0">Add Payroll</h4>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" id="btnFormulaDetails" class="btn attendenceall">
+                            <i class="mdi mdi-calculator-variant-outline me-1"></i> Formula Details
+                        </button>
+                        <a href="/payrollview" class="btn hr-btnbg attendenceall">
+                            All Employee
+                        </a>
+                    </div>
                 </div>
 
-                <form class="form-sample" method="POST" id="payrollForm" novalidate>
+                <form class="form-sample payroll-form-4col" method="POST" id="payrollForm" novalidate>
                     <input type="hidden" name="id" id="id" value="">
                     <input type="hidden" id="enable_payroll" name="enable_payroll">
                     <input type="hidden" id="payroll_type" name="payroll_type">
@@ -105,12 +169,13 @@
                     <input type="hidden" id="salary_group_id_hidden" name="salary_group_id" value="">
                     <input type="hidden" id="salary_type_hidden" name="salary_type" value="">
                     <input type="hidden" id="payable_days_hidden" name="payable_days" value="0">
-                    <input type="hidden" id="esic_employee_hidden" name="esic_employee" value="0">
                     <input type="hidden" id="pt_amount_hidden" name="pt_amount" value="0">
                     <input type="hidden" id="comp_off_used_hidden" name="comp_off_used" value="0">
-                    <!-- Employee Details Section -->
-                    <div class="row">
-                        <div class="col-md-4 form-group">
+                    <input type="hidden" id="company_ctc_display" name="company_ctc" value="0.00">
+                    <input type="hidden" id="annual_company_ctc_display" name="annual_company_ctc" value="0.00">
+                    <!-- Row 1: Salary Group, Branch, Department, Employee Name (4 fields) -->
+                    <div class="row g-3">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label for="payroll_cascade_sg" class="form-label">Salary Group <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -121,7 +186,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label for="payroll_cascade_branch" class="form-label">Branch <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -132,7 +197,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label for="payroll_cascade_dept" class="form-label">Department <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -143,11 +208,8 @@
                                 </select>
                             </div>
                         </div>
-                    </div>
-                    <h5 class="mb-3">Employee Details</h5>
-                    <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Employee Name</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Employee Name <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-account fs-5"></i></span>
@@ -166,20 +228,24 @@
                                 </select>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Salary Amount</label>
+                    <h5 class="mb-3 mt-2">Salary &amp; Attendance Inputs</h5>
+                    <!-- Row 2: Salary Amount, Month & Year, Earnings Formula, ESIC Wage Basis (4 fields) -->
+                    <div class="row g-3">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Gross Salary Amount <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
                                 </div>
-                                <input type="number" class="form-control" name="salary_amount" id="salary_amount"
+                                <input type="number" step="0.01" class="form-control" name="salary_amount" id="salary_amount"
                                     placeholder="Salary Amount" value="0" />
                             </div>
                         </div>
 
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Month & Year</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Month &amp; Year <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-calendar-month fs-5"></i></span>
@@ -188,7 +254,35 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label for="formula_mode" class="form-label">Earnings Formula</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-calculator-variant-outline fs-5"></i></span>
+                                </div>
+                                <select class="form-select" name="formula_mode" id="formula_mode">
+                                    <option value="korvia_statutory" selected>Korvia Statutory (8.33% Bonus + HRA)</option>
+                                    <option value="standard_40_10">Standard (40% HRA + 10% Bonus + Other)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label for="esic_mode" class="form-label">ESIC Wage Basis</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-shield-check-outline fs-5"></i></span>
+                                </div>
+                                <select class="form-select" name="esic_mode" id="esic_mode">
+                                    <option value="basic_all" selected>Basic Salary (All Salaries &ndash; No ₹21,000 Cap)</option>
+                                    <option value="basic_21000">Basic/PF Wage &le; ₹21,000</option>
+                                    <option value="gross_21000">Gross Salary &le; ₹21,000</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Total Leaves, Half-Day Leaves, Remaining Balance, Working Days (4 fields) -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Total Leaves Taken</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -199,7 +293,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Half-Day Leaves Taken</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -210,7 +304,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4 form-group" id="remaining_leave_balance_group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="remaining_leave_balance_group">
                             <label class="form-label"><?= esc(defined('REMAINING_LEAVE_BALANCE_LABEL') ? REMAINING_LEAVE_BALANCE_LABEL : 'Remaining Leave Balance') ?></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -221,7 +315,17 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 form-group" id="paid_leave_section" style="display: none;">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Working Days</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-calendar-week fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="working_days_display" value="0" readonly />
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="paid_leave_section" style="display: none;">
                             <label class="form-label">Did you take any paid leave?</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -237,10 +341,10 @@
                     </div>
 
                     <!-- Paid Leave Section -->
-                    <div id="paidLeaveSection" style="display:none;" class="mt-4">
+                    <div id="paidLeaveSection" style="display:none;" class="mt-3">
                         <h5 class="mb-3">Paid Leave Details</h5>
-                        <div class="row">
-                            <div class="col-md-6 form-group">
+                        <div class="row g-3">
+                            <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                                 <label class="form-label">Leave Type</label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
@@ -249,17 +353,13 @@
                                     <select class="form-select" id="leave_type" name="leave_type">
                                         <option value="" disabled selected>Select Leave Type</option>
                                         <?php foreach ($leaveTypes as $type): ?>
-                                            <option value="<?= $type[
-                                                "id"
-                                            ] ?>"><?= esc(
-                                                 $type["leave_type"],
-                                             ) ?></option>
+                                            <option value="<?= $type["id"] ?>"><?= esc($type["leave_type"]) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                             </div>
 
-                            <div class="col-md-6 form-group">
+                            <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                                 <label class="form-label">Total Paid Leaves</label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
@@ -270,19 +370,18 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-6 form-group">
+                            <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                                 <label class="form-label">Remaining Paid Leaves</label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
-                                        <span class="input-group-text"><i
-                                                class="mdi mdi-calendar-clock fs-5"></i></span>
+                                        <span class="input-group-text"><i class="mdi mdi-calendar-clock fs-5"></i></span>
                                     </div>
                                     <input type="text" class="form-control" id="remaining_paid_leaves"
                                         name="remaining_paid_leaves" readonly />
                                 </div>
                             </div>
 
-                            <div class="col-md-6 form-group">
+                            <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                                 <label class="form-label">Used Paid Leaves</label>
                                 <div class="input-group">
                                     <div class="input-group-prepend">
@@ -291,18 +390,18 @@
                                     <input type="number" class="form-control" id="used_paid_leaves"
                                         name="used_paid_leaves" value="0" />
                                 </div>
-                                <div class="col-md-6 form-group mb-0 d-none" id="halfDayInfo">
-                                    <label class="badge form-label fw-bold p-0 py-0 text-success">Use Paid Leave for
-                                        Half-Day Absences. eg. 0.5 OR 1.5 OR 2.5 </label>
+                                <div class="form-group mb-0 d-none" id="halfDayInfo">
+                                    <label class="badge form-label fw-bold p-0 py-0 text-success">Use 0.5, 1.5 etc. for Half-Day</label>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Salary Breakdown Section -->
-                    <h5 class="mb-3 mt-4">Salary Breakdown</h5>
-                    <div class="row">
-                        <div class="col-md-4 form-group">
+                    <!-- Salary Breakdown & Statutory Assumptions Section (4 fields per row) -->
+                    <h5 class="mb-2 mt-3">Salary Breakdown &amp; Statutory CTC</h5>
+                    <div class="row g-3">
+                        <!-- Row 1: Earnings Breakdown (4 fields) -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Basic Salary</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -311,7 +410,7 @@
                                 <input type="text" class="form-control" name="basic_salary" id="basic_salary_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">HRA</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -320,8 +419,8 @@
                                 <input type="text" class="form-control" name="hra" id="hra_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Bonus</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Statutory Bonus</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -329,8 +428,19 @@
                                 <input type="text" class="form-control" name="statutory_bonus" id="bonus_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">PF (Employee)</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Other Allowance</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" name="other_allowance" id="other_allowance_display" value="0.00" readonly />
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Employee Statutory Deductions (4 fields) -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Employee PF (12%)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -338,8 +448,39 @@
                                 <input type="text" class="form-control" name="pf_employee" id="pf_employee_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">PF (Company)</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Employee ESIC (0.75%)</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" name="esic_employee" id="esic_employee_display" value="0.00" readonly />
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Professional Tax (PT)</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="number" step="0.01" class="form-control" name="tax_deduction" id="tax_deduction"
+                                    value="0.00" />
+                                <input type="hidden" id="salary_above_tax" name="salary_above_tax">
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Total Employee Deductions</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control text-danger fw-bold" name="total_employee_deductions" id="total_employee_deductions_display" value="0.00" readonly />
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Employer Contributions & Unpaid Leaves (4 fields) -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Employer PF (13%)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -347,90 +488,37 @@
                                 <input type="text" class="form-control" name="pf_employer" id="pf_company_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <!-- Payroll Type Specific Info -->
-                        <div class="col-md-4 form-group" id="payrollTypeInfo" style="display:none;">
-                            <label class="form-label" id="payrollTypeLabel"></label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-information fs-5"></i></span>
-                                </div>
-                                <input type="text" class="form-control" id="payrollTypeValue" readonly />
-                            </div>
-                        </div>
-                        <div class="col-md-6 form-group" id="workedHoursInfo" style="display:none;">
-                            <label class="form-label">Worked Hours</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-clock-outline fs-5"></i></span>
-                                </div>
-                                <input type="text" class="form-control" id="worked_hours_display" readonly />
-                            </div>
-                        </div>
-                        <div class="col-md-6 form-group" id="perHourRateInfo" style="display:none;">
-                            <label class="form-label">Per Hour Rate</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Employer ESIC (3.25%)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
                                 </div>
-                                <input type="text" class="form-control" id="per_hour_rate_display" readonly />
+                                <input type="text" class="form-control" name="esic_employer" id="esic_employer_display" value="0.00" readonly />
                             </div>
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Working Days</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Total Employer Contributions</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-calendar-week fs-5"></i></span>
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
                                 </div>
-                                <input type="text" class="form-control" id="working_days_display" readonly />
+                                <input type="text" class="form-control fw-semibold" name="total_employer_contributions" id="total_employer_contributions_display" value="0.00" readonly />
                             </div>
                         </div>
-
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Unpaid Leaves</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
-                                    <span class="input-group-text"><i
-                                            class="mdi mdi-calendar-remove-outline fs-5"></i></span>
+                                    <span class="input-group-text"><i class="mdi mdi-calendar-remove-outline fs-5"></i></span>
                                 </div>
-                                <input type="text" class="form-control" id="unpaid_leaves_display" readonly />
-                            </div>
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Tax Deduction</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
-                                </div>
-                                <input type="number" class="form-control" name="tax_deduction" id="tax_deduction"
-                                    value="200" />
-                                <input type="hidden" id="salary_above_tax" name="salary_above_tax">
+                                <input type="text" class="form-control" id="unpaid_leaves_display" value="0" readonly />
                             </div>
                         </div>
 
-                        <!-- Overtime Information (Not used) -->
-                        <div class="col-md-6 form-group overtime-info" style="display: none !important;">
-                            <!-- <label class="form-label">Total Overtime Hours</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-clock-plus fs-5"></i></span>
-                                </div>
-                                <input type="text" class="form-control" id="display_overtime_hours" value="0"
-                                    readonly />
-                            </div> -->
-                        </div>
-
-                        <div class="col-md-6 form-group overtime-info" style="display: none !important;">
-                            <!-- <label class="form-label">Overtime Pay</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
-                                </div>
-                                <input type="text" class="form-control" id="display_overtime_pay" value="0" readonly />
-                            </div> -->
-                        </div>
-
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Salary Deduction</label>
+                        <!-- Row 4: Salary Deduction, Incentive, Payroll Type, NET Salary (4 fields) -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label">Salary Deduction (Leaves)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -446,18 +534,7 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- <div class="col-md-6 form-group">
-                            <label class="form-label">Bonuses</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
-                                </div>
-                                <input type="number" class="form-control" name="bonuses" id="bonuses" value="0" />
-                            </div>
-                        </div> -->
-
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Incentive</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -467,17 +544,25 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4 form-group">
-                            <label class="form-label">Net Salary</label>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="payrollTypeInfo">
+                            <label class="form-label" id="payrollTypeLabel">Payroll Type</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-information fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="payrollTypeValue" value="Monthly" readonly />
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
+                            <label class="form-label fw-bold">NET Salary (In-Hand)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
                                 </div>
-                                <input type="number" class="form-control" name="net_salary" id="net_salary" value="0" />
+                                <input type="number" class="form-control fw-bold" name="net_salary" id="net_salary" value="0" />
                             </div>
                         </div>
-
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Payment Date</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -486,8 +571,7 @@
                                 <input type="date" class="form-control" name="payment_date" id="payment_date" />
                             </div>
                         </div>
-
-                        <div class="col-md-4 form-group">
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label class="form-label">Payment Status</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -500,13 +584,75 @@
                                 </select>
                             </div>
                         </div>
+
+                        <!-- Conditional Hourly/Daily Fields -->
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="workedHoursInfo" style="display:none;">
+                            <label class="form-label">Worked Hours</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-clock-outline fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="worked_hours_display" readonly />
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="perHourRateInfo" style="display:none;">
+                            <label class="form-label">Per Hour Rate</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="per_hour_rate_display" readonly />
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-lg-3 col-md-6 form-group" id="presentDaysInfo" style="display:none;">
+                            <label class="form-label">Present Days</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="mdi mdi-calendar-check fs-5"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="present_days_display" readonly />
+                            </div>
+                        </div>
+                        <!-- Overtime Information (Not used) -->
+                        <div class="col-md-6 form-group overtime-info" style="display: none !important;"></div>
+                        <div class="col-md-6 form-group overtime-info" style="display: none !important;"></div>
                     </div>
 
-                    <div class="text-end">
+                    <div class="text-end mt-3">
                         <button type="submit" class="btn hr-btnbg interviewsmbtn">Submit</button>
                     </div>
                 </form>
                 <div id="responseMessage"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Formula & Statutory Assumptions Modal -->
+<div class="modal fade" id="formulaAssumptionsModal" tabindex="-1"
+    aria-labelledby="formulaAssumptionsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 640px;">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header" style="background: var(--hr-primary-text, #0b3d2e); color: #ffffff;">
+                <h5 class="modal-title mb-0" id="formulaAssumptionsModalLabel">
+                    <i class="mdi mdi-calculator-variant-outline me-1"></i> Formula &amp; Statutory Assumptions
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <ul class="payroll-assumptions-list">
+                    <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
+                    <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
+                    <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+                    <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
+                    <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
+                    <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>
+                    <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
+                </ul>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn hr-btnbg btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -534,9 +680,9 @@
         </div>
     </div>
 </div>
+<?= $this->endSection() ?>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
+<?= $this->section('scripts') ?>
 <script>
     const payroll_type = new Date();
     const now = new Date();
@@ -574,6 +720,9 @@
             if (this.id === 'total_leaves' || this.id === 'total_halfday_leaves') {
                 togglePaidLeaveSection();
             }
+        });
+        $('#formula_mode, #esic_mode').on('change', function() {
+            calculateNetSalary();
         });
         $('#tax_deduction, #bonuses').on('input', function() {
             recomputeNetFromInputs();
@@ -794,9 +943,17 @@
                         $('#basic_salary_display').val((parseFloat(payroll.basic_salary) || 0).toFixed(2));
                         $('#hra_display').val((parseFloat(payroll.hra) || 0).toFixed(2));
                         $('#bonus_display').val((parseFloat(payroll.statutory_bonus) || 0).toFixed(2));
+                        $('#other_allowance_display').val((parseFloat(payroll.other_allowance) || 0).toFixed(2));
                         $('#pf_employee_display').val((parseFloat(payroll.pf_employee) || 0).toFixed(2));
+                        $('#esic_employee_display').val((parseFloat(payroll.esic_employee) || 0).toFixed(2));
                         $('#pf_company_display').val((parseFloat(payroll.pf_employer) || 0).toFixed(2));
-                        $('#esic_employee_hidden').val(parseFloat(payroll.esic_employee) || 0);
+                        $('#esic_employer_display').val((parseFloat(payroll.esic_employer) || 0).toFixed(2));
+                        $('#total_employee_deductions_display').val((parseFloat(payroll.total_employee_deductions) || 0).toFixed(2));
+                        $('#total_employer_contributions_display').val((parseFloat(payroll.total_employer_contributions) || 0).toFixed(2));
+                        $('#company_ctc_display').val((parseFloat(payroll.company_ctc) || 0).toFixed(2));
+                        $('#annual_company_ctc_display').val((parseFloat(payroll.annual_company_ctc) || 0).toFixed(2));
+                        if (payroll.formula_mode) $('#formula_mode').val(payroll.formula_mode);
+                        if (payroll.esic_mode) $('#esic_mode').val(payroll.esic_mode);
                         $('#pt_amount_hidden').val(parseFloat(payroll.pt_amount) || 0);
                         $('#salary_group_id_hidden').val(payroll.salary_group_id || '');
                         $('#salary_type_hidden').val(payroll.salary_type || '');
@@ -973,176 +1130,324 @@
             });
         }
 
-        document.getElementById('user_id').addEventListener('change', function () {
-            const userId = this.value;
-            const monthYear = document.getElementById('month_year').value || '';
+        let payrollSyncSeq = 0;
 
-            if (!userId) return;
+        function round2(num) {
+            return Math.round((num + Number.EPSILON) * 100) / 100;
+        }
 
-            $('#salary_amount').val('').attr('placeholder', 'Loading...');
+        function getSelectedGroupFlags() {
+            const $sg = $('#payroll_cascade_sg');
+            const val = $sg.val();
+            if (!val) {
+                // Default to Korvia Statutory when no explicit group is chosen
+                return { hasGroup: false, pfEnabled: true, esicEnabled: true, ptEnabled: true, ptAmount: 200 };
+            }
+            const $opt = $sg.find('option:selected');
+            return {
+                hasGroup: true,
+                pfEnabled: String($opt.attr('data-pf')) === '1',
+                esicEnabled: String($opt.attr('data-esic')) === '1',
+                ptEnabled: String($opt.attr('data-pt')) === '1',
+                ptAmount: parseFloat($opt.attr('data-pt-amount')) || 200
+            };
+        }
 
-            fetch(`<?= base_url("api/get-salary") ?>?user_id=${userId}&month_year=${monthYear}`)
-                .then(response => response.json())
-                .then(data => {
-                    // In edit mode, don't overwrite saved salary_amount
-                    if (!isEditMode) {
-                        $('#salary_amount').val(data.salary ?? '');
-                        $('#incentive_amount').val((parseFloat(data.incentive_amount) || 0).toFixed(2));
+        function computeStatutoryBreakdownClient(grossSalary, formulaMode, esicMode, opts) {
+            const gross = Math.max(round2(parseFloat(grossSalary) || 0), 0);
+            const pfEnabled = opts && opts.pfEnabled !== undefined ? !!opts.pfEnabled : true;
+            const esicEnabled = opts && opts.esicEnabled !== undefined ? !!opts.esicEnabled : true;
+            const ptEnabled = opts && opts.ptEnabled !== undefined ? !!opts.ptEnabled : true;
+            const customPt = (opts && opts.ptAmount !== undefined && opts.ptAmount !== null && !isNaN(opts.ptAmount))
+                ? parseFloat(opts.ptAmount)
+                : 200;
+
+            const basic = gross > 0 ? Math.round(Math.min(gross, Math.max(gross * 0.50, 15000))) : 0;
+            let hra = 0;
+            let statutoryBonus = 0;
+            let otherAllowance = 0;
+
+            if (formulaMode === 'standard_40_10') {
+                hra = Math.round(basic * 0.40);
+                statutoryBonus = Math.round(basic * 0.10);
+                const used = basic + hra + statutoryBonus;
+                if (used > gross && gross > 0) {
+                    const remaining = Math.max(gross - basic, 0);
+                    const ratio = (hra + statutoryBonus) > 0 ? (remaining / (hra + statutoryBonus)) : 0;
+                    hra = Math.round(hra * ratio);
+                    statutoryBonus = Math.round(Math.max(remaining - hra, 0));
+                    otherAllowance = 0;
+                } else {
+                    otherAllowance = Math.round(Math.max(gross - used, 0));
+                }
+            } else {
+                const bonusWage = Math.min(basic, 15000);
+                statutoryBonus = Math.round(bonusWage * 0.0833);
+                if (basic + statutoryBonus > gross) {
+                    statutoryBonus = Math.round(Math.max(gross - basic, 0));
+                }
+                hra = Math.round(Math.max(gross - basic - statutoryBonus, 0));
+                otherAllowance = 0;
+            }
+
+            const pfWage = pfEnabled ? Math.min(basic, 15000) : 0;
+            const pfEmployee = pfEnabled ? Math.round(pfWage * 0.12) : 0;
+            const pfEmployer = pfEnabled ? Math.round(pfWage * 0.13) : 0;
+
+            let esicEmployee = 0;
+            let esicEmployer = 0;
+            if (esicEnabled && gross > 0) {
+                if (esicMode === 'gross_21000') {
+                    if (gross <= 21000) {
+                        esicEmployee = Math.ceil(gross * 0.0075);
+                        esicEmployer = Math.ceil(gross * 0.0325);
                     }
-
-                    // Set tax deduction (can be updated in edit mode)
-                    $('#tax_deduction').val(data.tax ?? 200).data('original-tax', data.tax ?? 200);
-                    $('#salary_above_tax').val(data.salary_above_tax ?? 12000);
-
-                    // Store company rules in hidden fields
-                    const companyRules = data.company_rules || {};
-                    $('#payroll_type').val(companyRules.payroll_type ?? 'monthly');
-                    $('#enable_payroll').val(companyRules.enable_payroll ?? 1);
-                    $('#working_hours_per_day').val(companyRules.working_hours_per_day ?? 8);
-                    $('#half_day_hours').val(companyRules.half_day_hours ?? 4);
-                    $('#sunday_off').val(companyRules.sunday_off ?? 1);
-                    $('#sunday_pay_type').val(companyRules.sunday_pay_type ?? 'unpaid');
-                    $('#saturday_off_enabled').val(companyRules.saturday_off_enabled ?? 0);
-                    $('#saturday_off_type').val(companyRules.saturday_off_type ?? 'all');
-                    $('#saturday_off_pattern').val(companyRules.saturday_off_pattern ?? '');
-                    $('#saturday_pay_type').val(companyRules.saturday_pay_type ?? 'unpaid');
-                    $('#enable_tax').val(companyRules.enable_tax ?? 1);
-                    $('#tax_type').val(companyRules.tax_type ?? 'percentage');
-
-                    // Trigger month change to load attendance data (only if not in edit mode to avoid overwriting)
-                    if ($('#month_year').val() && !isEditMode) {
-                        $('#month_year').trigger('change');
-                    } else if ($('#month_year').val() && isEditMode) {
-                        // In edit mode, just update working days without recalculating everything
-                        const monthYear = $('#month_year').val();
-                        const [year, month] = monthYear.split('-');
-                        $.ajax({
-                            url: '<?= base_url(
-                                "api/payroll/get-working-days",
-                            ) ?>',
-                            method: 'POST',
-                            data: { year: year, month: month },
-                            dataType: 'json',
-                            success: function (res) {
-                                $('#working_days_display').val(res.working_days || 0);
-                            }
-                        });
+                } else if (esicMode === 'basic_21000') {
+                    if (basic <= 21000) {
+                        esicEmployee = Math.ceil(basic * 0.0075);
+                        esicEmployer = Math.ceil(basic * 0.0325);
                     }
+                } else {
+                    esicEmployee = Math.ceil(basic * 0.0075);
+                    esicEmployer = Math.ceil(basic * 0.0325);
+                }
+            }
 
-                    $('#loader').hide();
-                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
-                })
-                .catch(error => {
-                    console.error('Error fetching user data:', error);
-                    $('#loader').hide();
-                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Failed to load employee data',
-                        buttonsStyling: false,
-                        customClass: { confirmButton: 'hr-btnbg' }
-                    });
-                });
-        });
+            const pt = (ptEnabled && gross >= 12000) ? round2(Math.max(customPt, 0)) : 0;
+            const totalEmpDed = round2(pfEmployee + esicEmployee + pt);
+            const totalErContrib = round2(pfEmployer + esicEmployer);
+            const companyCtc = round2(gross + totalErContrib);
+            const annualCompanyCtc = round2(companyCtc * 12);
 
-        $('#user_id, #month_year').on('change', function (e) {
-            // Skip if we're in the middle of loading edit data
+            return {
+                gross_salary: gross,
+                basic_salary: basic,
+                hra: hra,
+                statutory_bonus: statutoryBonus,
+                other_allowance: otherAllowance,
+                pf_employee: pfEmployee,
+                esic_employee: esicEmployee,
+                pt_amount: pt,
+                total_employee_deductions: totalEmpDed,
+                pf_employer: pfEmployer,
+                esic_employer: esicEmployer,
+                total_employer_contributions: totalErContrib,
+                company_ctc: companyCtc,
+                annual_company_ctc: annualCompanyCtc
+            };
+        }
+
+        function resetBreakdownFields() {
+            $('#basic_salary_display').val('0.00');
+            $('#hra_display').val('0.00');
+            $('#bonus_display').val('0.00');
+            $('#other_allowance_display').val('0.00');
+            $('#pf_employee_display').val('0.00');
+            $('#esic_employee_display').val('0.00');
+            $('#tax_deduction').val('0.00');
+            $('#pt_amount_hidden').val('0.00');
+            $('#total_employee_deductions_display').val('0.00');
+            $('#pf_company_display').val('0.00');
+            $('#esic_employer_display').val('0.00');
+            $('#total_employer_contributions_display').val('0.00');
+            $('#company_ctc_display').val('0.00');
+            $('#annual_company_ctc_display').val('0.00');
+            $('#salary_deduction').val('0.00');
+            $('#net_salary').val(0);
+        }
+
+        function applyBreakdownToDom(b) {
+            $('#basic_salary_display').val((parseFloat(b.basic_salary) || 0).toFixed(2));
+            $('#hra_display').val((parseFloat(b.hra) || 0).toFixed(2));
+            $('#bonus_display').val((parseFloat(b.statutory_bonus) || 0).toFixed(2));
+            $('#other_allowance_display').val((parseFloat(b.other_allowance) || 0).toFixed(2));
+            $('#pf_employee_display').val((parseFloat(b.pf_employee) || 0).toFixed(2));
+            $('#esic_employee_display').val((parseFloat(b.esic_employee) || 0).toFixed(2));
+            $('#pf_company_display').val((parseFloat(b.pf_employer) || 0).toFixed(2));
+            $('#esic_employer_display').val((parseFloat(b.esic_employer) || 0).toFixed(2));
+            $('#total_employer_contributions_display').val((parseFloat(b.total_employer_contributions) || 0).toFixed(2));
+            $('#company_ctc_display').val((parseFloat(b.company_ctc) || 0).toFixed(2));
+            $('#annual_company_ctc_display').val((parseFloat(b.annual_company_ctc) || 0).toFixed(2));
+            const ptVal = parseFloat(b.pt_amount ?? b.tax_deduction) || 0;
+            $('#tax_deduction').val(ptVal.toFixed(2));
+            $('#pt_amount_hidden').val(ptVal.toFixed(2));
+            $('#total_employee_deductions_display').val((parseFloat(b.total_employee_deductions) || 0).toFixed(2));
+        }
+
+        function applyClientStatutoryPreview(grossSalary) {
+            const formulaMode = $('#formula_mode').val() || 'korvia_statutory';
+            const esicMode = $('#esic_mode').val() || 'basic_all';
+            const flags = getSelectedGroupFlags();
+            const b = computeStatutoryBreakdownClient(grossSalary, formulaMode, esicMode, flags);
+            applyBreakdownToDom(b);
+            return b;
+        }
+
+        function handleEmployeeOrMonthChange(triggerSource) {
             if (isLoadingEditData) return;
 
             const userId = $('#user_id').val();
             const monthYear = $('#month_year').val();
+            if (!userId) return;
 
-            if (!userId || !monthYear) return;
+            const seq = ++payrollSyncSeq;
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            const salaryUrl = `<?= base_url("api/get-salary") ?>?user_id=${encodeURIComponent(userId)}&month_year=${encodeURIComponent(monthYear || '')}`;
 
-            // If month_year changed, update the salary amount as per the selected month's active increment
-            if (e.target.id === 'month_year' && !isEditMode) {
-                fetch(`<?= base_url("api/get-salary") ?>?user_id=${userId}&month_year=${monthYear}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        $('#salary_amount').val(data.salary ?? '');
+            const salaryPromise = fetch(salaryUrl, { headers })
+                .then(response => response.json())
+                .then(data => {
+                    if (seq !== payrollSyncSeq) return;
+
+                    if (!isEditMode && data) {
+                        const fetchedSalary = parseFloat(data.salary);
+                        if (!isNaN(fetchedSalary) && fetchedSalary > 0) {
+                            $('#salary_amount').val(data.salary);
+                        } else if (triggerSource === 'user_id') {
+                            $('#salary_amount').val(data.salary ?? '');
+                        }
                         $('#incentive_amount').val((parseFloat(data.incentive_amount) || 0).toFixed(2));
-                    });
+                        const immediateGross = parseFloat($('#salary_amount').val()) || 0;
+                        if (immediateGross > 0) {
+                            const previewNow = applyClientStatutoryPreview(immediateGross);
+                            simpleCalculateNetSalary(previewNow);
+                        } else {
+                            resetBreakdownFields();
+                        }
+                    }
+
+                    if (data) {
+                        const companyRules = data.company_rules || {};
+                        $('#salary_above_tax').val(data.salary_above_tax ?? 12000);
+                        $('#tax_deduction').data('original-tax', data.tax ?? 200);
+                        $('#payroll_type').val(companyRules.payroll_type ?? 'monthly');
+                        $('#enable_payroll').val(companyRules.enable_payroll ?? 1);
+                        $('#working_hours_per_day').val(companyRules.working_hours_per_day ?? 8);
+                        $('#half_day_hours').val(companyRules.half_day_hours ?? 4);
+                        $('#sunday_off').val(companyRules.sunday_off ?? 1);
+                        $('#sunday_pay_type').val(companyRules.sunday_pay_type ?? 'unpaid');
+                        $('#saturday_off_enabled').val(companyRules.saturday_off_enabled ?? 0);
+                        $('#saturday_off_type').val(companyRules.saturday_off_type ?? 'all');
+                        $('#saturday_off_pattern').val(companyRules.saturday_off_pattern ?? '');
+                        $('#saturday_pay_type').val(companyRules.saturday_pay_type ?? 'unpaid');
+                        $('#enable_tax').val(companyRules.enable_tax ?? 1);
+                        $('#tax_type').val(companyRules.tax_type ?? 'percentage');
+                    }
+                    if ($('#salary_amount').val() !== '') {
+                        $('#salary_amount').attr('placeholder', 'Salary Amount');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching user data:', error);
+                    if (triggerSource === 'user_id') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Failed to load employee data',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'hr-btnbg' }
+                        });
+                    }
+                });
+
+            if (!monthYear) {
+                salaryPromise.then(() => {
+                    $('#loader').hide();
+                    if (!isEditMode) calculateNetSalary();
+                });
+                return;
             }
 
             const [year, month] = monthYear.split('-');
-            const payrollType = $('#payroll_type').val();
 
-            $('#salary_amount').val('').attr('placeholder', 'Loading...');
-
-            // Fetch leaves and half-days
-             
-            $.ajax({
+            const leavesPromise = $.ajax({
                 url: '<?= base_url("api/payroll/get-monthly-leaves") ?>',
                 method: 'POST',
+                headers: headers,
                 data: { user_id: userId, year: year, month: month },
-                dataType: 'json',
-                success: function (res) {
-                    const leaves = res.total_leaves || 0;
-                    const halfDays = res.total_half_day_leaves || 0;
-
-                    $('#total_leaves').val(leaves);
-                    $('#total_halfday_leaves').val(halfDays);
-
-                    togglePaidLeaveSection();
-                },
-                error: function () {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Failed to fetch leave data',
-                        buttonsStyling: false,
-                        customClass: { confirmButton: 'hr-btnbg' }
-                    });
-                }
+                dataType: 'json'
+            }).done(function (res) {
+                if (seq !== payrollSyncSeq) return;
+                $('#total_leaves').val(res.total_leaves || 0);
+                $('#total_halfday_leaves').val(res.total_half_day_leaves || 0);
+                togglePaidLeaveSection();
+            }).fail(function () {
+                if (seq !== payrollSyncSeq) return;
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to fetch leave data',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'hr-btnbg' }
+                });
             });
 
-            // If hourly payroll, fetch worked hours
-            if (payrollType === 'hourly') {
-                $.ajax({
-                    url: '<?= base_url("api/payroll/get-worked-hours") ?>',
-                    method: 'POST',
-                    data: { user_id: userId, year: year, month: month },
-                    dataType: 'json',
-                    success: function (res) {
-                        $('#worked_hours').val(res.total_worked_hours || 0);
-                        $('#total_overtime_hours').val(res.total_overtime_hours || 0);
-
-                        // Show overtime info if overtime hours exist
-                        if (res.total_overtime_hours && parseFloat(res.total_overtime_hours) > 0) {
-                            $('#display_overtime_hours').val(res.total_overtime_hours + ' hours');
-                            $('.overtime-info').show();
-                        } else {
-                            $('.overtime-info').hide();
-                        }
-
-                        calculateNetSalary();
-                    },
-                    error: function () {
-                        console.error('Failed to fetch worked hours');
-                    }
-                });
-            }
-
-            // Fetch working days (same logic as group: holidays/Sundays excluded)
-            $.ajax({
+            const workingDaysPromise = $.ajax({
                 url: '<?= base_url("api/payroll/get-working-days") ?>',
                 method: 'POST',
+                headers: headers,
                 data: { year: year, month: month },
-                dataType: 'json',
-                success: function (res) {
-                    $('#loader').hide();
-                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
-                    $('#working_days_display').val(res.working_days || 0);
-                    calculateNetSalary();
-                },
-                error: function () {
-                    $('#loader').hide();
-                    if ($('#salary_amount').val() !== '') { $('#salary_amount').attr('placeholder', 'Salary Amount'); }
-                    console.error('Failed to fetch working days');
+                dataType: 'json'
+            }).done(function (res) {
+                if (seq !== payrollSyncSeq) return;
+                $('#working_days_display').val(res.working_days || 0);
+            }).fail(function () {
+                console.error('Failed to fetch working days');
+            });
+
+            const extraTasks = [salaryPromise, leavesPromise, workingDaysPromise];
+            if ($('#payroll_type').val() === 'hourly') {
+                extraTasks.push($.ajax({
+                    url: '<?= base_url("api/payroll/get-worked-hours") ?>',
+                    method: 'POST',
+                    headers: headers,
+                    data: { user_id: userId, year: year, month: month },
+                    dataType: 'json'
+                }).done(function (res) {
+                    if (seq !== payrollSyncSeq) return;
+                    $('#worked_hours').val(res.total_worked_hours || 0);
+                    $('#total_overtime_hours').val(res.total_overtime_hours || 0);
+                    if (res.total_overtime_hours && parseFloat(res.total_overtime_hours) > 0) {
+                        $('#display_overtime_hours').val(res.total_overtime_hours + ' hours');
+                        $('.overtime-info').show();
+                    } else {
+                        $('.overtime-info').hide();
+                    }
+                }));
+            }
+
+            Promise.allSettled(extraTasks).then(() => {
+                if (seq !== payrollSyncSeq) return;
+                $('#loader').hide();
+                if (!isEditMode) {
                     calculateNetSalary();
                 }
             });
+        }
+
+        $('#user_id').on('change', function () {
+            handleEmployeeOrMonthChange('user_id');
+        });
+
+        $('#month_year').on('change', function () {
+            if ($('#user_id').val()) {
+                handleEmployeeOrMonthChange('month_year');
+            } else {
+                const monthYear = $(this).val();
+                if (monthYear) {
+                    const [y, m] = monthYear.split('-');
+                    $.ajax({
+                        url: '<?= base_url("api/payroll/get-working-days") ?>',
+                        method: 'POST',
+                        data: { year: y, month: m },
+                        dataType: 'json',
+                        success: function (res) {
+                            $('#working_days_display').val(res.working_days || 0);
+                            calculateNetSalary();
+                        }
+                    });
+                }
+            }
         });
 
         function recomputeNetFromInputs() {
@@ -1150,9 +1455,12 @@
             const overtimePay = parseFloat($('#overtime_pay').val()) || 0;
             const salaryDeduction = parseFloat($('#salary_deduction').val()) || 0;
             const rawTax = parseFloat($('#tax_deduction').val());
-            const tax = isNaN(rawTax) ? 0 : rawTax;
+            const tax = isNaN(rawTax) ? 0 : Math.max(rawTax, 0);
+            $('#pt_amount_hidden').val(tax.toFixed(2));
             const pfEmployee = parseFloat($('#pf_employee_display').val()) || 0;
-            const esicEmployee = parseFloat($('#esic_employee_hidden').val()) || 0;
+            const esicEmployee = parseFloat($('#esic_employee_display').val()) || 0;
+            const totalEmpDed = round2(pfEmployee + esicEmployee + tax);
+            $('#total_employee_deductions_display').val(totalEmpDed.toFixed(2));
             const bonuses = parseFloat($('#bonuses').val()) || 0;
             const incentiveAmt = parseFloat($('#incentive_amount').val()) || 0;
             const netSalary = salaryAmount + overtimePay - salaryDeduction - tax - pfEmployee - esicEmployee + bonuses + incentiveAmt;
@@ -1160,19 +1468,45 @@
             $('#net_salary').val(roundedNet);
         }
 
+        let calcReqSeq = 0;
+        let calcPayrollXhr = null;
+        let calcBreakdownXhr = null;
+
         function calculateNetSalary() {
+            const mySeq = ++calcReqSeq;
+            if (calcPayrollXhr && calcPayrollXhr.readyState !== 4) {
+                calcPayrollXhr.abort();
+            }
+            if (calcBreakdownXhr && calcBreakdownXhr.readyState !== 4) {
+                calcBreakdownXhr.abort();
+            }
+
             const userId = $('#user_id').val();
-            const monthYear = $('#month_year').val();
+            const monthYear = $('#month_year').val() || currentMonth;
             const baseSalary = parseFloat($('#salary_amount').val()) || 0;
             const bonuses = parseFloat($('#bonuses').val()) || 0;
-            const incentiveAmt = parseFloat($('#incentive_amount').val()) || 0;
             const payrollType = $('#payroll_type').val() || 'monthly';
             const usedPaidLeaves = parseFloat($('#used_paid_leaves').val()) || 0;
-            if (!userId || !monthYear || baseSalary === 0) return;
+
+            if (baseSalary <= 0) {
+                resetBreakdownFields();
+                return;
+            }
+
+            // Show immediate accurate breakdown + Net Salary even before employee selection or API return
+            const preview = applyClientStatutoryPreview(baseSalary);
+            simpleCalculateNetSalary(preview);
+            if (!userId || !monthYear) {
+                return;
+            }
+
             const [year, month] = monthYear.split('-');
-            $.ajax({
+            const reqHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+            calcPayrollXhr = $.ajax({
                 url: '<?= base_url("api/payroll/calculate-payroll") ?>',
                 method: 'POST',
+                headers: reqHeaders,
                 data: {
                     user_id: userId,
                     year: year,
@@ -1180,19 +1514,23 @@
                     payroll_type: payrollType,
                     salary_amount: baseSalary,
                     salary_group_id: $('#payroll_cascade_sg').val() || '',
+                    formula_mode: $('#formula_mode').val() || 'korvia_statutory',
+                    esic_mode: $('#esic_mode').val() || 'basic_all',
                     usedPaidLeaves: usedPaidLeaves,
                     total_leaves: parseFloat($('#total_leaves').val()) || 0,
                     total_halfday_leaves: parseFloat($('#total_halfday_leaves').val()) || 0
                 },
                 dataType: 'json',
                 success: function (res) {
-                    if (res.status !== 'success') return;
+                    if (mySeq !== calcReqSeq) return;
+                    if (!res || res.status !== 'success' || !res.data) {
+                        simpleCalculateNetSalary();
+                        return;
+                    }
 
                     const data = res.data;
-                    // Tax from backend calculation
                     const calculatedTax = parseFloat(data.tax_deduction);
                     const finalTax = isNaN(calculatedTax) ? 0 : calculatedTax;
-                    $('#tax_deduction').val(finalTax);
 
                     const incentiveAmt = parseFloat(data.incentive_amount) || 0;
                     $('#incentive_amount').val(incentiveAmt.toFixed(2));
@@ -1200,21 +1538,58 @@
                     const pfEmployee = parseFloat(data.pf_employee) || 0;
                     const pfEmployer = parseFloat(data.pf_employer) || 0;
                     const esicEmployee = parseFloat(data.esic_employee) || 0;
-                    const ptAmount = parseFloat(data.pt_amount) || 0;
+                    const esicEmployer = parseFloat(data.esic_employer) || 0;
+                    const ptAmount = !isNaN(parseFloat(data.pt_amount)) ? parseFloat(data.pt_amount) : finalTax;
+                    const otherAllow = parseFloat(data.other_allowance) || 0;
+                    const totalEmpDed = (data.total_employee_deductions !== undefined && !isNaN(parseFloat(data.total_employee_deductions)))
+                        ? parseFloat(data.total_employee_deductions)
+                        : (pfEmployee + esicEmployee + finalTax);
+                    const totalErContrib = (data.total_employer_contributions !== undefined && !isNaN(parseFloat(data.total_employer_contributions)))
+                        ? parseFloat(data.total_employer_contributions)
+                        : (pfEmployer + esicEmployer);
+                    const companyCtc = (data.company_ctc !== undefined && !isNaN(parseFloat(data.company_ctc)))
+                        ? parseFloat(data.company_ctc)
+                        : (baseSalary + totalErContrib);
+                    const annualCtc = (data.annual_company_ctc !== undefined && !isNaN(parseFloat(data.annual_company_ctc)))
+                        ? parseFloat(data.annual_company_ctc)
+                        : (companyCtc * 12);
 
                     $('#working_days_display').val(data.working_days || 0);
                     $('#unpaid_leaves_display').val(data.unpaid_leaves || 0);
-                    $('#basic_salary_display').val((parseFloat(data.basic_salary) || 0).toFixed(2));
-                    $('#hra_display').val((parseFloat(data.hra) || 0).toFixed(2));
-                    $('#bonus_display').val((parseFloat(data.statutory_bonus) || 0).toFixed(2));
-                    $('#pf_employee_display').val(pfEmployee.toFixed(2));
-                    $('#pf_company_display').val(pfEmployer.toFixed(2));
-                    $('#esic_employee_hidden').val(esicEmployee.toFixed(2));
+                    applyBreakdownToDom({
+                        basic_salary: data.basic_salary,
+                        hra: data.hra,
+                        statutory_bonus: data.statutory_bonus,
+                        other_allowance: otherAllow,
+                        pf_employee: pfEmployee,
+                        esic_employee: esicEmployee,
+                        pt_amount: finalTax,
+                        total_employee_deductions: totalEmpDed,
+                        pf_employer: pfEmployer,
+                        esic_employer: esicEmployer,
+                        total_employer_contributions: totalErContrib,
+                        company_ctc: companyCtc,
+                        annual_company_ctc: annualCtc
+                    });
+                    if (data.formula_mode && !$('#formula_mode').is(':focus')) {
+                        $('#formula_mode').val(data.formula_mode);
+                    }
+                    if (data.esic_mode && !$('#esic_mode').is(':focus')) {
+                        $('#esic_mode').val(data.esic_mode);
+                    }
                     $('#pt_amount_hidden').val(ptAmount.toFixed(2));
                     $('#salary_group_id_hidden').val(data.salary_group_id || ($('#payroll_cascade_sg').val() || ''));
                     $('#salary_type_hidden').val(data.salary_type || '');
                     $('#payable_days_hidden').val(data.payable_days || 0);
                     $('#comp_off_used_hidden').val(data.comp_off_applied || 0);
+
+                    const baseLeaveDeduction = Math.round(parseFloat(data.salary_deduction) || 0);
+                    $('#salary_deduction').val(baseLeaveDeduction.toFixed(2));
+                    const effectiveBaseImmediate = (parseFloat(data.base_salary) > 0 && data.salary_type === 'fixed_daily')
+                        ? parseFloat(data.base_salary)
+                        : baseSalary;
+                    const immediateNet = Math.ceil(Math.round(Math.max(effectiveBaseImmediate - baseLeaveDeduction - finalTax - pfEmployee - esicEmployee + bonuses + incentiveAmt, 0) * 100) / 100);
+                    $('#net_salary').val(immediateNet);
 
                     // Payroll type specific info (hourly/daily/monthly)
                     if (payrollType === 'hourly') {
@@ -1251,9 +1626,10 @@
 
                     // SECOND CALL: use the same breakdown API that powers the popup
                     // so salary_deduction exactly equals the popup's total_deduction.
-                    $.ajax({
+                    calcBreakdownXhr = $.ajax({
                         url: '<?= base_url("api/payroll/get-deduction-breakdown") ?>',
                         method: 'POST',
+                        headers: reqHeaders,
                         data: {
                             user_id: userId,
                             month: monthYear,
@@ -1263,20 +1639,19 @@
                         },
                         dataType: 'json',
                         success: function (breakdownRes) {
+                            if (mySeq !== calcReqSeq) return;
                             if (breakdownRes.status !== 'success' || !breakdownRes.data || !breakdownRes.data.summary) {
                                 return;
                             }
                             const sum = breakdownRes.data.summary;
-                            
-                            // Adjust deduction based strictly on the manual form inputs
-                            // This ensures that when HR modifies "Total Leaves Taken" to 0, deduction goes to 0!
+
                             const totalLeavesInput = parseFloat($('#total_leaves').val()) || 0;
                             const totalHalfDaysInput = parseFloat($('#total_halfday_leaves').val()) || 0;
                             const usedPaidLeavesForm = parseFloat($('#used_paid_leaves').val()) || 0;
 
                             const perDayFromSummary = parseFloat(sum.per_day_salary || 0) ||
                                 (data.working_days > 0 ? (baseSalary / data.working_days) : 0);
-                                
+
                             const fullDaysCoveredByPaidLeave = Math.min(Math.floor(usedPaidLeavesForm), totalLeavesInput);
                             const halfDaysCoveredByPaidLeave = (usedPaidLeavesForm - fullDaysCoveredByPaidLeave) * 2;
 
@@ -1286,48 +1661,54 @@
                             const halfDayDeduction = unpaidHalfDays * (perDayFromSummary / 2);
                             const fullDayDeduction = unpaidFullDays * perDayFromSummary;
 
-                            let salaryDeduction = fullDayDeduction + halfDayDeduction;
+                            let salaryDeduction = Math.round(fullDayDeduction + halfDayDeduction);
                             if (data.salary_type === 'fixed_monthly' || data.salary_type === 'fixed_daily') {
                                 salaryDeduction = 0;
                             }
 
-                            // Sync unpaid leaves display again to match the inputs perfectly
                             $('#unpaid_leaves_display').val(unpaidFullDays);
-
                             $('#salary_deduction').val(salaryDeduction.toFixed(2));
 
-                            // Net salary: base + overtime - adjusted_deduction - tax - pf_employee - esic_employee + bonuses + incentive
                             const rawTax = parseFloat($('#tax_deduction').val());
                             const tax = isNaN(rawTax) ? 0 : rawTax;
-                            const incentiveAmt = parseFloat($('#incentive_amount').val()) || 0;
+                            const curIncentive = parseFloat($('#incentive_amount').val()) || 0;
+                            const curBonuses = parseFloat($('#bonuses').val()) || 0;
                             const effectiveBase = (parseFloat(data.base_salary) > 0 && data.salary_type === 'fixed_daily')
                                 ? parseFloat(data.base_salary)
                                 : baseSalary;
-                            const netSalary = effectiveBase + overtimePay - salaryDeduction - tax - pfEmployee - esicEmployee + bonuses + incentiveAmt;
+                            const netSalary = effectiveBase + overtimePay - salaryDeduction - tax - pfEmployee - esicEmployee + curBonuses + curIncentive;
                             const roundedNet = Math.ceil(Math.round(Math.max(netSalary, 0) * 100) / 100);
                             $('#net_salary').val(roundedNet);
                         },
-                        error: function () {
-                            $('#net_salary').val(data.net_salary || 0);
+                        error: function (xhr, statusText) {
+                            if (statusText === 'abort' || mySeq !== calcReqSeq) return;
+                            $('#net_salary').val(immediateNet);
                         }
                     });
                 },
-                error: function () {
-                    // Fallback to simple calculation
+                error: function (xhr, statusText) {
+                    if (statusText === 'abort' || mySeq !== calcReqSeq) return;
+                    // Fallback to full client statutory calculation
                     simpleCalculateNetSalary();
                 }
             });
         }
 
         /**
-         * Fallback simple calculation (use working days from API when available, same as group view)
+         * Client-side fallback calculation (uses exact statutory assumptions + working days when available)
          */
-        function simpleCalculateNetSalary() {
+        function simpleCalculateNetSalary(existingBreakdown) {
             const salaryAmount = parseFloat($('#salary_amount').val()) || 0;
+            if (salaryAmount <= 0) {
+                resetBreakdownFields();
+                return;
+            }
+            const breakdown = existingBreakdown || applyClientStatutoryPreview(salaryAmount);
             const bonuses = parseFloat($('#bonuses').val()) || 0;
             const incentiveAmt = parseFloat($('#incentive_amount').val()) || 0;
-            const pfEmployee = parseFloat($('#pf_employee_display').val()) || 0;
-            const esicEmployee = parseFloat($('#esic_employee_hidden').val()) || 0;
+            const pfEmployee = breakdown.pf_employee || 0;
+            const esicEmployee = breakdown.esic_employee || 0;
+            const taxDeduction = breakdown.pt_amount || 0;
             const usedPaidLeaves = parseFloat($('#used_paid_leaves').val()) || 0;
             const allowedPaidLeaves = parseFloat($('#total_leaves').val()) || 0;
             const halfDays = parseFloat($('#total_halfday_leaves').val()) || 0;
@@ -1336,35 +1717,21 @@
             const daysInMonth = (workingDaysDisplay > 0) ? workingDaysDisplay : getDaysInCurrentMonth();
             const perDaySalary = salaryAmount / daysInMonth;
             const perHourSalary = perDaySalary / (parseFloat($('#working_hours_per_day').val()) || 8);
-            // Tax calculation
-            const salaryAboveTax = parseFloat($('#salary_above_tax').val()) || 12000;
-            const origTaxRaw = parseFloat($('#tax_deduction').data('original-tax'));
-            const taxValue = isNaN(origTaxRaw) ? 200 : origTaxRaw;
-            const currentTaxRaw = parseFloat($('#tax_deduction').val());
-            const taxDeduction = !isNaN(currentTaxRaw) ? currentTaxRaw : (salaryAmount > salaryAboveTax ? taxValue : 0);
-            $('#tax_deduction').val(taxDeduction);
-            // Leave deduction - account for paid leave covering both full days and half days
-            // Calculate how paid leave covers full days and half days
-            const fullDaysCoveredByPaidLeave = Math.min(Math.floor(usedPaidLeaves), allowedPaidLeaves);
-            const halfDaysCoveredByPaidLeave = (usedPaidLeaves - fullDaysCoveredByPaidLeave) * 2; // 0.5 = 1 half day
 
-            // Unpaid full days
+            const fullDaysCoveredByPaidLeave = Math.min(Math.floor(usedPaidLeaves), allowedPaidLeaves);
+            const halfDaysCoveredByPaidLeave = (usedPaidLeaves - fullDaysCoveredByPaidLeave) * 2;
             const unpaidFullDays = Math.max(allowedPaidLeaves - fullDaysCoveredByPaidLeave, 0);
-            // Unpaid half days (half days not covered by paid leave)
             const unpaidHalfDays = Math.max(halfDays - halfDaysCoveredByPaidLeave, 0);
 
             const halfDayDeduction = unpaidHalfDays * (perDaySalary / 2);
             const leaveDeduction = unpaidFullDays * perDaySalary;
-            const totalDeduction = leaveDeduction + halfDayDeduction;
+            const totalDeduction = Math.round(leaveDeduction + halfDayDeduction);
             $('#salary_deduction').val(totalDeduction.toFixed(2));
             $('#unpaid_leaves_display').val(unpaidFullDays);
             $('#working_days_display').val(daysInMonth);
-            let netSalary = salaryAmount - taxDeduction - totalDeduction - pfEmployee - esicEmployee + bonuses + incentiveAmt;
-            // Overtime is disabled
-            const overtimePay = 0;
-            const totalOvertimeHours = 0;
+
+            const netSalary = salaryAmount - taxDeduction - totalDeduction - pfEmployee - esicEmployee + bonuses + incentiveAmt;
             $('.overtime-info').hide();
-            // Payroll type specific info
             if (payrollType === 'hourly') {
                 $('#payrollTypeInfo').show();
                 $('#payrollTypeLabel').text('Payroll Type');
@@ -1393,6 +1760,16 @@
             const roundedNet = Math.ceil(Math.round(Math.max(netSalary, 0) * 100) / 100);
             $('#net_salary').val(roundedNet);
         }
+
+        $(document).on('click', '#btnFormulaDetails', function (e) {
+            e.preventDefault();
+            const modalEl = document.getElementById('formulaAssumptionsModal');
+            if (!modalEl) return;
+            if (modalEl.parentNode !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
 
         // Deduction info modal (user-wise, same as group view) – works on mobile
         $(document).on('click', '.btn-deduction-info-single, #btn_deduction_info', function (e) {
@@ -1520,7 +1897,7 @@
                 }
                 let html = '<option value="">-- Select --</option>';
                 list.forEach(g => {
-                    html += `<option value="${g.id}" data-pt="${g.pt_applicable ? 1 : 0}" data-pt-amount="${g.pt_amount || 0}">${g.name}</option>`;
+                    html += `<option value="${g.id}" data-pf="${g.pf_applicable ? 1 : 0}" data-esic="${g.esic_applicable ? 1 : 0}" data-pt="${g.pt_applicable ? 1 : 0}" data-pt-amount="${g.pt_amount || 0}">${g.name}</option>`;
                 });
                 $sg.html(html).prop('disabled', false);
             }).fail(() => $sg.html('<option value="">No data found</option>').prop('disabled', false));
@@ -1589,13 +1966,8 @@
             $sg.on('change', function () {
                 const $opt = $(this).find('option:selected');
                 $('#salary_group_id_hidden').val($(this).val() || '');
-                if ($(this).val()) {
-                    const ptOn = String($opt.data('pt')) === '1';
-                    const ptAmt = ptOn ? (parseFloat($opt.data('pt-amount')) || 0) : 0;
-                    $('#tax_deduction').val(ptAmt);
-                }
                 if ($br.val() && $dept.val()) loadEmps();
-                if ($('#user_id').val() && typeof calculateNetSalary === 'function') {
+                if (typeof calculateNetSalary === 'function') {
                     calculateNetSalary();
                 }
             });

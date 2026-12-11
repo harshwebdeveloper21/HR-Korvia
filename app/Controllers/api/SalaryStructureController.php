@@ -67,7 +67,7 @@ class SalaryStructureController extends ResourceController
             ->get()
             ->getResultArray();
 
-        $defaultBreakdown = self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_21000', true, true, null);
+        $defaultBreakdown = self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_all', true, true, null);
         $salaryGroups     = (new \App\Models\SalaryGroupModel())->getActiveGroups();
 
         return view('payroll/salary_structure', [
@@ -83,7 +83,7 @@ class SalaryStructureController extends ResourceController
     public static function calculateBreakdown(
         float $grossSalary,
         string $formulaMode = 'korvia_statutory',
-        string $esicMode = 'basic_21000',
+        string $esicMode = 'basic_all',
         bool $pfEnabled = true,
         bool $esicEnabled = true,
         ?float $customPt = null
@@ -140,38 +140,38 @@ class SalaryStructureController extends ResourceController
             ];
         }
 
-        // 1. Basic = MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000
-        $basic = $gross > 0 ? round(min($gross, max($gross * 0.50, 15000.0)), 2) : 0.0;
+        // 1. Basic = MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000 (rounded to whole rupee)
+        $basic = $gross > 0 ? (float) round(min($gross, max($gross * 0.50, 15000.0)), 0) : 0.0;
 
-        // 2. Earnings breakdown
+        // 2. Earnings breakdown (rounded to whole rupees)
         if ($formulaMode === 'standard_40_10') {
-            $hra            = round($basic * 0.40, 2);
-            $statutoryBonus = round($basic * 0.10, 2);
+            $hra            = (float) round($basic * 0.40, 0);
+            $statutoryBonus = (float) round($basic * 0.10, 0);
             $used           = $basic + $hra + $statutoryBonus;
             if ($used > $gross && $gross > 0) {
                 $remaining      = max($gross - $basic, 0.0);
                 $ratio          = $hra + $statutoryBonus > 0 ? ($remaining / ($hra + $statutoryBonus)) : 0.0;
-                $hra            = round($hra * $ratio, 2);
-                $statutoryBonus = round($remaining - $hra, 2);
+                $hra            = (float) round($hra * $ratio, 0);
+                $statutoryBonus = (float) round(max($remaining - $hra, 0.0), 0);
                 $otherAllowance = 0.0;
             } else {
-                $otherAllowance = round(max($gross - $used, 0.0), 2);
+                $otherAllowance = (float) round(max($gross - $used, 0.0), 0);
             }
         } else {
             // Korvia Statutory: Basic = 15,000 (or 50%), Statutory Bonus = 8.33% of PF wage, HRA balances Gross
             $bonusWage      = min($basic, 15000.0);
-            $statutoryBonus = round($bonusWage * 0.0833, 2);
+            $statutoryBonus = (float) round($bonusWage * 0.0833, 0);
             if ($basic + $statutoryBonus > $gross) {
-                $statutoryBonus = round(max($gross - $basic, 0.0), 2);
+                $statutoryBonus = (float) round(max($gross - $basic, 0.0), 0);
             }
-            $hra            = round(max($gross - $basic - $statutoryBonus, 0.0), 2);
+            $hra            = (float) round(max($gross - $basic - $statutoryBonus, 0.0), 0);
             $otherAllowance = 0.0;
         }
 
         // 3. PF (12% Employee, 13% Employer on PF wages capped at 15,000)
         $pfWage     = $pfEnabled ? min($basic, 15000.0) : 0.0;
-        $pfEmployee = $pfEnabled ? round($pfWage * 0.12, 2) : 0.0;
-        $pfEmployer = $pfEnabled ? round($pfWage * 0.13, 2) : 0.0;
+        $pfEmployee = $pfEnabled ? (float) round($pfWage * 0.12, 0) : 0.0;
+        $pfEmployer = $pfEnabled ? (float) round($pfWage * 0.13, 0) : 0.0;
 
         // 4. ESIC (Employee 0.75%, Employer 3.25%, rounded up to next rupee per ESIC rules)
         $esicEmployee = 0.0;
@@ -182,12 +182,15 @@ class SalaryStructureController extends ResourceController
                     $esicEmployee = (float) ceil($gross * 0.0075);
                     $esicEmployer = (float) ceil($gross * 0.0325);
                 }
-            } else {
-                // basic_21000 (Korvia example mode: ESIC calculated on Basic/wage base <= 21,000)
+            } elseif ($esicMode === 'basic_21000') {
                 if ($basic <= 21000.0) {
                     $esicEmployee = (float) ceil($basic * 0.0075);
                     $esicEmployer = (float) ceil($basic * 0.0325);
                 }
+            } else {
+                // basic_all (default): Always calculate ESIC on Basic Salary with no ₹21,000 ceiling
+                $esicEmployee = (float) ceil($basic * 0.0075);
+                $esicEmployer = (float) ceil($basic * 0.0325);
             }
         }
 
@@ -241,7 +244,7 @@ class SalaryStructureController extends ResourceController
 
         $gross         = (float) ($this->request->getPost('gross_salary') ?? 0);
         $formulaMode   = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
-        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
+        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_all');
         $pfEnabled     = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $esicEnabled   = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $ptRaw         = $this->request->getPost('professional_tax');
@@ -317,7 +320,7 @@ class SalaryStructureController extends ResourceController
         }
 
         $formulaMode   = (string) ($this->request->getPost('formula_mode') ?: 'korvia_statutory');
-        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_21000');
+        $esicMode      = (string) ($this->request->getPost('esic_mode') ?: 'basic_all');
         $pfEnabled     = filter_var($this->request->getPost('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $esicEnabled   = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $ptRaw         = $this->request->getPost('professional_tax');
@@ -428,7 +431,7 @@ class SalaryStructureController extends ResourceController
 
         $gross       = (float) ($this->request->getGet('gross_salary') ?? 27562);
         $formulaMode = (string) ($this->request->getGet('formula_mode') ?: 'korvia_statutory');
-        $esicMode    = (string) ($this->request->getGet('esic_mode') ?: 'basic_21000');
+        $esicMode    = (string) ($this->request->getGet('esic_mode') ?: 'basic_all');
         $pfEnabled   = filter_var($this->request->getGet('pf_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $esicEnabled = filter_var($this->request->getGet('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $ptRaw       = $this->request->getGet('professional_tax');
