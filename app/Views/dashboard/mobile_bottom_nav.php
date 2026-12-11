@@ -124,12 +124,12 @@ function isNavActive($keywords, $uri, $currentUrl) {
                 <span class="nav-tab-label">Home</span>
             </a>
 
-            <!-- 2. Attendance -->
-            <a href="<?= base_url('/view-calendar') ?>" class="nav-tab <?= isNavActive(['view-calendar', 'attendence', 'attendance'], $uri, $currentUrl) ? 'active' : '' ?>">
+            <!-- 2. Timesheet -->
+            <a href="<?= base_url('/timesheet') ?>" class="nav-tab <?= isNavActive(['timesheet', 'employee-timesheet', 'view-calendar'], $uri, $currentUrl) ? 'active' : '' ?>">
                 <div class="nav-tab-icon">
-                    <i class="mdi mdi-calendar-check"></i>
+                    <i class="mdi mdi-clock-outline"></i>
                 </div>
-                <span class="nav-tab-label">Attendance</span>
+                <span class="nav-tab-label">Timesheet</span>
             </a>
 
             <!-- 3. Leaves -->

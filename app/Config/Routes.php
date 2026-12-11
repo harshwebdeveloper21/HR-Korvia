@@ -194,6 +194,11 @@ $routes->get("/missing-punch-out-requests", "api\AdminController::missingPunchOu
 $routes->get("/missing-punch-out-requests/count", "api\AdminController::missingPunchOutRequestCount");
 $routes->post("/missing-punch-out-requests/submit", "api\AdminController::submitMissingPunchOutRequest");
 $routes->post("/missing-punch-out-requests/action", "api\AdminController::actionMissingPunchOutRequest");
+$routes->get("/attendance-requests", "api\AttendanceRequestController::index");
+$routes->get("/attendance-requests/count", "api\AttendanceRequestController::pendingCount");
+$routes->post("/attendance-requests/submit", "api\AttendanceRequestController::submit");
+$routes->post("/attendance-requests/action", "api\AttendanceRequestController::action");
+$routes->delete("/attendance-requests/delete/(:num)", 'api\AttendanceRequestController::delete/$1');
 $routes->get("/add-attendance", "api\AdminController::addAttendancePage");
 $routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
 $routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");
@@ -359,6 +364,8 @@ $routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
 $routes->get("/comp-off", "api\CompOffController::index");
 $routes->get("/attendance-dashboard", "api\AttendanceDashboardController::index");
 $routes->get("/employee-dashboard", "api\EmployeeDashboardController::index");
+$routes->get("/timesheet", "api\TimesheetController::index");
+$routes->get("/employee-timesheet", "api\TimesheetController::index");
 $routes->get("/financial-dashboard", "api\FinancialDashboardController::index");
 
 $routes->get("/city", "api\CityController::creates");
@@ -519,6 +526,11 @@ $routes->get("/missing-punch-out-requests", "api\AdminController::missingPunchOu
 $routes->get("/missing-punch-out-requests/count", "api\AdminController::missingPunchOutRequestCount");
 $routes->post("/missing-punch-out-requests/submit", "api\AdminController::submitMissingPunchOutRequest");
 $routes->post("/missing-punch-out-requests/action", "api\AdminController::actionMissingPunchOutRequest");
+$routes->get("/attendance-requests", "api\AttendanceRequestController::index");
+$routes->get("/attendance-requests/count", "api\AttendanceRequestController::pendingCount");
+$routes->post("/attendance-requests/submit", "api\AttendanceRequestController::submit");
+$routes->post("/attendance-requests/action", "api\AttendanceRequestController::action");
+$routes->delete("/attendance-requests/delete/(:num)", 'api\AttendanceRequestController::delete/$1');
 $routes->get("/add-attendance", "api\AdminController::addAttendancePage");
 $routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
 $routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");
@@ -1248,6 +1260,8 @@ $routes->group(
 
         // Employee Dashboard API
         $routes->get("employee-dashboard/data", "EmployeeDashboardController::data");
+        $routes->get("timesheet/data", "TimesheetController::data");
+        $routes->post("timesheet/toggle-task", "TimesheetController::toggleTask");
 
         // Financial Dashboard API
         $routes->get("financial-dashboard/data", "FinancialDashboardController::data");

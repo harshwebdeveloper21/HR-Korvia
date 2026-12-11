@@ -175,17 +175,25 @@
         color: #ffffff !important;
     }
     .pos-top-product-text {
-        max-width: 250px;
+        max-width: 240px;
         display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .pos-product-name-cell {
-        max-width: 280px;
-        white-space: normal;
-        word-break: break-word;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
         line-height: 1.35;
+    }
+    #posProductTable tbody td.pos-product-name-cell,
+    #posModalProductsTable tbody td:nth-child(2) {
+        min-width: 180px;
+        max-width: 250px;
+        white-space: normal !important;
+        word-wrap: break-word !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.35;
+    }
+    #posProductTable tbody td {
+        white-space: normal !important;
     }
     @media (max-width: 767.98px) {
         .hr-compact-mobile-page {

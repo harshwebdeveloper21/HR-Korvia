@@ -313,6 +313,7 @@ $isEmployee = ($role === 'employee');
               <div class="collapse" id="ui-basic">
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"> <a class="nav-link" href="/employee-dashboard">Employee Dashboard</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/timesheet">Employee Timesheet</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/empview">Manage Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee">Add Employee</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/gadget-issuance">Gadget Issuance</a></li>
@@ -326,6 +327,12 @@ $isEmployee = ($role === 'employee');
               <a class="nav-link" href="<?= base_url('/employee-dashboard') ?>">
                 <i class="menu-icon mdi mdi-account-box-outline"></i>
                 <span class="menu-title">Employee Dashboard</span>
+              </a>
+            </li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/timesheet') ?>">
+                <i class="menu-icon mdi mdi-clock-time-four-outline"></i>
+                <span class="menu-title">Timesheet</span>
               </a>
             </li>
             <li class="nav-item erp-entry">
@@ -404,6 +411,23 @@ $isEmployee = ($role === 'employee');
                       <span id="mpr-sidebar-badge" class="badge rounded-pill" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.15); color: var(--hr-primary-text, #0b3d2e); font-size: 11px; <?= $mprPendingCount > 0 ? '' : 'display:none;' ?>"><?= $mprPendingCount ?></span>
                     </a>
                   </li>
+                  <?php
+                    $arPendingCount = 0;
+                    try {
+                        $arDb = \Config\Database::connect();
+                        if ($arDb->tableExists('attendance_requests')) {
+                            $arPendingCount = (int)($arDb->query("SELECT COUNT(*) AS cnt FROM attendance_requests WHERE status = 'Pending'")->getRowArray()['cnt'] ?? 0);
+                        }
+                    } catch (\Throwable $e) {
+                        $arPendingCount = 0;
+                    }
+                  ?>
+                  <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center justify-content-between" href="/attendance-requests">
+                      <span>Attendance Request</span>
+                      <span id="ar-sidebar-badge" class="badge rounded-pill" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.15); color: var(--hr-primary-text, #0b3d2e); font-size: 11px; <?= $arPendingCount > 0 ? '' : 'display:none;' ?>"><?= $arPendingCount ?></span>
+                    </a>
+                  </li>
                   <script>
                   (function() {
                       function refreshMprBadge() {
@@ -411,6 +435,16 @@ $isEmployee = ($role === 'employee');
                               .then(r => r.json())
                               .then(d => {
                                   var b = document.getElementById('mpr-sidebar-badge');
+                                  if (!b || !d) return;
+                                  var c = parseInt(d.count || 0, 10);
+                                  b.textContent = c;
+                                  b.style.display = c > 0 ? 'inline-block' : 'none';
+                              })
+                              .catch(() => {});
+                          fetch('<?= base_url('attendance-requests/count') ?>', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                              .then(r => r.json())
+                              .then(d => {
+                                  var b = document.getElementById('ar-sidebar-badge');
                                   if (!b || !d) return;
                                   var c = parseInt(d.count || 0, 10);
                                   b.textContent = c;
@@ -435,6 +469,7 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"><a class="nav-link" href="/view-calendar">Dept Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendence">My Attendance</a></li>
+                  <li class="nav-item"><a class="nav-link" href="/attendance-requests">Attendance Request</a></li>
                   <li class="nav-item"><a class="nav-link" href="/attendance-dashboard">Attendance Dashboard</a></li>
                   <li class="nav-item"><a class="nav-link" href="/late-attendance">Late Attendance</a></li>
                   <li class="nav-item"><a class="nav-link" href="/shift-change">Shift Change</a></li>
@@ -446,6 +481,12 @@ $isEmployee = ($role === 'employee');
               <a class="nav-link" href="<?= base_url('/view-calendar') ?>">
                 <i class="menu-icon mdi mdi-card-text-outline"></i>
                 <span class="menu-title">Attendance</span>
+              </a>
+            </li>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/attendance-requests') ?>">
+                <i class="menu-icon mdi mdi-calendar-check-outline"></i>
+                <span class="menu-title">Attendance Request</span>
               </a>
             </li>
             <li class="nav-item erp-entry">
