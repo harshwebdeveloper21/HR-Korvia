@@ -529,12 +529,52 @@ $branchesList = $branchModel->getActiveBranches();
         }
     }
     @media (max-width: 767.98px) {
-        .check-in-out-container,
-        .check-in-out-container:not(.role-admin),
-        #lunch-btn,
-        #check-out-btn,
-        #check-in-btn {
+        .check-in-out-container:not(.role-admin) {
+            display: flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            margin-right: 2px !important;
+        }
+        .check-in-out-container.role-admin {
             display: none !important;
+        }
+        .check-in-out-container:not(.role-admin) #check-in-btn,
+        .check-in-out-container:not(.role-admin) #check-out-btn,
+        .check-in-out-container:not(.role-admin) #lunch-btn {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            justify-content: center !important;
+            align-items: center !important;
+        }
+        .check-in-out-container:not(.role-admin) #check-in-btn-text,
+        .check-in-out-container:not(.role-admin) #check-out-btn-text,
+        .check-in-out-container:not(.role-admin) #lunch-btn-text {
+            display: none !important;
+        }
+        .check-in-out-container:not(.role-admin) #check-in-btn i,
+        .check-in-out-container:not(.role-admin) #check-out-btn i,
+        .check-in-out-container:not(.role-admin) #lunch-btn i {
+            font-size: 17px !important;
+            margin: 0 !important;
+        }
+    }
+    @media (max-width: 480px) {
+        .navbar .navbar-brand-wrapper .sidebar-logo,
+        .sidebar-logo {
+            max-width: 82px !important;
+            max-height: 32px !important;
+        }
+        .navbar-branch-wrapper #navbarBranchSelect {
+            max-width: 108px !important;
+            font-size: 11.5px !important;
+            padding-left: 24px !important;
+            padding-right: 20px !important;
+        }
+        .navbar-nav .nav-item.me-2 {
+            margin-right: 4px !important;
         }
     }
     .navbar .navbar-menu-wrapper .navbar-nav .nav-item.nav-profile img.js-round-avatar {
@@ -648,7 +688,7 @@ $branchesList = $branchModel->getActiveBranches();
         <ul class="navbar-nav ms-auto">
 
             <!-- Check-In Buttons Container -->
-            <li class="nav-item d-none d-md-flex align-items-center gap-2 check-in-out-container <?= $role === 'admin' ? 'role-admin' : '' ?>">
+            <li class="nav-item d-flex align-items-center gap-2 check-in-out-container <?= $role === 'admin' ? 'role-admin' : '' ?>">
                 <!-- Face Check In Button (Hidden - auto modal instead) -->
                 <!--
                 <button id="face-check-in-btn" class="btn d-none align-items-center" data-bs-toggle="modal" data-bs-target="#faceCheckInModal"
@@ -658,7 +698,7 @@ $branchesList = $branchModel->getActiveBranches();
                 </button>
                 -->
 
-                <!-- Regular Check In Button (Hidden - using face check-in) -->
+                <!-- Regular Check In Button -->
                 <button id="check-in-btn" class="btn chekbtnsm px-2 py-1" style="display: none;" title="Check In">
                     <i class="mdi mdi-alarm-check fs-5"></i>
                     <span id="check-in-btn-text" class="d-none d-md-inline ms-1">Check In</span>
@@ -668,12 +708,6 @@ $branchesList = $branchModel->getActiveBranches();
                 <button id="lunch-btn" class="btn chekbtnsm px-2 py-1" style="display: none; background: #fff8e1; color: #b45309; border: 1px solid #fde68a;" title="Lunch Break">
                     <i class="mdi mdi-silverware-fork-knife fs-5" id="lunch-btn-icon"></i>
                     <span id="lunch-btn-text" class="d-none d-md-inline ms-1">Lunch Break</span>
-                </button>
-
-                <!-- Lunch Break Button (Single lunch per day) -->
-                <button id="lunch-btn" class="btn chekbtnsm px-2 py-1" style="display: none; background: #fff8e1; color: #b45309; border: 1px solid #fde68a;">
-                    <i class="mdi mdi-silverware-fork-knife me-1 fs-5" id="lunch-btn-icon"></i>
-                    <span id="lunch-btn-text">Lunch Break</span>
                 </button>
 
                 <!-- Check Out Button -->
