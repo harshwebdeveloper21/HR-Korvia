@@ -493,6 +493,22 @@
                                     <div class="error" id="remaining_sick_leave-Error"></div>
                                 </div>
                             </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-group">
+                                    <label>Salary Type</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i class="mdi mdi-cash-multiple fs-5"></i></span>
+                                        </div>
+                                        <select class="form-select" id="salary_type" name="salary_type">
+                                            <option value="fixed_monthly" selected>Fixed Monthly Salary</option>
+                                            <option value="monthly_per_day">Monthly Salary per Day (Attendance)</option>
+                                            <option value="fixed_daily">Fixed Daily Salary (Attendance)</option>
+                                            <option value="fixed_hourly">Fixed Hourly Salary (Attendance)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
