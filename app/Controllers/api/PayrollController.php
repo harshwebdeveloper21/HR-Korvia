@@ -1201,6 +1201,10 @@ class PayrollController extends ResourceController
         $overrideSalaryType  = $this->request->getPost('salary_type') ? (string) $this->request->getPost('salary_type') : null;
         $overrideFormulaMode = $this->request->getPost('formula_mode') ? (string) $this->request->getPost('formula_mode') : null;
         $overrideEsicMode    = $this->request->getPost('esic_mode') ? (string) $this->request->getPost('esic_mode') : null;
+        $basicOverrideRaw    = $this->request->getPost('basic_salary_override');
+        $overrideBasic       = ($basicOverrideRaw !== null && $basicOverrideRaw !== '' && is_numeric($basicOverrideRaw))
+            ? (float) $basicOverrideRaw
+            : null;
         $payableDaysInput    = $this->request->getPost('payable_days');
         $statutory           = $this->resolveStatutoryForEmployee(
             (int) $userId,
@@ -1208,7 +1212,8 @@ class PayrollController extends ResourceController
             $overrideGroupId,
             $overrideSalaryType,
             $overrideFormulaMode,
-            $overrideEsicMode
+            $overrideEsicMode,
+            $overrideBasic
         );
 
         $effectiveType = $statutory['salary_type'] ?: ($payrollType ?: 'monthly_per_day');
@@ -4117,7 +4122,8 @@ class PayrollController extends ResourceController
         ?int $overrideGroupId = null,
         ?string $overrideSalaryType = null,
         ?string $overrideFormulaMode = null,
-        ?string $overrideEsicMode = null
+        ?string $overrideEsicMode = null,
+        ?float $overrideBasic = null
     ): array {
         $structure = (new \App\Models\EmployeeSalaryStructureModel())
             ->where('employee_id', $employeeId)
@@ -4167,7 +4173,8 @@ class PayrollController extends ResourceController
             $esicMode,
             $pfEnabled,
             $esicEnabled,
-            $customPt
+            $customPt,
+            $overrideBasic
         );
 
         return [

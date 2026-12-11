@@ -109,7 +109,7 @@
         <ul class="payroll-assumptions-list">
           <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
           <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
-          <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+          <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
           <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
           <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
           <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>

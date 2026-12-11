@@ -402,12 +402,12 @@
                     <div class="row g-3">
                         <!-- Row 1: Earnings Breakdown (4 fields) -->
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
-                            <label class="form-label">Basic Salary</label>
+                            <label class="form-label">Basic Salary <small class="text-muted">(Editable)</small></label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
                                 </div>
-                                <input type="text" class="form-control" name="basic_salary" id="basic_salary_display" value="0.00" readonly />
+                                <input type="number" step="0.01" min="0" class="form-control" name="basic_salary" id="basic_salary_display" value="0.00" />
                             </div>
                         </div>
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
@@ -644,7 +644,7 @@
                 <ul class="payroll-assumptions-list">
                     <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
                     <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
-                    <li><strong>PF:</strong> Employee 12% (max ₹1,800) &amp; Employer 13% (max ₹1,950) on PF wages capped at ₹15,000.</li>
+                    <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
                     <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
                     <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
                     <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>
@@ -715,14 +715,43 @@
             }
         }
 
-        $('#salary_amount, #used_paid_leaves, #total_leaves, #total_halfday_leaves').on('input', function() {
+        let isBasicManuallyEdited = false;
+
+        $('#salary_amount').on('input', function() {
+            isBasicManuallyEdited = false;
+        });
+
+        $('#used_paid_leaves, #total_leaves, #total_halfday_leaves').on('input', function() {
             calculateNetSalary();
             if (this.id === 'total_leaves' || this.id === 'total_halfday_leaves') {
                 togglePaidLeaveSection();
             }
         });
-        $('#formula_mode, #esic_mode').on('change', function() {
+        $('#salary_amount').on('input', function() {
             calculateNetSalary();
+        });
+        $('#formula_mode').on('change', function() {
+            isBasicManuallyEdited = false;
+            calculateNetSalary();
+        });
+        $('#esic_mode').on('change', function() {
+            calculateNetSalary();
+        });
+        $('#basic_salary_display').on('input', function() {
+            isBasicManuallyEdited = true;
+            const grossSalary = parseFloat($('#salary_amount').val()) || 0;
+            applyClientStatutoryPreview(grossSalary);
+            recomputeNetFromInputs();
+        });
+        $('#basic_salary_display').on('blur', function() {
+            const grossSalary = Math.max(parseFloat($('#salary_amount').val()) || 0, 0);
+            const rawBasic = parseFloat($(this).val());
+            const clamped = isNaN(rawBasic) ? 0 : Math.min(Math.max(rawBasic, 0), grossSalary > 0 ? grossSalary : Math.max(rawBasic, 0));
+            $(this).val(Math.round(clamped).toFixed(2));
+            if (isBasicManuallyEdited) {
+                applyClientStatutoryPreview(grossSalary);
+                recomputeNetFromInputs();
+            }
         });
         $('#tax_deduction, #bonuses').on('input', function() {
             recomputeNetFromInputs();
@@ -1162,7 +1191,12 @@
                 ? parseFloat(opts.ptAmount)
                 : 200;
 
-            const basic = gross > 0 ? Math.round(Math.min(gross, Math.max(gross * 0.50, 15000))) : 0;
+            const hasOverrideBasic = opts && opts.overrideBasic !== undefined && opts.overrideBasic !== null && !isNaN(opts.overrideBasic);
+            const basic = gross > 0
+                ? (hasOverrideBasic
+                    ? Math.round(Math.min(gross, Math.max(parseFloat(opts.overrideBasic), 0)))
+                    : Math.round(Math.min(gross, Math.max(gross * 0.50, 15000))))
+                : 0;
             let hra = 0;
             let statutoryBonus = 0;
             let otherAllowance = 0;
@@ -1190,7 +1224,7 @@
                 otherAllowance = 0;
             }
 
-            const pfWage = pfEnabled ? Math.min(basic, 15000) : 0;
+            const pfWage = pfEnabled ? basic : 0;
             const pfEmployee = pfEnabled ? Math.round(pfWage * 0.12) : 0;
             const pfEmployer = pfEnabled ? Math.round(pfWage * 0.13) : 0;
 
@@ -1257,7 +1291,9 @@
         }
 
         function applyBreakdownToDom(b) {
-            $('#basic_salary_display').val((parseFloat(b.basic_salary) || 0).toFixed(2));
+            if (!$('#basic_salary_display').is(':focus')) {
+                $('#basic_salary_display').val((parseFloat(b.basic_salary) || 0).toFixed(2));
+            }
             $('#hra_display').val((parseFloat(b.hra) || 0).toFixed(2));
             $('#bonus_display').val((parseFloat(b.statutory_bonus) || 0).toFixed(2));
             $('#other_allowance_display').val((parseFloat(b.other_allowance) || 0).toFixed(2));
@@ -1278,6 +1314,10 @@
             const formulaMode = $('#formula_mode').val() || 'korvia_statutory';
             const esicMode = $('#esic_mode').val() || 'basic_all';
             const flags = getSelectedGroupFlags();
+            if (isBasicManuallyEdited) {
+                const rawBasic = parseFloat($('#basic_salary_display').val());
+                flags.overrideBasic = isNaN(rawBasic) ? 0 : rawBasic;
+            }
             const b = computeStatutoryBreakdownClient(grossSalary, formulaMode, esicMode, flags);
             applyBreakdownToDom(b);
             return b;
@@ -1426,6 +1466,7 @@
         }
 
         $('#user_id').on('change', function () {
+            isBasicManuallyEdited = false;
             handleEmployeeOrMonthChange('user_id');
         });
 
@@ -1516,6 +1557,7 @@
                     salary_group_id: $('#payroll_cascade_sg').val() || '',
                     formula_mode: $('#formula_mode').val() || 'korvia_statutory',
                     esic_mode: $('#esic_mode').val() || 'basic_all',
+                    basic_salary_override: isBasicManuallyEdited ? (parseFloat($('#basic_salary_display').val()) || 0) : '',
                     usedPaidLeaves: usedPaidLeaves,
                     total_leaves: parseFloat($('#total_leaves').val()) || 0,
                     total_halfday_leaves: parseFloat($('#total_halfday_leaves').val()) || 0
