@@ -109,7 +109,10 @@ class FinancialDashboardController extends ResourceController
 
         $db           = \Config\Database::connect();
         $role         = strtolower((string) ($user->role ?? ''));
-        $branchId     = (int) ($this->request->getGet('branch_id') ?? 0);
+        $branchParam  = $this->request->getGet('branch_id');
+        $branchId     = ($branchParam !== null)
+            ? (int) $branchParam
+            : (in_array($role, ['admin', 'hr'], true) ? (int) (session()->get('admin_active_branch') ?? 0) : 0);
         $departmentId = (int) ($this->request->getGet('department_id') ?? 0);
         $year         = (int) ($this->request->getGet('year') ?? date('Y'));
         if ($year < 2020 || $year > 2050) {
