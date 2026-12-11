@@ -607,6 +607,23 @@
         cursor: not-allowed;
         pointer-events: none;
     }
+    #tsApplyLeaveForm {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    #tsApplyLeaveModal .modal-body {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    #tsApplyLeaveModal .modal-footer {
+        flex-shrink: 0;
+        background: #ffffff;
+    }
     @media (max-width: 767.98px) {
         #tsApplyLeaveModal .modal-dialog {
             max-width: 92%;
@@ -994,7 +1011,8 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="tsApplyLeaveForm" novalidate>
-                <div class="modal-body row g-3">
+                <div class="modal-body">
+                    <div class="row g-2">
                     <div class="col-12 d-none" id="tsApplyLeaveAlertWrap">
                         <div class="alert mb-0 py-2 px-3 small" id="tsApplyLeaveAlert" role="alert"></div>
                     </div>
@@ -1073,6 +1091,7 @@
                     <div class="col-12">
                         <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
                         <textarea name="reason" id="ts_leave_reason" class="form-control" rows="2" placeholder="Enter reason for leave..." required></textarea>
+                    </div>
                     </div>
                 </div>
                 <div class="modal-footer">
