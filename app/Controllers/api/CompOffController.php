@@ -15,6 +15,7 @@ class CompOffController extends ResourceController
 
     public function __construct()
     {
+        EmployeeCompOffModel::ensureTableSchema();
         $this->compOffModel = new EmployeeCompOffModel();
         $this->authService  = new AuthService(service('request'));
     }
