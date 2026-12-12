@@ -22,11 +22,127 @@ class EmployeeCompOffModel extends Model
         'created_by',
     ];
 
+    /**
+     * Ensure `employee_comp_offs` table and required columns exist (safe against legacy schemas).
+     */
+    public static function ensureTableSchema(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            $db    = \Config\Database::connect();
+            $forge = \Config\Database::forge();
+
+            if (!$db->tableExists('employee_comp_offs')) {
+                $forge->addField([
+                    'id' => [
+                        'type'           => 'INT',
+                        'constraint'     => 11,
+                        'unsigned'       => true,
+                        'auto_increment' => true,
+                    ],
+                    'employee_id' => [
+                        'type'       => 'INT',
+                        'constraint' => 11,
+                        'unsigned'   => true,
+                    ],
+                    'month_year' => [
+                        'type'       => 'VARCHAR',
+                        'constraint' => 7,
+                    ],
+                    'earned_days' => [
+                        'type'       => 'DECIMAL',
+                        'constraint' => '8,2',
+                        'default'    => 0.00,
+                    ],
+                    'used_days' => [
+                        'type'       => 'DECIMAL',
+                        'constraint' => '8,2',
+                        'default'    => 0.00,
+                    ],
+                    'remaining_days' => [
+                        'type'       => 'DECIMAL',
+                        'constraint' => '8,2',
+                        'default'    => 0.00,
+                    ],
+                    'remarks' => [
+                        'type'       => 'VARCHAR',
+                        'constraint' => 255,
+                        'null'       => true,
+                    ],
+                    'created_by' => [
+                        'type'       => 'INT',
+                        'constraint' => 11,
+                        'unsigned'   => true,
+                        'null'       => true,
+                    ],
+                    'created_at' => [
+                        'type' => 'DATETIME',
+                        'null' => true,
+                    ],
+                    'updated_at' => [
+                        'type' => 'DATETIME',
+                        'null' => true,
+                    ],
+                ]);
+                $forge->addKey('id', true);
+                $forge->addUniqueKey(['employee_id', 'month_year']);
+                $forge->createTable('employee_comp_offs', true);
+                return;
+            }
+
+            $missingCols = [];
+            if (!$db->fieldExists('month_year', 'employee_comp_offs')) {
+                $missingCols['month_year'] = ['type' => 'VARCHAR', 'constraint' => 7, 'default' => date('Y-m'), 'after' => 'employee_id'];
+            }
+            if (!$db->fieldExists('earned_days', 'employee_comp_offs')) {
+                $missingCols['earned_days'] = ['type' => 'DECIMAL', 'constraint' => '8,2', 'default' => 0.00];
+            }
+            if (!$db->fieldExists('used_days', 'employee_comp_offs')) {
+                $missingCols['used_days'] = ['type' => 'DECIMAL', 'constraint' => '8,2', 'default' => 0.00];
+            }
+            if (!$db->fieldExists('remaining_days', 'employee_comp_offs')) {
+                $missingCols['remaining_days'] = ['type' => 'DECIMAL', 'constraint' => '8,2', 'default' => 0.00];
+            }
+            if (!$db->fieldExists('remarks', 'employee_comp_offs')) {
+                $missingCols['remarks'] = ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true];
+            }
+            if (!$db->fieldExists('created_by', 'employee_comp_offs')) {
+                $missingCols['created_by'] = ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'null' => true];
+            }
+            if (!$db->fieldExists('created_at', 'employee_comp_offs')) {
+                $missingCols['created_at'] = ['type' => 'DATETIME', 'null' => true];
+            }
+            if (!$db->fieldExists('updated_at', 'employee_comp_offs')) {
+                $missingCols['updated_at'] = ['type' => 'DATETIME', 'null' => true];
+            }
+
+            if (!empty($missingCols)) {
+                $forge->addColumn('employee_comp_offs', $missingCols);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'employee_comp_offs schema check skipped: ' . $e->getMessage());
+        }
+    }
+
     public function getForEmployeeMonth(int $employeeId, string $monthYear): ?array
     {
-        return $this->where('employee_id', $employeeId)
-            ->where('month_year', $monthYear)
-            ->first();
+        self::ensureTableSchema();
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('employee_comp_offs') || !$db->fieldExists('earned_days', 'employee_comp_offs')) {
+            return null;
+        }
+        try {
+            return $this->where('employee_id', $employeeId)
+                ->where('month_year', $monthYear)
+                ->first();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
@@ -66,17 +182,23 @@ class EmployeeCompOffModel extends Model
      */
     public function getYearSummaryForEmployee(int $employeeId, int $year): array
     {
+        self::ensureTableSchema();
         $db = \Config\Database::connect();
-        if (!$db->tableExists('employee_comp_offs')) {
+        if (!$db->tableExists('employee_comp_offs') || !$db->fieldExists('earned_days', 'employee_comp_offs')) {
             return ['earned' => 0.0, 'used' => 0.0, 'remaining' => 0.0];
         }
 
-        $row = $db->table('employee_comp_offs')
-            ->select('COALESCE(SUM(earned_days), 0) AS earned, COALESCE(SUM(used_days), 0) AS used, COALESCE(SUM(remaining_days), 0) AS remaining')
-            ->where('employee_id', $employeeId)
-            ->like('month_year', $year . '-', 'after')
-            ->get()
-            ->getRowArray();
+        try {
+            $row = $db->table('employee_comp_offs')
+                ->select('COALESCE(SUM(earned_days), 0) AS earned, COALESCE(SUM(used_days), 0) AS used, COALESCE(SUM(remaining_days), 0) AS remaining')
+                ->where('employee_id', $employeeId)
+                ->like('month_year', $year . '-', 'after')
+                ->get()
+                ->getRowArray();
+        } catch (\Throwable $e) {
+            log_message('warning', 'employee_comp_offs summary skipped: ' . $e->getMessage());
+            return ['earned' => 0.0, 'used' => 0.0, 'remaining' => 0.0];
+        }
 
         $earned = (float) ($row['earned'] ?? 0);
         $used   = (float) ($row['used'] ?? 0);
@@ -132,8 +254,9 @@ class EmployeeCompOffModel extends Model
      */
     public function adjustUsedDays(int $employeeId, string $monthYear, float $deltaDays): void
     {
+        self::ensureTableSchema();
         $db = \Config\Database::connect();
-        if (!$db->tableExists('employee_comp_offs') || $deltaDays == 0.0) {
+        if (!$db->tableExists('employee_comp_offs') || !$db->fieldExists('earned_days', 'employee_comp_offs') || $deltaDays == 0.0) {
             return;
         }
 
