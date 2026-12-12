@@ -63,9 +63,114 @@
     .swal2-container {
         z-index: 20000 !important;
     }
+    #leaveGroupModal .modal-dialog {
+        max-width: 840px;
+        margin: 1.25rem auto;
+    }
+    #assignEmployeesModal .modal-dialog {
+        max-width: 880px;
+        margin: 1.25rem auto;
+    }
     #viewEmployeesModal .modal-dialog {
-        max-width: 720px;
-        margin: 1.75rem auto;
+        max-width: 860px;
+        width: 95%;
+        margin: 1.5rem auto;
+    }
+    #viewEmployeesModal .lg-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    .lg-step-tabs {
+        display: inline-flex;
+        background: #f1f5f3;
+        padding: 4px;
+        border-radius: 10px;
+        gap: 4px;
+        margin-bottom: 14px;
+    }
+    .lg-step-tab {
+        border: 0;
+        background: transparent;
+        color: #4b5563;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .lg-step-tab.active {
+        background: #0f3d2e;
+        color: #ffffff;
+    }
+    /* Crisp centered Carry Forward toggle switch */
+    .lg-switch {
+        position: relative;
+        display: inline-block;
+        width: 42px;
+        height: 22px;
+        margin: 0;
+        vertical-align: middle;
+        cursor: pointer;
+    }
+    .lg-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .lg-switch-slider {
+        position: absolute;
+        inset: 0;
+        background-color: #cbd5e1;
+        border-radius: 999px;
+        transition: background-color 0.2s ease;
+    }
+    .lg-switch-slider:before {
+        content: "";
+        position: absolute;
+        height: 16px;
+        width: 16px;
+        left: 3px;
+        top: 3px;
+        background-color: #ffffff;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+        transition: transform 0.2s ease;
+    }
+    .lg-switch input:checked + .lg-switch-slider {
+        background-color: #0f3d2e;
+    }
+    .lg-switch input:checked + .lg-switch-slider:before {
+        transform: translateX(20px);
+    }
+    .lg-btn-remove {
+        width: 32px;
+        height: 32px;
+        padding: 0 !important;
+        border-radius: 8px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    .lg-emp-count-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: #eaf4ef;
+        color: #0f3d2e;
+        border: 1px solid #cde4d8;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .lg-emp-count-pill:hover {
+        background: #0f3d2e;
+        color: #ffffff;
+        border-color: #0f3d2e;
     }
     @media (max-width: 767.98px) {
         .lg-header-actions {
@@ -146,66 +251,73 @@
 
 <!-- Create / Edit Leave Group Modal -->
 <div class="modal fade" id="leaveGroupModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header lg-modal-header">
-                <h5 class="modal-title" id="leaveGroupModalTitle">Create Leave Group</h5>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header lg-modal-header py-2 px-3">
+                <h5 class="modal-title fs-6" id="leaveGroupModalTitle">Create Leave Group</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3">
                 <form id="leaveGroupForm">
                     <input type="hidden" id="lgEditId" value="">
                     <input type="hidden" id="lgEditEmpCount" value="0">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label class="form-label fw-semibold">Group Name <span class="text-danger">*</span></label>
-                            <input type="text" id="lgName" class="form-control" placeholder="e.g. Staff Leave Policy" required>
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label fw-semibold">Description</label>
-                            <input type="text" id="lgDescription" class="form-control" placeholder="Optional policy description">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label fw-semibold">Status</label>
-                            <select id="lgStatus" class="form-select">
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
+
+                    <div id="lgModalTabsBar" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <div class="lg-step-tabs mb-0">
+                            <button type="button" class="lg-step-tab active" id="lgTabPolicyBtn" data-lg-tab="policy">
+                                1. Policy &amp; Leave Types
+                            </button>
+                            <button type="button" class="lg-step-tab" id="lgTabEmployeesBtn" data-lg-tab="employees">
+                                2. Select Employees <span class="badge bg-light text-dark ms-1" id="lgCreateSelectedCount">0</span>
+                            </button>
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0 fw-bold text-dark">Leave Types &amp; Quotas</h6>
-                        <button type="button" id="btnAddGroupItemRow" class="btn btn-sm hr-btnbg">
-                            <i class="mdi mdi-plus me-1"></i> Add Leave Type
-                        </button>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-sm align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th style="min-width: 200px;">Leave Type <span class="text-danger">*</span></th>
-                                    <th style="width: 120px;">Total Days <span class="text-danger">*</span></th>
-                                    <th style="width: 140px;">Allocation Type</th>
-                                    <th style="width: 125px;" class="text-center">Carry Forward</th>
-                                    <th style="width: 145px;">Max Carry Days</th>
-                                    <th style="width: 60px;" class="text-center">Remove</th>
-                                </tr>
-                            </thead>
-                            <tbody id="lgItemsTbody"></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Multi-Select Employees During Create -->
-                    <div id="lgCreateAssignSection" class="mt-4 pt-3 border-top">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-                            <div>
-                                <h6 class="mb-0 fw-bold text-dark">Select Employees (Optional)</h6>
-                                <small class="text-muted">Assign multiple employees right away while creating this group.</small>
+                    <div id="lgPanelPolicy">
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small mb-1">Group Name <span class="text-danger">*</span></label>
+                                <input type="text" id="lgName" class="form-control form-control-sm" placeholder="e.g. Staff Leave Policy" required>
                             </div>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" id="lgCreateSelectedCount">0 selected</span>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold small mb-1">Description</label>
+                                <input type="text" id="lgDescription" class="form-control form-control-sm" placeholder="Optional policy description">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold small mb-1">Status</label>
+                                <select id="lgStatus" class="form-select form-select-sm">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+                            </div>
                         </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0 fw-bold text-dark small">Leave Types &amp; Quotas</h6>
+                            <button type="button" id="btnAddGroupItemRow" class="btn btn-sm hr-btnbg py-1 px-2">
+                                <i class="mdi mdi-plus me-1"></i> Add Leave Type
+                            </button>
+                        </div>
+
+                        <div class="table-responsive border rounded">
+                            <table class="table table-bordered table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="min-width: 180px;">Leave Type <span class="text-danger">*</span></th>
+                                        <th style="width: 100px;">Days <span class="text-danger">*</span></th>
+                                        <th style="width: 120px;">Allocation</th>
+                                        <th style="width: 105px;" class="text-center">Carry Fwd</th>
+                                        <th style="width: 110px;">Max Carry</th>
+                                        <th style="width: 55px;" class="text-center">Del</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lgItemsTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Multi-Select Employees During Create -->
+                    <div id="lgCreateAssignSection" style="display: none;">
                         <div class="row g-2 mb-2">
                             <div class="col-md-3">
                                 <select id="lgCreateBranchFilter" class="form-select form-select-sm" <?= !empty($branchLocked) ? 'disabled' : '' ?>>
@@ -232,7 +344,7 @@
                                 <input type="date" id="lgCreateEffectiveFrom" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>" title="Effective From">
                             </div>
                         </div>
-                        <div class="table-responsive border rounded" style="max-height: 220px;">
+                        <div class="table-responsive border rounded" style="max-height: 240px;">
                             <table class="table table-sm table-hover align-middle lg-table mb-0">
                                 <thead>
                                     <tr>
@@ -254,9 +366,9 @@
                     </div>
                 </form>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="btnSaveLeaveGroup" class="btn hr-btnbg">
+            <div class="modal-footer py-2 px-3">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="btnSaveLeaveGroup" class="btn hr-btnbg btn-sm px-3">
                     <i class="mdi mdi-content-save me-1"></i> Save Leave Group
                 </button>
             </div>
@@ -360,23 +472,27 @@
 <!-- View Assigned Employees Modal -->
 <div class="modal fade" id="viewEmployeesModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header lg-modal-header">
-                <h5 class="modal-title" id="viewEmpsModalTitle">Assigned Employees</h5>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header lg-modal-header py-2 px-3">
+                <h5 class="modal-title fs-6" id="viewEmpsModalTitle">Assigned Employees</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3">
                 <input type="hidden" id="viewEmpsGroupId" value="">
-                <div class="table-responsive">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" id="viewEmpsCountBadge">0 Employees</span>
+                    <input type="text" id="viewEmpsSearch" class="form-control form-control-sm" style="max-width: 250px;" placeholder="Search name, code, branch...">
+                </div>
+                <div class="table-responsive border rounded" style="max-height: 390px;">
                     <table class="table table-sm table-hover align-middle lg-table mb-0">
                         <thead>
                             <tr>
-                                <th>Emp Code</th>
+                                <th style="width: 95px;">Emp Code</th>
                                 <th>Name</th>
                                 <th>Branch</th>
                                 <th>Department</th>
-                                <th>Effective From</th>
-                                <th style="width: 90px;">Action</th>
+                                <th style="width: 115px;">Effective From</th>
+                                <th style="width: 70px;" class="text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody id="viewEmpsTbody">
@@ -385,8 +501,8 @@
                     </table>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            <div class="modal-footer py-2 px-3">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -491,8 +607,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <span class="badge bg-light text-dark border fw-semibold px-2 py-1">${totalLeavesTxt} ${totalLeaves === 1 ? 'Day' : 'Days'}</span>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 btn-view-emps" data-id="${g.id}" data-name="${esc(g.name)}">
-                            <i class="mdi mdi-account-group me-1"></i> ${parseInt(g.employee_count || 0, 10)}
+                        <button type="button" class="lg-emp-count-pill btn-view-emps" data-id="${g.id}" data-name="${esc(g.name)}" title="View Assigned Employees">
+                            <i class="mdi mdi-account-group"></i>
+                            <span>${parseInt(g.employee_count || 0, 10)}</span>
                         </button>
                     </td>
                     <td>${statusBadge}</td>
@@ -538,7 +655,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <select class="form-select form-select-sm lg-item-type">${optionsHtml}</select>
             </td>
             <td>
-                <input type="number" step="0.5" min="0.5" class="form-control form-control-sm lg-item-days" value="${esc(item.total_days ?? '')}" placeholder="e.g. 12">
+                <input type="number" step="0.5" min="0.5" class="form-control form-control-sm lg-item-days" value="${esc(item.total_days ?? '')}" placeholder="12">
             </td>
             <td>
                 <select class="form-select form-select-sm lg-item-alloc">
@@ -547,16 +664,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 </select>
             </td>
             <td class="text-center">
-                <div class="form-check form-switch d-inline-block mb-0">
-                    <input class="form-check-input lg-item-carry" type="checkbox" ${carryChecked}>
-                </div>
+                <label class="lg-switch" title="Allow Carry Forward">
+                    <input class="lg-item-carry" type="checkbox" ${carryChecked}>
+                    <span class="lg-switch-slider"></span>
+                </label>
             </td>
             <td>
                 <input type="number" step="0.5" min="0" class="form-control form-control-sm lg-item-maxcarry" value="${esc(maxCarryVal)}" ${carryChecked ? '' : 'disabled'}>
             </td>
             <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-item" title="Remove">
-                    <i class="mdi mdi-close"></i>
+                <button type="button" class="btn btn-sm btn-outline-danger lg-btn-remove btn-remove-item" title="Remove">
+                    <i class="mdi mdi-trash-can-outline fs-6"></i>
                 </button>
             </td>
         `;
@@ -599,8 +717,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function updateCreateSelectedBadge() {
         const el = document.getElementById('lgCreateSelectedCount');
-        if (el) el.textContent = createSelectedEmpIds.size + ' selected';
+        if (el) el.textContent = String(createSelectedEmpIds.size);
     }
+
+    function switchLgModalTab(tab) {
+        const policyPanel = document.getElementById('lgPanelPolicy');
+        const empPanel = document.getElementById('lgCreateAssignSection');
+        const tabPolicyBtn = document.getElementById('lgTabPolicyBtn');
+        const tabEmpBtn = document.getElementById('lgTabEmployeesBtn');
+        if (!policyPanel || !empPanel) return;
+
+        if (tab === 'employees') {
+            policyPanel.style.display = 'none';
+            empPanel.style.display = 'block';
+            tabPolicyBtn?.classList.remove('active');
+            tabEmpBtn?.classList.add('active');
+        } else {
+            policyPanel.style.display = 'block';
+            empPanel.style.display = 'none';
+            tabPolicyBtn?.classList.add('active');
+            tabEmpBtn?.classList.remove('active');
+        }
+    }
+
+    document.getElementById('lgTabPolicyBtn')?.addEventListener('click', () => switchLgModalTab('policy'));
+    document.getElementById('lgTabEmployeesBtn')?.addEventListener('click', () => switchLgModalTab('employees'));
 
     function syncCreateDeptByBranch() {
         const bId = parseInt(document.getElementById('lgCreateBranchFilter').value || '0', 10) || 0;
@@ -710,7 +851,8 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('lgItemsTbody').innerHTML = '';
             buildItemRow();
 
-            document.getElementById('lgCreateAssignSection').style.display = 'block';
+            document.getElementById('lgModalTabsBar').style.display = 'flex';
+            switchLgModalTab('policy');
             createSelectedEmpIds.clear();
             updateCreateSelectedBadge();
             document.getElementById('lgCreateEmpSearch').value = '';
@@ -845,7 +987,8 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('lgName').value = g.name || '';
             document.getElementById('lgDescription').value = g.description || '';
             document.getElementById('lgStatus').value = g.status || 'active';
-            document.getElementById('lgCreateAssignSection').style.display = 'none';
+            document.getElementById('lgModalTabsBar').style.display = 'none';
+            switchLgModalTab('policy');
             const tbody = document.getElementById('lgItemsTbody');
             tbody.innerHTML = '';
             (g.items || []).forEach(it => buildItemRow(it));
@@ -1050,8 +1193,45 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    let viewEmpsCache = [];
+
+    function renderGroupEmployeesTable() {
+        const q = (document.getElementById('viewEmpsSearch')?.value || '').trim().toLowerCase();
+        const filtered = viewEmpsCache.filter(r => {
+            if (!q) return true;
+            const txt = `${r.emp_code || ''} ${r.firstname || ''} ${r.lastname || ''} ${r.branch_name || ''} ${r.department_name || ''}`.toLowerCase();
+            return txt.includes(q);
+        });
+        const badge = document.getElementById('viewEmpsCountBadge');
+        if (badge) badge.textContent = filtered.length + (filtered.length === 1 ? ' Employee' : ' Employees');
+
+        const tbody = document.getElementById('viewEmpsTbody');
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">No employees found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = filtered.map(r => `
+            <tr>
+                <td><span class="badge bg-light text-dark border">${esc(r.emp_code || '-')}</span></td>
+                <td class="fw-semibold">${esc((r.firstname || '') + ' ' + (r.lastname || ''))}</td>
+                <td>${esc(r.branch_name || '-')}</td>
+                <td>${esc(r.department_name || '-')}</td>
+                <td>${esc(r.effective_from || '-')}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger lg-btn-remove btn-remove-emp" data-emp-id="${r.employee_id}" title="Remove from group">
+                        <i class="mdi mdi-account-remove-outline fs-6"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('viewEmpsSearch')?.addEventListener('input', renderGroupEmployeesTable);
+
     async function loadGroupEmployees(groupId) {
         const tbody = document.getElementById('viewEmpsTbody');
+        const searchEl = document.getElementById('viewEmpsSearch');
+        if (searchEl) searchEl.value = '';
         tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Loading...</td></tr>';
         try {
             const res = await fetch(`/api/leave-groups/${groupId}/employees`, {
@@ -1059,25 +1239,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 credentials: 'same-origin'
             });
             const json = await res.json();
-            const rows = json.data || [];
-            if (!rows.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">No employees assigned to this group yet.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = rows.map(r => `
-                <tr>
-                    <td>${esc(r.emp_code || '-')}</td>
-                    <td class="fw-semibold">${esc((r.firstname || '') + ' ' + (r.lastname || ''))}</td>
-                    <td>${esc(r.branch_name || '-')}</td>
-                    <td>${esc(r.department_name || '-')}</td>
-                    <td>${esc(r.effective_from || '-')}</td>
-                    <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-emp" data-emp-id="${r.employee_id}">
-                            <i class="mdi mdi-account-remove"></i>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
+            viewEmpsCache = json.data || [];
+            renderGroupEmployeesTable();
         } catch (err) {
             tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-danger">Failed to load assigned employees.</td></tr>';
         }

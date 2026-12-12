@@ -1261,7 +1261,24 @@
         };
         document.getElementById('tsLeaveHeaderLeft').textContent = `${fmtNum(lb.total_left)} days left`;
 
-        const lbItems = Array.isArray(lb.items) ? lb.items : [];
+        const lbItems = Array.isArray(lb.items) ? [...lb.items] : [];
+        const coInfo = lb.comp_off || null;
+        if (coInfo) {
+            const hasCompItem = lbItems.some(it => {
+                const nm = String(it.leave_type || '').toLowerCase();
+                return nm.includes('comp-off') || nm.includes('comp off') || nm.includes('compoff') || nm.includes('compensatory');
+            });
+            if (!hasCompItem) {
+                lbItems.push({
+                    leave_type_id: coInfo.leave_type_id || 0,
+                    leave_type: 'Comp-Off Leave',
+                    allocated_days: Number(coInfo.earned || 0),
+                    used_days: Number(coInfo.used || 0),
+                    remaining_days: Number(coInfo.remaining || 0),
+                    is_comp_off: true
+                });
+            }
+        }
         const dskList = document.getElementById('dskLeaveBalanceList');
         const mobGrid = document.getElementById('mobLeaveBalanceGrid');
         const barColors = ['#2563eb', '#0f766e', '#d97706', '#7c3aed', '#059669'];
@@ -1271,14 +1288,14 @@
                 dskList.innerHTML = lbItems.map((it, idx) => {
                     const rem = Number(it.remaining_days || 0);
                     const used = Number(it.used_days || 0);
-                    const alloc = Math.max(Number(it.allocated_days || 0), 1);
-                    const pct = Math.max(0, Math.min(100, Math.round((rem / alloc) * 100)));
+                    const allocNum = Number(it.allocated_days || 0);
+                    const pct = allocNum > 0 ? Math.max(0, Math.min(100, Math.round((rem / allocNum) * 100))) : 0;
                     const col = barColors[idx % barColors.length];
                     return `
                         <div class="mb-3">
                             <div class="d-flex justify-content-between small mb-1">
                                 <span class="fw-semibold text-dark">${escapeHtml(it.leave_type)}</span>
-                                <span class="ts-muted"><strong>${fmtNum(rem)} left</strong> &bull; ${fmtNum(used)} used of ${fmtNum(it.allocated_days)}</span>
+                                <span class="ts-muted"><strong>${fmtNum(rem)} left</strong> &bull; ${fmtNum(used)} used of ${fmtNum(allocNum)}</span>
                             </div>
                             <div class="ts-prog mt-0"><div class="ts-prog-bar" style="width:${pct}%;background:${col};"></div></div>
                         </div>
@@ -1334,9 +1351,10 @@
             ltHidden.value = '';
             ltLabel.textContent = 'Select Leave Type';
             ltBtn.classList.add('is-placeholder');
-            if (lbItems.length > 0) {
+            const applyItems = lbItems.filter(it => !it.is_comp_off || Number(it.allocated_days || 0) > 0);
+            if (applyItems.length > 0) {
                 ltBtn.disabled = false;
-                ltMenu.innerHTML = lbItems.map(it => {
+                ltMenu.innerHTML = applyItems.map(it => {
                     const remTxt = fmtNum(it.remaining_days);
                     const fullLbl = `${it.leave_type} (${remTxt} left)`;
                     return `<li><button type="button" class="dropdown-item ts-leave-type-opt" data-value="${it.leave_type_id}" data-label="${escapeHtml(fullLbl)}">${escapeHtml(fullLbl)}</button></li>`;

@@ -90,6 +90,14 @@ class TimesheetController extends ResourceController
                     'leave_type' => $gItem['leave_type'] . ' (' . $remText . ' left)',
                 ];
             }
+        } else {
+            $ltRows = $db->table('leave_type')->select('id, leave_type, number_of_leaves')->orderBy('leave_type', 'ASC')->get()->getResultArray();
+            foreach ($ltRows as $ltRow) {
+                $leaveTypes[] = [
+                    'id'         => (int) $ltRow['id'],
+                    'leave_type' => $ltRow['leave_type'],
+                ];
+            }
         }
 
         return view('employee/timesheet', [
@@ -463,6 +471,41 @@ class TimesheetController extends ResourceController
                     'remaining_days' => $rem,
                 ];
             }
+        } else {
+            // Fallback to active Leave Types when no Leave Group is assigned yet
+            $compOffModel = new \App\Models\EmployeeCompOffModel();
+            $compSummary  = $compOffModel->getYearSummaryForEmployee($empId, $yearNum);
+            $ltRows = $db->table('leave_type')->select('id, leave_type, number_of_leaves')->orderBy('leave_type', 'ASC')->get()->getResultArray();
+            foreach ($ltRows as $ltRow) {
+                $ltId = (int) $ltRow['id'];
+                $ltNameLower = strtolower((string) ($ltRow['leave_type'] ?? ''));
+                $isComp = (str_contains($ltNameLower, 'comp-off') || str_contains($ltNameLower, 'comp off') || str_contains($ltNameLower, 'compoff') || str_contains($ltNameLower, 'compensatory'));
+                if ($isComp) {
+                    $alloc = $compSummary['earned'];
+                    $used  = $compSummary['used'];
+                    $rem   = $compSummary['remaining'];
+                } else {
+                    $alloc = (float) ($ltRow['number_of_leaves'] ?? 0);
+                    $usedRow = $db->table('leaves')
+                        ->select('COALESCE(SUM(CAST(no_of_day AS DECIMAL(10,2))), 0) AS used_days')
+                        ->where('user_id', $empId)
+                        ->where('leave_id', $ltId)
+                        ->where('LOWER(status)', 'approved')
+                        ->where('YEAR(start_date)', $yearNum)
+                        ->get()
+                        ->getRowArray();
+                    $used = (float) ($usedRow['used_days'] ?? 0);
+                    $rem = max(0.0, round($alloc - $used, 2));
+                }
+                $totalLeft += $rem;
+                $leaveItems[] = [
+                    'leave_type_id'  => $ltId,
+                    'leave_type'     => $ltRow['leave_type'],
+                    'allocated_days' => $alloc,
+                    'used_days'      => $used,
+                    'remaining_days' => $rem,
+                ];
+            }
         }
 
         $lbRow = $db->table('employee_leaves')->where('employee_id', $empId)->get()->getRowArray();
@@ -471,6 +514,12 @@ class TimesheetController extends ResourceController
         if (empty($leaveItems)) {
             $totalLeft = $paidLeft + $casualLeft;
         }
+
+        $compOffModel = new \App\Models\EmployeeCompOffModel();
+        $compYear     = $compOffModel->getYearSummaryForEmployee($empId, $yearNum);
+        $compMonthRow = $compOffModel->getForEmployeeMonth($empId, $month);
+        $compOffLtId  = $compOffModel->ensureCompOffLeaveTypeId($userId);
+
         $usedYear   = $db->table('leaves')
             ->select('COALESCE(SUM(no_of_day), 0) AS total_used')
             ->where('user_id', $empId)
@@ -565,6 +614,15 @@ class TimesheetController extends ResourceController
                     'upcoming'   => $upcomingLeave,
                     'items'      => $leaveItems,
                     'has_group'  => !empty($groupInfo['has_group']),
+                    'comp_off'   => [
+                        'leave_type_id'   => $compOffLtId,
+                        'earned'          => $compYear['earned'],
+                        'used'            => $compYear['used'],
+                        'remaining'       => $compYear['remaining'],
+                        'month_earned'    => (float) ($compMonthRow['earned_days'] ?? 0),
+                        'month_used'      => (float) ($compMonthRow['used_days'] ?? 0),
+                        'month_remaining' => (float) ($compMonthRow['remaining_days'] ?? 0),
+                    ],
                 ],
                 'tasks'             => $tasks,
                 'upcoming_holidays' => $upcomingHolidays,

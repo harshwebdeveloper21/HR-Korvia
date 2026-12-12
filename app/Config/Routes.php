@@ -393,6 +393,7 @@ $routes->get("/addressview", "api\JobaddressController::display");
 $routes->get("/leave_type", "api\LeaveTypeController::creates");
 $routes->get("/leavetypeview", "api\LeaveTypeController::display");
 $routes->get("/leave-groups", "api\LeaveGroupController::index");
+$routes->get("/monthly-leave-absence", "api\MonthlyLeaveAbsenceController::index");
 $routes->get("/employee/leave-types", "api\LeaveGroupController::employeeLeaveTypes");
 
 $routes->get("/empReport", "api\EmployeeReportController::create");
@@ -1033,6 +1034,16 @@ $routes->group(
         $routes->post("leave-groups/(:num)/assign", "LeaveGroupController::assign/$1");
         $routes->delete("leave-groups/(:num)/employees/(:num)", "LeaveGroupController::removeEmployee/$1/$2");
         $routes->get("employee/leave-types", "LeaveGroupController::employeeLeaveTypes");
+
+        // Monthly Employee Leave & Absence
+        $routes->get("monthly-leave-absence/data", "MonthlyLeaveAbsenceController::data");
+        $routes->get("monthly-leave-absence/details/(:num)", "MonthlyLeaveAbsenceController::details/$1");
+        $routes->post("monthly-leave-absence/store", "MonthlyLeaveAbsenceController::store");
+        $routes->post("monthly-leave-absence/update/(:num)", "MonthlyLeaveAbsenceController::update/$1");
+        $routes->post("monthly-leave-absence/approve/(:num)", "MonthlyLeaveAbsenceController::approve/$1");
+        $routes->post("monthly-leave-absence/reject/(:num)", "MonthlyLeaveAbsenceController::reject/$1");
+        $routes->delete("monthly-leave-absence/delete/(:num)", "MonthlyLeaveAbsenceController::delete/$1");
+        $routes->get("monthly-leave-absence/export-excel", "MonthlyLeaveAbsenceController::exportExcel");
         $routes->post("leavetype/add", "LeaveController::add"); // Create leave_type00000000000000000
         $routes->get("leaves/remaining", "LeaveController::getRemainingLeaves");
         $routes->get(
