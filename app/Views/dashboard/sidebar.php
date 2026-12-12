@@ -515,6 +515,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/leaveview">Review Branch Leaves</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-live-request">Employee Leave Request</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/comp-off/add">Add Comp-Off Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/leavetypeview">Leave Types</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-leave-balance">Employee Leave Balance</a></li>
@@ -534,6 +535,7 @@ $isEmployee = ($role === 'employee');
                 <ul class="nav flex-column sub-menu">
                   <li class="nav-item"> <a class="nav-link" href="/leaveview">Review Team Leaves</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
+                  <li class="nav-item"> <a class="nav-link" href="/comp-off/add">Add Comp-Off Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                 </ul>
               </div>

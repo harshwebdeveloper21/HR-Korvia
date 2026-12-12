@@ -52,14 +52,10 @@ class CompOffController extends ResourceController
     }
 
     /**
-     * GET /comp-off
+     * Gather shared employee, branch, and department filter data for Comp-Off views.
      */
-    public function index()
+    private function buildFormViewData(): array
     {
-        if ($redirect = $this->checkPageAccess()) {
-            return $redirect;
-        }
-
         $db = \Config\Database::connect();
         $role = strtolower((string) (session()->get('role') ?? 'employee'));
         $user = $this->authService->check();
@@ -112,7 +108,7 @@ class CompOffController extends ResourceController
 
         $employees = $empQuery->get()->getResultArray();
 
-        return view('leave/comp_off', [
+        return [
             'employees'      => $employees,
             'branches'       => $branches,
             'departments'    => $departments,
@@ -120,7 +116,36 @@ class CompOffController extends ResourceController
             'branchLocked'   => ($forcedBranchId > 0),
             'maxLeaveCap'    => self::MAX_LEAVE_BALANCE_DAYS,
             'role'           => $role,
-        ]);
+        ];
+    }
+
+    /**
+     * GET /comp-off
+     */
+    public function index()
+    {
+        if ($redirect = $this->checkPageAccess()) {
+            return $redirect;
+        }
+
+        return view('leave/comp_off', $this->buildFormViewData());
+    }
+
+    /**
+     * GET /comp-off/add — Dedicated Add Comp-Off Leave form page.
+     */
+    public function add()
+    {
+        if ($redirect = $this->checkPageAccess()) {
+            return $redirect;
+        }
+
+        $data = $this->buildFormViewData();
+        if (!in_array($data['role'], ['admin', 'hr', 'branch_admin', 'department_manager'], true)) {
+            return redirect()->to('/comp-off')->with('error', 'Access denied.');
+        }
+
+        return view('leave/add_comp_off', $data);
     }
 
     /**

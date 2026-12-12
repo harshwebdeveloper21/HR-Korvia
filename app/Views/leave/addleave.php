@@ -13,6 +13,151 @@
             font-size: 14px;
         }
     }
+    .al-emp-dropdown {
+        position: relative;
+        width: 100%;
+    }
+    .al-emp-trigger {
+        width: 100%;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 8px !important;
+        min-height: 40px;
+        padding: 7px 34px 7px 12px;
+        font-size: 14px;
+        color: #1f2937;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .al-emp-trigger:focus,
+    .al-emp-trigger[aria-expanded="true"] {
+        border-color: var(--hr-primary, #0f3d2e);
+        box-shadow: 0 0 0 3px rgba(var(--hr-primary-rgb, 15, 61, 46), 0.12);
+    }
+    .al-emp-trigger.is-placeholder {
+        color: #6b7280;
+    }
+    .al-emp-trigger.is-invalid {
+        border-color: #dc3545;
+    }
+    .al-emp-trigger-inner {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .al-emp-trigger-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: rgba(var(--hr-primary-rgb, 15, 61, 46), 0.10);
+        color: var(--hr-primary-text, #0f3d2e);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    .al-emp-menu {
+        width: 100% !important;
+        min-width: 100% !important;
+        margin-top: 6px !important;
+        padding: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: 0 12px 32px rgba(15, 61, 46, 0.16);
+        border: 1px solid #dce5e0;
+        background: #ffffff;
+        z-index: 1055;
+    }
+    .al-emp-search-wrap {
+        padding: 10px;
+        background: #f6f9f7;
+        border-bottom: 1px solid #e5ece8;
+        position: relative;
+    }
+    .al-emp-search-icon {
+        position: absolute;
+        left: 21px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6b7280;
+        font-size: 16px;
+        pointer-events: none;
+    }
+    .al-emp-search-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 12px 0 34px;
+        border: 1px solid #d5e0da;
+        border-radius: 9px;
+        background: #ffffff;
+        font-size: 13px;
+        color: #1f2937;
+        outline: none;
+    }
+    .al-emp-search-input:focus {
+        border-color: var(--hr-primary, #0f3d2e);
+    }
+    .al-emp-list {
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 6px;
+    }
+    .al-emp-opt {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px;
+        border-radius: 8px !important;
+        font-size: 13.5px;
+        font-weight: 500;
+        padding: 7px 10px !important;
+        margin-bottom: 2px;
+        color: #1f2937;
+        white-space: normal;
+        transition: background 0.12s ease;
+    }
+    .al-emp-opt:hover {
+        background: rgba(var(--hr-primary-rgb, 15, 61, 46), 0.07) !important;
+        color: var(--hr-primary-text, #0f3d2e) !important;
+    }
+    .al-emp-opt.active,
+    .al-emp-opt:active {
+        background: var(--hr-primary, #0f3d2e) !important;
+        color: var(--hr-on-primary, #ffffff) !important;
+    }
+    .al-emp-avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: rgba(var(--hr-primary-rgb, 15, 61, 46), 0.12);
+        color: var(--hr-primary-text, #0f3d2e);
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .al-emp-opt.active .al-emp-avatar {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+    }
+    .al-emp-empty {
+        padding: 14px 10px;
+        text-align: center;
+        font-size: 12.5px;
+        color: #6b7280;
+    }
+    @media (max-width: 767.98px) {
+        .al-emp-list {
+            max-height: 210px;
+        }
+    }
 </style>
 <div class="modal fade" id="addLeaveModal" tabindex="-1" aria-labelledby="addLeaveModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -51,9 +196,9 @@
         </div>
     </div>
 </div>
-<div class="row">
+<div class="row hr-compact-mobile-page">
     <div class="col-12 grid-margin">
-        <div class="card">
+        <div class="card border-0 shadow-sm" style="border-radius: 14px;">
             <div class="card-body">
                 <h4 class="card-title sm-padding-leave">Add Leave</h4>
                 <form class="form-sample" method="POST" id="LeaveForm">
@@ -62,20 +207,42 @@
                         <!-- Employee Name -->
                         <div class="col-md-6">
                             <label class="form-label leave-sm-emp">Employee Name</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="mdi mdi-account fs-5"></i></span>
-                                <?php if ($role == 'admin' || $role == 'hr') : ?>
-                                    <select class="form-select" name="user_id">
-                                        <option value="" disabled selected>Select Employee</option>
-                                        <?php foreach ($users as $user) : ?>
-                                            <option value="<?= esc($user['id']); ?>"><?= esc($user['username']); ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                <?php else : ?>
+                            <?php if ($role == 'admin' || $role == 'hr') : ?>
+                                <input type="hidden" name="user_id" id="al_user_id" value="">
+                                <div class="dropdown al-emp-dropdown">
+                                    <button type="button" class="form-select al-emp-trigger is-placeholder" id="alEmpDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                        <span class="al-emp-trigger-inner">
+                                            <span class="al-emp-trigger-icon"><i class="mdi mdi-account"></i></span>
+                                            <span id="alEmpLabel" class="text-truncate">Select Employee</span>
+                                        </span>
+                                    </button>
+                                    <div class="dropdown-menu al-emp-menu" aria-labelledby="alEmpDropdownBtn">
+                                        <div class="al-emp-search-wrap">
+                                            <i class="mdi mdi-magnify al-emp-search-icon"></i>
+                                            <input type="text" id="alEmpSearch" class="al-emp-search-input" placeholder="Search employee name...">
+                                        </div>
+                                        <div class="al-emp-list" id="alEmpList">
+                                            <?php foreach ($users as $user) : ?>
+                                                <?php
+                                                    $uName = trim((string) ($user['username'] ?? 'User'));
+                                                    $uInit = strtoupper(substr($uName !== '' ? $uName : 'U', 0, 1));
+                                                ?>
+                                                <button type="button" class="dropdown-item al-emp-opt" data-value="<?= esc($user['id']); ?>" data-label="<?= esc($uName); ?>">
+                                                    <span class="al-emp-avatar"><?= esc($uInit); ?></span>
+                                                    <span class="flex-grow-1 text-truncate"><?= esc($uName); ?></span>
+                                                </button>
+                                            <?php endforeach; ?>
+                                            <div class="al-emp-empty d-none" id="alEmpEmpty">No matching employees found.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php else : ?>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="mdi mdi-account fs-5"></i></span>
                                     <input type="text" class="form-control" value="<?= esc($users[0]['username']); ?>" readonly>
                                     <input type="hidden" name="user_id" value="<?= esc($users[0]['id']); ?>">
-                                <?php endif; ?>
-                            </div>
+                                </div>
+                            <?php endif; ?>
                         </div>
 
                         <div class="col-md-6">
@@ -106,13 +273,48 @@
                                         <?php
                                             $ltId = $leaveType['leave_type_id'] ?? $leaveType['id'];
                                             $rem  = isset($leaveType['remaining_days']) ? (float) $leaveType['remaining_days'] : null;
-                                            $label = $leaveType['leave_type'] . ($rem !== null ? ' (' . rtrim(rtrim(number_format($rem, 2, '.', ''), '0'), '.') . ' left)' : '');
+                                            $used = isset($leaveType['used_days']) ? (float) $leaveType['used_days'] : null;
+                                            $remTxt = $rem !== null ? rtrim(rtrim(number_format($rem, 2, '.', ''), '0'), '.') : '';
+                                            $usedTxt = $used !== null ? rtrim(rtrim(number_format($used, 2, '.', ''), '0'), '.') : '';
+                                            $label = $leaveType['leave_type'];
+                                            if ($rem !== null && $used !== null) {
+                                                $label .= " ({$remTxt} left • {$usedTxt} used)";
+                                            } elseif ($rem !== null) {
+                                                $label .= " ({$remTxt} left)";
+                                            }
                                         ?>
                                         <option value="<?= esc($ltId); ?>" <?= $rem !== null ? 'data-remaining="' . esc($rem) . '"' : '' ?>>
                                             <?= esc($label); ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                            </div>
+
+                            <!-- Leave Type Used & Unused Comp-Off Summary -->
+                            <div id="alLeaveBalanceStrip" class="d-flex flex-wrap gap-2 mt-2 <?= ($role == 'admin' || $role == 'hr') ? 'd-none' : '' ?>" style="font-size: 12px;">
+                                <?php if ($role !== 'admin' && $role !== 'hr') : ?>
+                                    <?php foreach ($leaveTypes as $leaveType) : ?>
+                                        <?php
+                                            $rem  = (float) ($leaveType['remaining_days'] ?? 0);
+                                            $used = (float) ($leaveType['used_days'] ?? 0);
+                                            $alloc = (float) ($leaveType['allocated_days'] ?? 0);
+                                            $fmt = static fn($n) => rtrim(rtrim(number_format((float)$n, 2, '.', ''), '0'), '.');
+                                        ?>
+                                        <span class="badge bg-light text-dark border px-2 py-1">
+                                            <?= esc($leaveType['leave_type']) ?>:
+                                            <strong class="text-success"><?= $fmt($rem) ?> left</strong> &bull; <?= $fmt($used) ?> used / <?= $fmt($alloc) ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                    <?php
+                                        $coEarned = (float) ($compOffSummary['earned'] ?? 0);
+                                        $coUsed   = (float) ($compOffSummary['used'] ?? 0);
+                                        $coRem    = (float) ($compOffSummary['remaining'] ?? 0);
+                                        $fmtCo = static fn($n) => rtrim(rtrim(number_format((float)$n, 2, '.', ''), '0'), '.');
+                                    ?>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                        Comp-Off: <strong><?= $fmtCo($coRem) ?> unused</strong> (<?= $fmtCo($coUsed) ?> used / <?= $fmtCo($coEarned) ?> earned)
+                                    </span>
+                                <?php endif; ?>
                             </div>
                         </div>
 
@@ -204,14 +406,56 @@
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById("start_date").setAttribute("min", today);
-        
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
         const leaveDuration = document.getElementById('leave_duration');
         const halfDayTypeContainer = document.getElementById('half_day_type_container');
         const noOfDaysInput = document.getElementById('no_of_day');
-        const startDateInput = document.getElementById('start_date');
-        const endDateInput = document.getElementById('end_date');
+
+        startDateInput.setAttribute("min", today);
+
+        function calcInclusiveDays(sVal, eVal) {
+            if (!sVal || !eVal) return null;
+            const [sy, sm, sd] = sVal.split('-').map(Number);
+            const [ey, em, ed] = eVal.split('-').map(Number);
+            const sUtc = Date.UTC(sy, sm - 1, sd);
+            const eUtc = Date.UTC(ey, em - 1, ed);
+            if (isNaN(sUtc) || isNaN(eUtc) || eUtc < sUtc) return null;
+            return Math.round((eUtc - sUtc) / 86400000) + 1;
+        }
+
+        function clearFieldValidation(el) {
+            if (!el) return;
+            el.classList.remove('is-invalid');
+            const name = el.getAttribute('name') || '';
+            const col = el.closest('.col-md-6, .col-12, .mb-3') || el.parentElement;
+            if (col && name) {
+                col.querySelectorAll(`.invalid-feedback[data-for="${name}"]`).forEach(n => n.remove());
+            }
+        }
+
+        function syncDaysFromDates() {
+            if (leaveDuration.value === 'half_day') {
+                noOfDaysInput.value = '0.5';
+                if (startDateInput.value) {
+                    endDateInput.value = startDateInput.value;
+                    clearFieldValidation(endDateInput);
+                }
+                clearFieldValidation(noOfDaysInput);
+                return;
+            }
+            if (startDateInput.value && (!endDateInput.value || endDateInput.value < startDateInput.value)) {
+                endDateInput.value = startDateInput.value;
+                clearFieldValidation(endDateInput);
+            }
+            const days = calcInclusiveDays(startDateInput.value, endDateInput.value);
+            if (days !== null) {
+                noOfDaysInput.value = String(days);
+                clearFieldValidation(noOfDaysInput);
+            }
+        }
 
         leaveDuration.addEventListener('change', function() {
             if (this.value === 'half_day') {
@@ -222,25 +466,74 @@
                     endDateInput.value = startDateInput.value;
                 }
                 endDateInput.setAttribute('readonly', 'true');
-                // Reset styling if it was invalid before
-                endDateInput.classList.remove('is-invalid');
-                noOfDaysInput.classList.remove('is-invalid');
+                clearFieldValidation(endDateInput);
+                clearFieldValidation(noOfDaysInput);
             } else {
                 halfDayTypeContainer.classList.add('d-none');
                 noOfDaysInput.removeAttribute('readonly');
                 endDateInput.removeAttribute('readonly');
+                syncDaysFromDates();
             }
         });
 
         startDateInput.addEventListener('change', function() {
+            endDateInput.min = this.value || '';
+            clearFieldValidation(startDateInput);
+            syncDaysFromDates();
+        });
+
+        endDateInput.addEventListener('change', function() {
+            clearFieldValidation(endDateInput);
             if (leaveDuration.value === 'half_day') {
-                endDateInput.value = this.value;
+                this.value = startDateInput.value;
+                noOfDaysInput.value = '0.5';
+                return;
+            }
+            const days = calcInclusiveDays(startDateInput.value, this.value);
+            if (days !== null) {
+                noOfDaysInput.value = String(days);
+                clearFieldValidation(noOfDaysInput);
             }
         });
     });
     $(document).ready(function () {
     const token = localStorage.getItem('token'); // JWT token
     const form = document.querySelector('#LeaveForm');
+
+    function showLeaveFieldError(fieldElement, message) {
+        if (!fieldElement) return;
+        fieldElement.classList.add('is-invalid');
+        const fieldName = fieldElement.getAttribute('name') || '';
+        if (fieldName === 'user_id') {
+            document.getElementById('alEmpDropdownBtn')?.classList.add('is-invalid');
+        }
+        const anchor = (fieldName === 'user_id' ? document.getElementById('alEmpDropdown') : null)
+            || fieldElement.closest('.input-group')
+            || fieldElement;
+        const container = anchor.parentElement;
+        const existing = container ? container.querySelector(`.invalid-feedback[data-for="${fieldName}"]`) : null;
+        if (existing) {
+            existing.innerText = message;
+            return;
+        }
+        const errorDiv = document.createElement('div');
+        errorDiv.classList.add('invalid-feedback', 'd-block');
+        errorDiv.setAttribute('data-for', fieldName);
+        errorDiv.innerText = message;
+        anchor.insertAdjacentElement('afterend', errorDiv);
+    }
+
+    form.querySelectorAll('input, select, textarea').forEach(el => {
+        const evt = (el.tagName === 'SELECT' || el.type === 'date' || el.type === 'hidden') ? 'change' : 'input';
+        el.addEventListener(evt, function () {
+            this.classList.remove('is-invalid');
+            const fname = this.getAttribute('name') || '';
+            const col = this.closest('.col-md-6, .col-12, .mb-3') || this.parentElement;
+            if (col && fname) {
+                col.querySelectorAll(`.invalid-feedback[data-for="${fname}"]`).forEach(n => n.remove());
+            }
+        });
+    });
 
     form.addEventListener('submit', function (e) {
         e.preventDefault(); // Prevent default submission
@@ -272,14 +565,22 @@
                 const value = fieldElement.value.trim();
                 if (!value) {
                     hasError = true;
-                    fieldElement.classList.add('is-invalid');
-                    const errorDiv = document.createElement('div');
-                    errorDiv.classList.add('invalid-feedback');
-                    errorDiv.innerText = 'This field is required.';
-                    fieldElement.parentElement.appendChild(errorDiv);
+                    showLeaveFieldError(fieldElement, 'This field is required.');
                 }
             }
         });
+
+        const sEl = document.getElementById('start_date');
+        const eEl = document.getElementById('end_date');
+        const dEl = document.getElementById('no_of_day');
+        if (sEl && eEl && sEl.value && eEl.value && eEl.value < sEl.value) {
+            hasError = true;
+            showLeaveFieldError(eEl, 'End date cannot be earlier than start date.');
+        }
+        if (dEl && dEl.value.trim() !== '' && (isNaN(parseFloat(dEl.value)) || parseFloat(dEl.value) <= 0)) {
+            hasError = true;
+            showLeaveFieldError(dEl, 'No. of days must be greater than 0.');
+        }
 
         if (hasError) {
             return; // Stop submission if validation fails
@@ -326,11 +627,7 @@
                         Object.entries(responseData.errors).forEach(([field, errorMsg]) => {
                             const inputField = document.querySelector(`[name="${field}"]`);
                             if (inputField) {
-                                inputField.classList.add('is-invalid');
-                                let errorDiv = document.createElement('div');
-                                errorDiv.classList.add('invalid-feedback');
-                                errorDiv.innerText = errorMsg;
-                                inputField.parentElement.appendChild(errorDiv);
+                                showLeaveFieldError(inputField, errorMsg);
                             }
                         });
                         throw new Error('Validation failed');
@@ -448,41 +745,109 @@
             });
         });
 
-        // Dynamic Leave Group leave types when Admin/HR selects an employee
-        const empSelect = document.querySelector('select[name="user_id"]');
-        if (empSelect) {
-            empSelect.addEventListener('change', function() {
-                const empId = this.value;
-                const ltSelect = document.getElementById('leaveTypeSelect');
-                const noticeEl = document.getElementById('leaveGroupNotice');
-                if (!empId || !ltSelect) return;
+        // Dynamic Leave Group leave types + searchable Employee dropdown for Admin/HR
+        function fmtLeaveNum(n) {
+            const v = parseFloat(n ?? 0) || 0;
+            return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, '');
+        }
+        function escHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+        }
 
-                const token = localStorage.getItem('token') || '';
-                fetch('/api/employee/leave-types?employee_id=' + encodeURIComponent(empId), {
-                    headers: token ? { 'Authorization': 'Bearer ' + token } : {},
-                    credentials: 'same-origin'
-                })
-                .then(r => r.json())
-                .then(res => {
-                    ltSelect.innerHTML = '<option value="" disabled selected>Select Leave Type</option>';
-                    if (!res || !res.has_group) {
-                        ltSelect.disabled = true;
-                        if (noticeEl) noticeEl.classList.remove('d-none');
-                        return;
-                    }
-                    if (noticeEl) noticeEl.classList.add('d-none');
-                    ltSelect.disabled = false;
-                    (res.leave_types || []).forEach(lt => {
-                        const opt = document.createElement('option');
-                        const rem = parseFloat(lt.remaining_days ?? 0);
-                        const remText = Number.isInteger(rem) ? rem : rem.toFixed(2).replace(/\.?0+$/, '');
-                        opt.value = lt.leave_type_id || lt.id;
-                        opt.dataset.remaining = rem;
-                        opt.textContent = lt.leave_type + ' (' + remText + ' left)';
-                        ltSelect.appendChild(opt);
+        function loadLeaveTypesForEmployee(empId) {
+            const ltSelect = document.getElementById('leaveTypeSelect');
+            const noticeEl = document.getElementById('leaveGroupNotice');
+            const stripEl  = document.getElementById('alLeaveBalanceStrip');
+            if (!empId || !ltSelect) return;
+
+            const token = localStorage.getItem('token') || '';
+            fetch('/api/employee/leave-types?employee_id=' + encodeURIComponent(empId), {
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                credentials: 'same-origin'
+            })
+            .then(r => r.json())
+            .then(res => {
+                ltSelect.innerHTML = '<option value="" disabled selected>Select Leave Type</option>';
+                const items = Array.isArray(res?.leave_types) ? res.leave_types : [];
+                const co = res?.comp_off || { earned: 0, used: 0, remaining: 0 };
+
+                if (stripEl) {
+                    const badges = items.map(lt => {
+                        const rem = fmtLeaveNum(lt.remaining_days);
+                        const used = fmtLeaveNum(lt.used_days);
+                        const alloc = fmtLeaveNum(lt.allocated_days);
+                        return `<span class="badge bg-light text-dark border px-2 py-1">${escHtml(lt.leave_type)}: <strong class="text-success">${rem} left</strong> &bull; ${used} used / ${alloc}</span>`;
                     });
-                })
-                .catch(console.error);
+                    const hasCompInItems = items.some(lt => String(lt.leave_type || '').toLowerCase().includes('comp'));
+                    if (!hasCompInItems) {
+                        badges.push(`<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Comp-Off: <strong>${fmtLeaveNum(co.remaining)} unused</strong> (${fmtLeaveNum(co.used)} used / ${fmtLeaveNum(co.earned)} earned)</span>`);
+                    }
+                    stripEl.innerHTML = badges.join('');
+                    stripEl.classList.remove('d-none');
+                }
+
+                if (!res || !res.has_group) {
+                    ltSelect.disabled = true;
+                    if (noticeEl) noticeEl.classList.remove('d-none');
+                    return;
+                }
+                if (noticeEl) noticeEl.classList.add('d-none');
+                ltSelect.disabled = false;
+                items.forEach(lt => {
+                    const opt = document.createElement('option');
+                    const remText = fmtLeaveNum(lt.remaining_days);
+                    const usedText = fmtLeaveNum(lt.used_days);
+                    opt.value = lt.leave_type_id || lt.id;
+                    opt.dataset.remaining = parseFloat(lt.remaining_days ?? 0);
+                    opt.textContent = `${lt.leave_type} (${remText} left • ${usedText} used)`;
+                    ltSelect.appendChild(opt);
+                });
+            })
+            .catch(console.error);
+        }
+
+        const empBtn = document.getElementById('alEmpDropdownBtn');
+        const empSearch = document.getElementById('alEmpSearch');
+        const empHidden = document.getElementById('al_user_id');
+        const empLabel = document.getElementById('alEmpLabel');
+
+        if (empBtn && empSearch && empHidden && empLabel) {
+            const empEmpty = document.getElementById('alEmpEmpty');
+            empBtn.addEventListener('shown.bs.dropdown', function () {
+                empSearch.value = '';
+                document.querySelectorAll('#alEmpList .al-emp-opt').forEach(o => o.style.display = '');
+                if (empEmpty) empEmpty.classList.add('d-none');
+                setTimeout(() => empSearch.focus(), 50);
+            });
+
+            empSearch.addEventListener('input', function () {
+                const q = this.value.trim().toLowerCase();
+                let visibleCount = 0;
+                document.querySelectorAll('#alEmpList .al-emp-opt').forEach(opt => {
+                    const txt = (opt.dataset.label || opt.textContent || '').toLowerCase();
+                    const match = (!q || txt.includes(q));
+                    opt.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+                if (empEmpty) empEmpty.classList.toggle('d-none', visibleCount > 0);
+            });
+
+            document.getElementById('alEmpList')?.addEventListener('click', function (e) {
+                const opt = e.target.closest('.al-emp-opt');
+                if (!opt) return;
+                const val = opt.dataset.value || '';
+                const lbl = opt.dataset.label || 'Select Employee';
+                empHidden.value = val;
+                empHidden.classList.remove('is-invalid');
+                empLabel.textContent = lbl;
+                empBtn.classList.remove('is-placeholder', 'is-invalid');
+                empHidden.closest('.col-md-6, .col-12, .mb-3')?.querySelectorAll('.invalid-feedback[data-for="user_id"]').forEach(n => n.remove());
+                document.querySelectorAll('#alEmpList .al-emp-opt').forEach(o => o.classList.remove('active'));
+                opt.classList.add('active');
+                if (window.bootstrap && bootstrap.Dropdown) {
+                    bootstrap.Dropdown.getOrCreateInstance(empBtn).hide();
+                }
+                loadLeaveTypesForEmployee(val);
             });
         }
     });

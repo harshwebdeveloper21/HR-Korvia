@@ -229,6 +229,7 @@ class LeaveController extends ResourceController
             $users = [$userModel->find($userId)];
         }
 
+        $compOffSummary = ['earned' => 0.0, 'used' => 0.0, 'remaining' => 0.0];
         if (!in_array($role, ['admin', 'hr'])) {
             \App\Models\LeaveGroupModel::ensureTablesExist();
             $balModel = new \App\Models\EmployeeLeaveBalanceModel();
@@ -236,6 +237,7 @@ class LeaveController extends ResourceController
             $hasLeaveGroup = !empty($groupInfo['has_group']);
             $leaveGroupName = $groupInfo['group']['name'] ?? null;
             $leaveTypes = $hasLeaveGroup ? $groupInfo['items'] : [];
+            $compOffSummary = (new \App\Models\EmployeeCompOffModel())->getYearSummaryForEmployee((int) $userId, (int) date('Y'));
         }
 
         return view('leave/addleave', [
@@ -245,6 +247,7 @@ class LeaveController extends ResourceController
             'currentUserId'  => $userId,
             'hasLeaveGroup'  => $hasLeaveGroup,
             'leaveGroupName' => $leaveGroupName,
+            'compOffSummary' => $compOffSummary,
         ]);
     }
 
