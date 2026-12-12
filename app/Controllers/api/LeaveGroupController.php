@@ -755,12 +755,14 @@ class LeaveGroupController extends ResourceController
 
         $year = (int) ($this->request->getGet('year') ?? date('Y'));
         $data = (new EmployeeLeaveBalanceModel())->getEmployeeGroupLeaveTypes($targetEmpId, $year);
+        $compOff = (new \App\Models\EmployeeCompOffModel())->getYearSummaryForEmployee($targetEmpId, $year);
 
         return $this->respond([
             'status'      => 'success',
             'has_group'   => $data['has_group'],
             'group'       => $data['group'],
             'leave_types' => $data['items'],
+            'comp_off'    => $compOff,
             'message'     => $data['has_group'] ? '' : 'No leave policy assigned. Contact HR.',
         ]);
     }

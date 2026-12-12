@@ -76,9 +76,9 @@
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <input type="month" id="coFilterMonth" class="form-control form-control-sm w-auto" value="<?= date('Y-m') ?>">
                         <?php if ($canManageCompOff): ?>
-                            <button type="button" id="btnOpenCompOffModal" class="btn btn-sm hr-btnbg text-nowrap px-3">
+                            <a href="<?= base_url('comp-off/add') ?>" class="btn btn-sm hr-btnbg text-nowrap px-3">
                                 <i class="mdi mdi-plus me-1"></i> Add Comp-Off Leave
-                            </button>
+                            </a>
                         <?php else: ?>
                             <a href="<?= base_url('timesheet') ?>" class="btn btn-sm hr-btnbg text-nowrap px-3">
                                 <i class="mdi mdi-calendar-plus me-1"></i> Apply Leave

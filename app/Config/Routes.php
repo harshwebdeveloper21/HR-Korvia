@@ -362,6 +362,7 @@ $routes->post("/api/logout", "api\AuthController::logout");
 // Direct Daily Payroll & Monthly Comp-Off
 $routes->get("/direct-payroll", "api\DirectDailyPayrollController::index");
 $routes->get("/comp-off", "api\CompOffController::index");
+$routes->get("/comp-off/add", "api\CompOffController::add");
 $routes->get("/attendance-dashboard", "api\AttendanceDashboardController::index");
 $routes->get("/employee-dashboard", "api\EmployeeDashboardController::index");
 $routes->get("/timesheet", "api\TimesheetController::index");
