@@ -709,6 +709,26 @@ class LeaveController extends ResourceController
             return;
         }
 
+        // Sync Comp-Off balance if leave type is Comp-Off
+        try {
+            $ltId = (int) ($leave['leave_id'] ?? 0);
+            $ltRow = (new LeaveTypeModel())->find($ltId);
+            $ltName = strtolower(trim((string) ($ltRow['leave_type'] ?? '')));
+            if (
+                str_contains($ltName, 'comp-off') ||
+                str_contains($ltName, 'comp off') ||
+                str_contains($ltName, 'compoff') ||
+                str_contains($ltName, 'compensatory')
+            ) {
+                $empId = (int) ($leave['user_id'] ?? 0);
+                $leaveDays = (float) ($leave['no_of_day'] ?? 0);
+                $monthYear = !empty($leave['start_date']) ? date('Y-m', strtotime((string) $leave['start_date'])) : date('Y-m');
+                (new \App\Models\EmployeeCompOffModel())->adjustUsedDays($empId, $monthYear, $isApproved ? $leaveDays : -$leaveDays);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'employee_comp_offs sync skipped: ' . $e->getMessage());
+        }
+
         // Sync per-leave-type balance in `employee_leave_balances` if employee has an assigned Leave Group
         try {
             $empId = (int) ($leave['user_id'] ?? 0);

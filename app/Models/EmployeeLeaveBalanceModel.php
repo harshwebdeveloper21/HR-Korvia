@@ -126,7 +126,11 @@ class EmployeeLeaveBalanceModel extends Model
         $year = $year ?: (int) date('Y');
         $groupEmps = (new LeaveGroupEmployeeModel())->getActiveGroupsForEmployee($employeeId);
 
-        if (empty($groupEmps)) {
+        $compOffModel = new EmployeeCompOffModel();
+        $compSummary  = $compOffModel->getYearSummaryForEmployee($employeeId, $year);
+        $hasCompOff   = ($compSummary['earned'] > 0 || $compSummary['remaining'] > 0);
+
+        if (empty($groupEmps) && !$hasCompOff) {
             return [
                 'has_group' => false,
                 'group'     => null,
@@ -135,46 +139,50 @@ class EmployeeLeaveBalanceModel extends Model
             ];
         }
 
-        $groupIds = array_values(array_unique(array_map(fn($g) => (int) $g['leave_group_id'], $groupEmps)));
-        $items = $this->db->table('leave_group_items lgi')
-            ->select('lgi.*, lt.leave_type')
-            ->join('leave_type lt', 'lt.id = lgi.leave_type_id', 'inner')
-            ->whereIn('lgi.leave_group_id', $groupIds)
-            ->orderBy('lt.leave_type', 'ASC')
-            ->get()
-            ->getResultArray();
-
-        $currentMonth = (int) date('n');
         $mergedByType = [];
+        $currentMonth = (int) date('n');
 
-        foreach ($items as $item) {
-            $ltId = (int) $item['leave_type_id'];
-            $totalDays = (float) ($item['total_days'] ?? 0);
-            $allocType = strtolower((string) ($item['allocation_type'] ?? 'yearly'));
-            $allocatedForItem = ($allocType === 'monthly')
-                ? min($totalDays, round(($totalDays / 12) * $currentMonth, 2))
-                : $totalDays;
+        if (!empty($groupEmps)) {
+            $groupIds = array_values(array_unique(array_map(fn($g) => (int) $g['leave_group_id'], $groupEmps)));
+            $items = $this->db->table('leave_group_items lgi')
+                ->select('lgi.*, lt.leave_type')
+                ->join('leave_type lt', 'lt.id = lgi.leave_type_id', 'inner')
+                ->whereIn('lgi.leave_group_id', $groupIds)
+                ->orderBy('lt.leave_type', 'ASC')
+                ->get()
+                ->getResultArray();
 
-            if (!isset($mergedByType[$ltId])) {
-                $mergedByType[$ltId] = [
-                    'leave_type_id'          => $ltId,
-                    'id'                     => $ltId,
-                    'leave_type'             => $item['leave_type'],
-                    'short_name'             => '',
-                    'total_days'             => $totalDays,
-                    'allocated_days'         => $allocatedForItem,
-                    'allocation_type'        => $item['allocation_type'],
-                    'carry_forward'          => (int) $item['carry_forward'],
-                    'max_carry_forward_days' => (float) $item['max_carry_forward_days'],
-                ];
-            } else {
-                // If same leave type appears in multiple assigned groups, sum quotas
-                $mergedByType[$ltId]['total_days'] += $totalDays;
-                $mergedByType[$ltId]['allocated_days'] += $allocatedForItem;
+            foreach ($items as $item) {
+                $ltId = (int) $item['leave_type_id'];
+                $totalDays = (float) ($item['total_days'] ?? 0);
+                $allocType = strtolower((string) ($item['allocation_type'] ?? 'yearly'));
+                $allocatedForItem = ($allocType === 'monthly')
+                    ? min($totalDays, round(($totalDays / 12) * $currentMonth, 2))
+                    : $totalDays;
+
+                if (!isset($mergedByType[$ltId])) {
+                    $mergedByType[$ltId] = [
+                        'leave_type_id'          => $ltId,
+                        'id'                     => $ltId,
+                        'leave_type'             => $item['leave_type'],
+                        'short_name'             => '',
+                        'total_days'             => $totalDays,
+                        'allocated_days'         => $allocatedForItem,
+                        'allocation_type'        => $item['allocation_type'],
+                        'carry_forward'          => (int) $item['carry_forward'],
+                        'max_carry_forward_days' => (float) $item['max_carry_forward_days'],
+                    ];
+                } else {
+                    $mergedByType[$ltId]['total_days'] += $totalDays;
+                    $mergedByType[$ltId]['allocated_days'] += $allocatedForItem;
+                }
             }
         }
 
         $result = [];
+        $includedCompOffLt = false;
+        $compLtId = $hasCompOff ? $compOffModel->ensureCompOffLeaveTypeId() : 0;
+
         foreach ($mergedByType as $ltId => $entry) {
             $balRow = $this->where([
                 'employee_id'   => $employeeId,
@@ -194,6 +202,12 @@ class EmployeeLeaveBalanceModel extends Model
                 ->get()
                 ->getRowArray();
             $used = (float) ($usedRow['used_days'] ?? 0);
+
+            if ($hasCompOff && $ltId === $compLtId) {
+                $includedCompOffLt = true;
+                $allocated += $compSummary['earned'];
+                $used = max($used, $compSummary['used']);
+            }
             $remaining = max(0.0, round($allocated + $carryFwd - $used, 2));
 
             $result[] = [
@@ -216,6 +230,28 @@ class EmployeeLeaveBalanceModel extends Model
             ];
         }
 
+        if ($hasCompOff && !$includedCompOffLt && $compLtId > 0) {
+            $ltRow = $this->db->table('leave_type')->select('leave_type')->where('id', $compLtId)->get()->getRowArray();
+            $result[] = [
+                'leave_type_id'          => $compLtId,
+                'id'                     => $compLtId,
+                'leave_type'             => $ltRow['leave_type'] ?? 'Comp-Off Leave',
+                'short_name'             => 'CO',
+                'total_days'             => $compSummary['earned'],
+                'allocated_days'         => $compSummary['earned'],
+                'carry_forward_days'     => 0.0,
+                'used_days'              => $compSummary['used'],
+                'remaining_days'         => $compSummary['remaining'],
+                'allocation_type'        => 'monthly',
+                'carry_forward'          => 0,
+                'max_carry_forward_days' => 0.0,
+                'allow_half_day'         => 1,
+                'attachment_required'    => 0,
+                'apply_on_holiday'       => 0,
+                'allow_negative_balance' => false,
+            ];
+        }
+
         $groupsList = array_map(fn($g) => [
             'id'             => (int) $g['leave_group_id'],
             'name'           => $g['group_name'],
@@ -223,8 +259,8 @@ class EmployeeLeaveBalanceModel extends Model
         ], $groupEmps);
 
         return [
-            'has_group' => true,
-            'group'     => $groupsList[0],
+            'has_group' => !empty($result),
+            'group'     => $groupsList[0] ?? ['id' => 0, 'name' => 'Comp-Off Policy', 'effective_from' => date('Y-m-d')],
             'groups'    => $groupsList,
             'items'     => $result,
         ];
