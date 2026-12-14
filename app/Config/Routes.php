@@ -41,6 +41,7 @@ $routes->get('api/ats/list',                     'api\AtsController::list');
 $routes->post('api/ats/invite',                  'api\AtsController::invite');
 $routes->post('api/ats/accept/(:num)',           'api\AtsController::accept/$1');
 $routes->post('api/ats/send-welcome/(:num)',     'api\AtsController::sendWelcome/$1');
+$routes->post('api/ats/send-whatsapp/(:num)',    'api\AtsController::sendWhatsApp/$1');
 $routes->post('api/ats/reject/(:num)',           'api\AtsController::reject/$1');
 $routes->post('api/ats/request-correction/(:num)','api\AtsController::requestCorrection/$1');
 $routes->get('api/ats/document/(:num)',          'api\AtsController::document/$1');
@@ -104,6 +105,14 @@ $routes->post("api/payroll/get-extra-day-details", "api\PayrollController::getEx
 //chat
 $routes->get("/chat", "api\ChatController::view");
 $routes->get("/chat-settings", "api\ChatSettingsController::view", ["filter" => "auth:admin,hr"]);
+// Personal WhatsApp QR Settings
+$routes->get("/settings/whatsapp", "api\WhatsappSettingsController::index");
+$routes->get("api/whatsapp-settings/status", "api\WhatsappSettingsController::status");
+$routes->post("api/whatsapp-settings/connect", "api\WhatsappSettingsController::connect");
+$routes->post("api/whatsapp-settings/save", "api\WhatsappSettingsController::save");
+$routes->post("api/whatsapp-settings/disconnect", "api\WhatsappSettingsController::disconnect");
+$routes->post("api/whatsapp-settings/test", "api\WhatsappSettingsController::testSend");
+$routes->get("api/whatsapp-settings/logs", "api\WhatsappSettingsController::logs");
 // SMTP
 $routes->post("send-email", "EmailController::sendTestEmail");
 $routes->get("smtp-settings", "api\SmtpController::getSmtpSettings");
@@ -396,6 +405,16 @@ $routes->get("/leavetypeview", "api\LeaveTypeController::display");
 $routes->get("/leave-groups", "api\LeaveGroupController::index");
 $routes->get("/monthly-leave-absence", "api\MonthlyLeaveAbsenceController::index");
 $routes->get("/employee/leave-types", "api\LeaveGroupController::employeeLeaveTypes");
+
+// B2B Employee Module (Pages)
+$routes->get("/b2b", "api\B2bEmployeeController::dashboard");
+$routes->get("/b2b/dashboard", "api\B2bEmployeeController::dashboard");
+$routes->get("/b2b/companies", "api\B2bEmployeeController::companiesPage");
+$routes->get("/b2b/employees", "api\B2bEmployeeController::employeesPage");
+$routes->get("/b2b/employees/view/(:num)", "api\B2bEmployeeController::profilePage/$1");
+$routes->get("/b2b/permissions", "api\B2bEmployeeController::permissionsPage");
+$routes->get("/b2b/route-tracking", "api\B2bTrackingController::index");
+$routes->get("/b2b/my-route", "api\B2bTrackingController::myRoutePage");
 
 $routes->get("/empReport", "api\EmployeeReportController::create");
 $routes->post("report/fetchEmployeesByDepartment", "api\EmployeeReportController::fetchEmployeesByDepartment");
@@ -937,6 +956,7 @@ $routes->group(
 
         // Salary Increment routes
         $routes->post("employee/increment-salary", "EmployeeController::incrementSalary");
+        $routes->post("employee/send-whatsapp/(:num)", "EmployeeController::sendWhatsApp/$1");
         $routes->get("employee/increment-history/(:num)", "EmployeeController::getIncrementHistory/$1");
         $routes->get("employee/increment-history-user/(:num)", "EmployeeController::getIncrementHistoryByUserId/$1");
 
@@ -1271,6 +1291,41 @@ $routes->group(
         // Salary View Permissions API (Super Admin only)
         $routes->post("salary-permissions/role", "SalaryPermissionController::updateRole");
         $routes->post("salary-permissions/user", "SalaryPermissionController::updateUser");
+
+        // B2B Employee Module API
+        $routes->get("b2b/dashboard", "B2bEmployeeController::dashboardData");
+        $routes->get("b2b/companies", "B2bEmployeeController::companiesList");
+        $routes->get("b2b/companies/(:num)", "B2bEmployeeController::showCompany/$1");
+        $routes->post("b2b/companies", "B2bEmployeeController::storeCompany");
+        $routes->put("b2b/companies/(:num)", "B2bEmployeeController::updateCompany/$1");
+        $routes->post("b2b/companies/(:num)", "B2bEmployeeController::updateCompany/$1");
+        $routes->delete("b2b/companies/(:num)", "B2bEmployeeController::deleteCompany/$1");
+
+        $routes->get("b2b/employees/next-code", "B2bEmployeeController::nextEmployeeCode");
+        $routes->get("b2b/employees", "B2bEmployeeController::employeesList");
+        $routes->get("b2b/employees/(:num)", "B2bEmployeeController::showEmployee/$1");
+        $routes->post("b2b/employees", "B2bEmployeeController::storeEmployee");
+        $routes->put("b2b/employees/(:num)", "B2bEmployeeController::updateEmployee/$1");
+        $routes->post("b2b/employees/(:num)", "B2bEmployeeController::updateEmployee/$1");
+        $routes->post("b2b/employees/(:num)/toggle-status", "B2bEmployeeController::toggleEmployeeStatus/$1");
+        $routes->post("b2b/employees/(:num)/assign-branch", "B2bEmployeeController::assignBranch/$1");
+        $routes->post("b2b/employees/(:num)/assign-company", "B2bEmployeeController::assignCompany/$1");
+        $routes->delete("b2b/employees/(:num)", "B2bEmployeeController::deleteEmployee/$1");
+
+        $routes->post("b2b/permissions/role", "B2bEmployeeController::updateRolePermission");
+        $routes->post("b2b/permissions/user", "B2bEmployeeController::updateUserPermission");
+
+        // B2B Route Tracking API
+        $routes->get("b2b/tracking/my-status", "B2bTrackingController::myStatus");
+        $routes->post("b2b/tracking/check-in", "B2bTrackingController::checkIn");
+        $routes->post("b2b/tracking/location", "B2bTrackingController::logLocation");
+        $routes->post("b2b/tracking/check-out", "B2bTrackingController::checkOut");
+        $routes->get("b2b/tracking/route", "B2bTrackingController::getRoute");
+        $routes->get("b2b/tracking/duty-logs", "B2bTrackingController::dutyLogs");
+        $routes->get("b2b/tracking/report", "B2bTrackingController::getReport");
+        $routes->get("b2b/tracking/live", "B2bTrackingController::live");
+        $routes->get("b2b/tracking/export-excel", "B2bTrackingController::exportExcel");
+        $routes->get("b2b/tracking/export-pdf", "B2bTrackingController::exportPdf");
 
         // Direct Daily Payroll API
         $routes->get("direct-payroll/list", "DirectDailyPayrollController::list");

@@ -1241,11 +1241,16 @@
             loadBranchShifts($('#branch_id').val(), '');
         }
 
+        let isSubmittingEmployee = false;
         $(document).on('click', '#submitForm', function (e) {
             e.preventDefault();
+            if (isSubmittingEmployee) {
+                return;
+            }
             let myform = document.getElementById("multistepForm");
 
             if (myform) {
+                const $submitBtn = $('#submitForm');
                 // Remove EMP# prefix before FormData is created
                 let rawEmpId = $('#employee_id').val();
                 if (rawEmpId.startsWith('EMP#')) {
@@ -1270,6 +1275,8 @@
 
                 validateAllSections(function (isValid) {
                     if (isValid) {
+                        isSubmittingEmployee = true;
+                        $submitBtn.prop('disabled', true);
                         $('#loader').show();
 
                         if (userId) {
@@ -1300,6 +1307,8 @@
                                             window.location.href = "/empview"; // Redirect after success
                                         });
                                     } else {
+                                        isSubmittingEmployee = false;
+                                        $submitBtn.prop('disabled', false);
                                         Swal.fire({
                                             icon: 'error',
                                             title: 'Update Failed!',
@@ -1314,6 +1323,8 @@
                                 },
                                 error: function (xhr) {
                                     $('#loader').hide();
+                                    isSubmittingEmployee = false;
+                                    $submitBtn.prop('disabled', false);
                                     let errorMsg = 'An error occurred during the update.';
                                     if (xhr.responseJSON) {
                                         // CodeIgniter returns validation errors under .messages
@@ -1350,10 +1361,11 @@
                                     $('#loader').hide();
 
                                     if (response.message) {
+                                        const waWarn = response.whatsapp_warning || '';
                                         Swal.fire({
-                                            icon: 'success',
+                                            icon: waWarn ? 'warning' : 'success',
                                             title: 'Success!',
-                                            text: response.message,
+                                            text: waWarn ? `${response.message} (Note: ${waWarn})` : response.message,
                                             confirmButtonText: 'OK',
                                             buttonsStyling: false,
                                             customClass: {
@@ -1363,6 +1375,8 @@
                                             window.location.href = "/empview"; // Redirect after success
                                         });
                                     } else {
+                                        isSubmittingEmployee = false;
+                                        $submitBtn.prop('disabled', false);
                                         if (response.errors) {
                                             $('.error').text('');
                                             for (let field in response.errors) {
@@ -1374,6 +1388,8 @@
                                 },
                                 error: function (xhr) {
                                     $('#loader').hide();
+                                    isSubmittingEmployee = false;
+                                    $submitBtn.prop('disabled', false);
 
                                     let response = xhr.responseJSON;
                                     if (response && response.messages) {

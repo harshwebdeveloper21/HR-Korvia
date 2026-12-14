@@ -213,11 +213,39 @@ class AtsController extends BaseController
             'metaRows'      => $metaRows,
         ]);
 
+        $waNotice = null;
+        if (!empty($input['send_whatsapp']) && trim((string) ($input['contact_number'] ?? '')) !== '') {
+            try {
+                $companyRow  = $db->table('company_logo')->select('company_name')->get()->getRowArray();
+                $companyName = trim((string) ($companyRow['company_name'] ?? '')) ?: 'Korvia HR';
+                $waMsg       = "Hello {$name},\n\nYou are invited to complete your Employee Onboarding with *{$companyName}*.\n"
+                    . "• Branch: {$branch}\n"
+                    . "• Department: {$dept}\n"
+                    . "• Designation: {$desg}\n"
+                    . "• Proposed Joining Date: " . (!empty($input['joining_date']) ? $input['joining_date'] : 'To be confirmed') . "\n\n"
+                    . "Complete your registration here:\n{$onboardingUrl}";
+
+                $waRes = (new \App\Libraries\WhatsAppService())->sendDirectMessage(
+                    (int) ($input['branch_id'] ?? 0),
+                    (string) $input['contact_number'],
+                    $waMsg,
+                    ['employee_code' => 'ATS-' . $invId, 'template_name' => 'ats_invitation']
+                );
+                $waNotice = $waRes['status']
+                    ? 'WhatsApp invitation also sent.'
+                    : ('WhatsApp not sent: ' . ($waRes['message'] ?? 'Bridge disconnected'));
+            } catch (\Throwable $e) {
+                log_message('error', 'ATS Invite WhatsApp error: ' . $e->getMessage());
+                $waNotice = 'WhatsApp skipped due to bridge error.';
+            }
+        }
+
         return $this->respondCreated([
-            'status'         => true,
-            'message'        => 'Invitation sent successfully.',
-            'invitation_id'  => $invId,
-            'onboarding_url' => $onboardingUrl,
+            'status'          => true,
+            'message'         => 'Invitation sent successfully.',
+            'invitation_id'   => $invId,
+            'onboarding_url'  => $onboardingUrl,
+            'whatsapp_notice' => $waNotice,
         ]);
     }
 
@@ -341,6 +369,120 @@ class AtsController extends BaseController
         }
 
         return $this->respond(['status' => true, 'message' => 'Congratulatory welcome email sent to ' . $inv['candidate_email']]);
+    }
+
+    /**
+     * POST /api/ats/send-whatsapp/(:num) — Send onboarding / welcome / custom WhatsApp message
+     */
+    public function sendWhatsApp($invitationId)
+    {
+        if (!$this->checkHrAdmin()) {
+            return $this->failForbidden('Unauthorized');
+        }
+
+        $inv = (new AtsInvitationModel())->find((int) $invitationId);
+        if (!$inv) {
+            return $this->failNotFound('Candidate invitation not found.');
+        }
+
+        $input        = $this->request->getJSON(true) ?? $this->request->getPost() ?? [];
+        $customMobile = trim((string) ($input['mobile'] ?? ''));
+        $customMsg    = trim((string) ($input['message'] ?? ''));
+        $saveContact  = !empty($input['save_contact']);
+        $targetMobile = $customMobile !== '' ? $customMobile : trim((string) ($inv['contact_number'] ?? ''));
+
+        $waSvc = new \App\Libraries\WhatsAppService();
+        if ($targetMobile === '' || $waSvc->normalizePhoneNumber($targetMobile) === null) {
+            return $this->failValidationErrors(['mobile' => 'Please enter a valid 10-digit Indian or international WhatsApp number.']);
+        }
+
+        $db  = \Config\Database::connect();
+        $app = (new AtsApplicationModel())->where('invitation_id', (int) $invitationId)->first();
+
+        if ($saveContact && $customMobile !== '') {
+            (new AtsInvitationModel())->update((int) $invitationId, ['contact_number' => $customMobile]);
+            if (!empty($app['created_employee_id'])) {
+                $db->table('user_info')
+                    ->where('user_id', (int) $app['created_employee_id'])
+                    ->update(['contact_number' => $customMobile]);
+            }
+        }
+
+        $branchRow   = !empty($inv['branch_id']) ? $db->table('branches')->select('name')->where('id', (int) $inv['branch_id'])->get()->getRowArray() : null;
+        $deptRow     = !empty($inv['department_id']) ? $db->table('department')->select('department_name')->where('id', (int) $inv['department_id'])->get()->getRowArray() : null;
+        $desgRow     = !empty($inv['designation_id']) ? $db->table('designation')->select('designation_name')->where('id', (int) $inv['designation_id'])->get()->getRowArray() : null;
+        $companyRow  = $db->table('company_logo')->select('company_name')->get()->getRowArray();
+
+        $companyName = trim((string) ($companyRow['company_name'] ?? '')) ?: 'Korvia HR';
+        $branchName  = trim((string) ($branchRow['name'] ?? '')) ?: '-';
+        $deptName    = trim((string) ($deptRow['department_name'] ?? '')) ?: '-';
+        $desgName    = trim((string) ($desgRow['designation_name'] ?? '')) ?: '-';
+        $empCode     = 'Assigned';
+        $empUserId   = (int) ($app['created_employee_id'] ?? 0);
+
+        if ($empUserId > 0) {
+            $ui      = $db->table('user_info')->where('user_id', $empUserId)->get()->getRowArray();
+            $empCode = trim((string) ($ui['emp_code'] ?? $ui['employee_id'] ?? '')) ?: ('K-' . str_pad((string) $empUserId, 4, '0', STR_PAD_LEFT));
+        }
+
+        // Accepted employee with no custom override -> use Settings Onboarding Welcome template (no password)
+        if ($customMsg === '' && ($inv['status'] ?? '') === 'accepted' && $empUserId > 0) {
+            $waRes = $waSvc->sendOnboardingWelcome([
+                'employee_id'   => $empUserId,
+                'employee_code' => $empCode,
+                'employee_name' => $inv['candidate_name'],
+                'company_name'  => $companyName,
+                'branch_id'     => (int) ($inv['branch_id'] ?? 0),
+                'branch'        => $branchName,
+                'department'    => $deptName,
+                'joining_date'  => !empty($inv['joining_date']) ? (string) $inv['joining_date'] : date('Y-m-d'),
+                'mobile'        => $targetMobile,
+                'login_link'    => base_url('/login'),
+            ], true);
+
+            if (!empty($waRes['status'])) {
+                return $this->respond([
+                    'status'     => true,
+                    'message'    => 'Welcome WhatsApp sent to ' . $waSvc->normalizePhoneNumber($targetMobile),
+                    'message_id' => $waRes['message_id'] ?? null,
+                ]);
+            }
+
+            return $this->fail($waRes['warning'] ?? 'Failed to send onboarding WhatsApp message.', 400);
+        }
+
+        if ($customMsg === '') {
+            $onboardingUrl = base_url('onboarding/' . ($inv['token'] ?? ''));
+            $joiningText   = !empty($inv['joining_date']) ? $inv['joining_date'] : 'To be confirmed';
+            if (($inv['status'] ?? '') === 'accepted') {
+                $customMsg = "Congratulations {$inv['candidate_name']}!\n\nWelcome to *{$companyName}*! Your onboarding application is approved.\n"
+                    . "• Employee ID: {$empCode}\n"
+                    . "• Branch: {$branchName}\n"
+                    . "• Department: {$deptName}\n"
+                    . "• Designation: {$desgName}\n"
+                    . "• Joining Date: {$joiningText}\n\n"
+                    . "Sign in to the portal here:\n" . base_url('/login');
+            } else {
+                $customMsg = "Hello {$inv['candidate_name']},\n\nYou are invited to complete your Employee Onboarding with *{$companyName}*.\n"
+                    . "• Branch: {$branchName}\n"
+                    . "• Department: {$deptName}\n"
+                    . "• Designation: {$desgName}\n"
+                    . "• Proposed Joining Date: {$joiningText}\n\n"
+                    . "Please complete your registration here:\n{$onboardingUrl}";
+            }
+        }
+
+        $res = $waSvc->sendDirectMessage((int) ($inv['branch_id'] ?? 0), $targetMobile, $customMsg, [
+            'employee_id'   => $empUserId ?: null,
+            'employee_code' => $empUserId > 0 ? $empCode : ('ATS-' . (int) $invitationId),
+            'template_name' => ($inv['status'] ?? '') === 'accepted' ? 'ats_welcome_whatsapp' : 'ats_invitation_whatsapp',
+        ]);
+
+        if (!empty($res['status'])) {
+            return $this->respond($res);
+        }
+
+        return $this->fail($res['message'] ?? 'Failed to send WhatsApp message.', 400);
     }
 
     /**
