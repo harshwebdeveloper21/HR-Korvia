@@ -223,13 +223,15 @@ $isEmployee = ($role === 'employee');
 #sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link {
   color: #4b5568 !important;
   background: transparent !important;
-  margin: 1px 12px 1px 36px !important;
-  padding: 5px 12px !important;
+  margin: 1px 12px 1px 32px !important;
+  padding: 6px 12px !important;
   line-height: 1.35 !important;
   border-radius: 10px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   border-left: 2px solid transparent !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 #sidebar.erp-sidebar .nav.sub-menu .nav-item .nav-link:hover {
   background: rgba(var(--hr-primary-rgb, 230, 97, 54), 0.06) !important;
@@ -340,6 +342,35 @@ $isEmployee = ($role === 'employee');
                 <i class="menu-icon mdi mdi-sitemap-outline"></i>
                 <span class="menu-title">Organization Tree</span>
               </a>
+            </li>
+          <?php endif; ?>
+
+          <?php if ($isAdmin || b2b_has_any_access()): ?>
+            <li class="nav-item erp-entry">
+              <a class="nav-link" data-bs-toggle="collapse" href="#b2bEmployeesMenu" aria-expanded="false" aria-controls="b2bEmployeesMenu">
+                <i class="menu-icon mdi mdi-domain"></i>
+                <span class="menu-title">B2B Employees</span>
+                <i class="menu-arrow"></i>
+              </a>
+              <div class="collapse" id="b2bEmployeesMenu">
+                <ul class="nav flex-column sub-menu">
+                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.manage') || b2b_can('b2b.companies')): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/dashboard') ?>">Dashboard</a></li>
+                  <?php endif; ?>
+                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.manage')): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/employees') ?>">Manage Staff</a></li>
+                  <?php endif; ?>
+                  <?php if ($isAdmin || b2b_can('b2b.routes')): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/route-tracking') ?>">Route Tracking</a></li>
+                  <?php endif; ?>
+                  <?php if ($isAdmin || b2b_can('b2b.duty')): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/my-route') ?>">Duty Check-In</a></li>
+                  <?php endif; ?>
+                  <?php if ($isAdmin): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/permissions') ?>">Permissions</a></li>
+                  <?php endif; ?>
+                </ul>
+              </div>
             </li>
           <?php endif; ?>
 
@@ -890,6 +921,7 @@ $isEmployee = ($role === 'employee');
         <div class="collapse" id="erpSettingsMenu">
           <ul class="nav flex-column erp-group-list">
             <li class="nav-item erp-entry"><a class="nav-link" href="/id-card-templates"><i class="menu-icon mdi mdi-card-account-details-outline"></i><span class="menu-title">ID Card Templates</span></a></li>
+            <li class="nav-item erp-entry"><a class="nav-link" href="/settings/whatsapp"><i class="menu-icon mdi mdi-whatsapp"></i><span class="menu-title">WhatsApp Settings</span></a></li>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#shiftManagementMenu" aria-expanded="false" aria-controls="shiftManagementMenu">
                 <i class="menu-icon mdi mdi-clock-outline"></i>

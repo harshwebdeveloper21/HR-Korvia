@@ -239,6 +239,10 @@ class OnboardingController extends ResourceController
                 $employeeNote = 'Candidate has now been converted to an employee. Please update employee details.';
 
             }
+            $waWarning = null;
+            if (($data['onboarding_status'] ?? '') === 'completed') {
+                $waWarning = $this->triggerCompletedOnboardingWhatsApp($userInfo, $data);
+            }
             $notificationModel = new \App\Models\NotificationModel();
             $userModel = new \App\Models\UserModel();
             $candidateModel = new \App\Models\CandidateModel();
@@ -264,9 +268,15 @@ class OnboardingController extends ResourceController
                     'is_read' => 0
                 ]);
             }
-            return $this->respond(['status' => 'success', 'message' => 'Onboarding created successfully',
-            'employeeNote' => $employeeNote
-        ], ResponseInterface::HTTP_CREATED);
+            $resp = [
+                'status'       => 'success',
+                'message'      => 'Onboarding created successfully',
+                'employeeNote' => $employeeNote,
+            ];
+            if (!empty($waWarning)) {
+                $resp['whatsapp_warning'] = $waWarning;
+            }
+            return $this->respond($resp, ResponseInterface::HTTP_CREATED);
         }
 
         return $this->respond(['status' => 'error', 'message' => 'Failed to create onboarding entry'], ResponseInterface::HTTP_INTERNAL_SERVER_ERROR);
@@ -498,10 +508,55 @@ class OnboardingController extends ResourceController
             //Send welcome email
             $emailService = new EmailService();
             $emailService->sendOnboardingEmail($data);
-            return $this->respond(['status' => 'success', 'message' => 'onbording updated successfully']);
+
+            $waWarning = null;
+            if (($data['onboarding_status'] ?? '') === 'completed') {
+                $freshInfo = $userInfoModel->where('id', $userInfo['id'])->first() ?: $userInfo;
+                $waWarning = $this->triggerCompletedOnboardingWhatsApp($freshInfo, $data);
+            }
+
+            $resp = ['status' => 'success', 'message' => 'onbording updated successfully'];
+            if (!empty($waWarning)) {
+                $resp['whatsapp_warning'] = $waWarning;
+            }
+            return $this->respond($resp);
         }
 
         return $this->respond(['status' => 'error', 'message' => 'Failed to update leave type'], 500);
+    }
+
+    private function triggerCompletedOnboardingWhatsApp(array $userInfo, array $data): ?string
+    {
+        try {
+            $db          = \Config\Database::connect();
+            $empUserId   = (int) ($userInfo['user_id'] ?? 0);
+            $userRow     = $empUserId > 0 ? $db->table('users')->select('branch_id, department_id')->where('id', $empUserId)->get()->getRowArray() : null;
+            $branchId    = (int) ($userRow['branch_id'] ?? 0);
+            $deptId      = (int) ($data['department_id'] ?? $userInfo['department_id'] ?? $userRow['department_id'] ?? 0);
+            $companyRow  = $db->table('company_logo')->select('company_name')->get()->getRowArray();
+            $branchName  = $branchId > 0 ? ($db->table('branches')->select('name')->where('id', $branchId)->get()->getRowArray()['name'] ?? '-') : '-';
+            $deptName    = $deptId > 0 ? ($db->table('department')->select('department_name')->where('id', $deptId)->get()->getRowArray()['department_name'] ?? '-') : '-';
+            $empName     = trim(($userInfo['firstname'] ?? '') . ' ' . ($userInfo['lastname'] ?? '')) ?: 'Employee';
+            $empCode     = trim((string) ($userInfo['employee_id'] ?? '')) ?: ('K-' . str_pad((string) $empUserId, 4, '0', STR_PAD_LEFT));
+            $joiningDate = trim((string) ($data['start_date'] ?? $userInfo['joining_date'] ?? date('Y-m-d'))) ?: date('Y-m-d');
+
+            $waRes = (new \App\Libraries\WhatsAppService())->sendOnboardingWelcome([
+                'employee_id'   => $empUserId,
+                'employee_code' => $empCode,
+                'branch_id'     => $branchId,
+                'mobile'        => $userInfo['contact_number'] ?? '',
+                'employee_name' => $empName,
+                'company_name'  => trim((string) ($companyRow['company_name'] ?? '')) ?: 'Korvia HR',
+                'branch'        => $branchName,
+                'department'    => $deptName,
+                'joining_date'  => $joiningDate,
+                'login_link'    => base_url('/login'),
+            ]);
+            return (empty($waRes['status']) && !empty($waRes['warning'])) ? $waRes['warning'] : null;
+        } catch (\Throwable $e) {
+            log_message('warning', 'WhatsApp onboarding trigger skipped: ' . $e->getMessage());
+            return 'WhatsApp notification could not be sent.';
+        }
     }
 
     // Delete an onboarding entry

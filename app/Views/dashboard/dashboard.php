@@ -1422,6 +1422,9 @@
                         <?php endif; ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
+                        <?php if ($execRole === 'admin' || b2b_has_any_access()): ?>
+                        <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
+                        <?php endif; ?>
                     </div>
                 </div>
 

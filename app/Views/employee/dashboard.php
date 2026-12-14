@@ -501,6 +501,9 @@
                 <button type="button" class="ed-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
             <?php endif; ?>
             <button type="button" class="ed-tab-btn active">Employee Dashboard</button>
+            <?php if (strtolower((string) ($role ?? '')) === 'admin' || b2b_has_any_access()): ?>
+                <button type="button" class="ed-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
+            <?php endif; ?>
         </div>
     </div>
 

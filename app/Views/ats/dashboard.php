@@ -140,6 +140,14 @@
                         </select>
                     </div>
                     <div class="col-12"><label class="form-label">Additional Notes</label><textarea id="inv_notes" class="form-control" rows="2"></textarea></div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="inv_send_whatsapp" checked>
+                            <label class="form-check-label small fw-semibold" for="inv_send_whatsapp">
+                                <i class="mdi mdi-whatsapp text-success me-1"></i>Also send onboarding invitation link on WhatsApp (if mobile number is entered)
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -163,6 +171,12 @@ document.addEventListener('DOMContentLoaded', function () {
         expired: 'bg-dark'
     };
 
+    const atsRowsMap = {};
+
+    function escHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
     function loadAtsList() {
         $.getJSON('<?= base_url('api/ats/list') ?>', {
             search: $('#ats_search').val(),
@@ -185,6 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             let html = '';
             rows.forEach(r => {
+                atsRowsMap[r.id] = r;
                 const cls = badgeMap[r.status] || 'bg-secondary';
                 const welcomeItem = r.status === 'accepted'
                     ? `<li>
@@ -193,12 +208,18 @@ document.addEventListener('DOMContentLoaded', function () {
                         </button>
                        </li>`
                     : '';
+                const waItem = `<li>
+                        <button type="button" class="dropdown-item" onclick="sendAtsWhatsApp(${r.id})">
+                            <i class="mdi mdi-whatsapp text-success me-1"></i> Send WhatsApp
+                        </button>
+                    </li>`;
                 const actionMenu = `<div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="More Actions">
                             <i class="mdi mdi-dots-horizontal"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             ${welcomeItem}
+                            ${waItem}
                             <li>
                                 <button type="button" class="dropdown-item text-danger" onclick="deleteAtsInvitation(${r.id})">
                                     <i class="mdi mdi-delete-outline me-1"></i> Delete
@@ -256,7 +277,8 @@ document.addEventListener('DOMContentLoaded', function () {
             reporting_manager_id: $('#inv_manager').val(),
             salary_ctc: $('#inv_salary').val(),
             salary_group_id: $('#inv_sg').val(),
-            additional_notes: $('#inv_notes').val().trim()
+            additional_notes: $('#inv_notes').val().trim(),
+            send_whatsapp: $('#inv_send_whatsapp').is(':checked') ? 1 : 0
         };
         $.ajax({
             url: '<?= base_url('api/ats/invite') ?>',
@@ -267,55 +289,13 @@ document.addEventListener('DOMContentLoaded', function () {
             success: function (res) {
                 $btn.prop('disabled', false).html(origHtml);
                 $('#atsInviteModal').modal('hide');
-                window.sendWelcomeMail = function (id, btn) {
-        const $btn = $(btn);
-        const orig = $btn.html();
-        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
-        $.ajax({
-            url: `<?= base_url('api/ats/send-welcome') ?>/${id}`,
-            type: 'POST',
-            headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
-            success: function (res) {
-                $btn.prop('disabled', false).html(orig);
-                Swal.fire('Sent!', res.message || 'Welcome email sent.', 'success');
-            },
-            error: function (xhr) {
-                $btn.prop('disabled', false).html(orig);
-                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to send welcome email.';
-                Swal.fire('Error', msg, 'error');
-            }
-        });
-    };
-
-    window.deleteAtsInvitation = function (id) {
-        Swal.fire({
-            title: 'Delete Invitation?',
-            text: 'This will remove the invitation and its submitted application.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33',
-            confirmButtonText: 'Yes, Delete'
-        }).then(res => {
-            if (!res.isConfirmed) return;
-            $.ajax({
-                url: `<?= base_url('api/ats/delete') ?>/${id}`,
-                type: 'POST',
-                headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
-                success: function (r) {
-                    Swal.fire('Deleted!', r.message || 'Invitation deleted.', 'success');
-                    loadAtsList();
-                },
-                error: function () {
-                    Swal.fire('Error', 'Failed to delete invitation.', 'error');
-                }
-            });
-        });
-    };
-
-    loadAtsList();
+                loadAtsList();
+                const waNoteHtml = res.whatsapp_notice
+                    ? `<div class="small text-muted mb-2"><i class="mdi mdi-whatsapp text-success me-1"></i>${escHtml(res.whatsapp_notice)}</div>`
+                    : '';
                 const linkHtml = res.onboarding_url
-                    ? `<p class="mb-2">${res.message || 'Invitation sent.'}</p><input type="text" class="form-control form-control-sm" value="${res.onboarding_url}" readonly onclick="this.select()">`
-                    : (res.message || 'Invitation sent.');
+                    ? `<p class="mb-2">${escHtml(res.message || 'Invitation sent.')}</p>${waNoteHtml}<input type="text" class="form-control form-control-sm" value="${escHtml(res.onboarding_url)}" readonly onclick="this.select()">`
+                    : (escHtml(res.message || 'Invitation sent.') + waNoteHtml);
                 Swal.fire({ title: 'Sent!', html: linkHtml, icon: 'success' });
             },
             error: function (xhr) {
@@ -325,6 +305,90 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    window.sendAtsWhatsApp = function (id) {
+        const r = atsRowsMap[id] || {};
+        const safeName = escHtml(r.candidate_name || 'Candidate');
+        const safeMob  = escHtml((r.contact_number && r.contact_number !== 'N/A') ? r.contact_number : '');
+        const isAcc    = r.status === 'accepted';
+        const subHint  = isAcc
+            ? 'Sends your Onboarding Welcome message template (or custom message below).'
+            : 'Sends the onboarding registration link directly via Personal WhatsApp (or custom message below).';
+
+        Swal.fire({
+            title: 'Send WhatsApp',
+            width: '480px',
+            html: `
+                <div style="text-align:left; font-size:13.5px;">
+                    <p class="mb-2">Send WhatsApp message to <strong>${safeName}</strong>:</p>
+                    <label class="form-label fw-semibold small mb-1">WhatsApp Mobile Number</label>
+                    <input id="swalAtsWaMob" type="text" class="form-control form-control-sm mb-2" value="${safeMob}" placeholder="10-digit Indian or international mobile">
+                    <label class="form-label fw-semibold small mb-1">Message (Optional)</label>
+                    <textarea id="swalAtsWaMsg" class="form-control form-control-sm" rows="3" placeholder="Leave blank for automatic welcome/invitation message"></textarea>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="swalAtsWaSave">
+                        <label class="form-check-label small" for="swalAtsWaSave">Also update candidate&apos;s saved Contact Number</label>
+                    </div>
+                    <small class="text-muted d-block mt-1">${subHint} 10-digit Indian numbers add 91 automatically.</small>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Send WhatsApp',
+            cancelButtonText: 'Cancel',
+            buttonsStyling: false,
+            customClass: {
+                confirmButton: 'hr-btnbg me-2',
+                cancelButton: 'btn btn-light border btn-sm'
+            },
+            showLoaderOnConfirm: true,
+            preConfirm: () => {
+                const mobile      = (document.getElementById('swalAtsWaMob')?.value || '').trim();
+                const message     = (document.getElementById('swalAtsWaMsg')?.value || '').trim();
+                const saveContact = Boolean(document.getElementById('swalAtsWaSave')?.checked);
+                if (!mobile) {
+                    Swal.showValidationMessage('Please enter a mobile number.');
+                    return false;
+                }
+                return fetch(`<?= base_url('api/ats/send-whatsapp') ?>/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        '<?= csrf_header() ?>': '<?= csrf_hash() ?>'
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ mobile, message, save_contact: saveContact })
+                })
+                    .then(async resp => ({ ok: resp.ok, data: await resp.json() }))
+                    .then(({ ok, data }) => {
+                        if (!ok || !data.status) {
+                            const errMsg = data?.messages ? Object.values(data.messages).join(' ') : (data?.message || 'Unable to send WhatsApp message.');
+                            throw new Error(errMsg);
+                        }
+                        return { ...data, saveContact };
+                    })
+                    .catch(err => {
+                        Swal.showValidationMessage(err.message || 'Failed to send WhatsApp.');
+                    });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then(result => {
+            if (result.isConfirmed && result.value) {
+                if (result.value.saveContact) {
+                    loadAtsList();
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Sent!',
+                    text: (result.value.message || 'WhatsApp message sent.') + (result.value.message_id ? ` (ID: ${result.value.message_id})` : ''),
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'hr-btnbg' }
+                });
+            }
+        });
+    };
 
     window.sendWelcomeMail = function (id, btn) {
         const $btn = $(btn);

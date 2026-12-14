@@ -675,7 +675,132 @@ class EmployeeController extends ResourceController
             log_message('warning', 'Welcome email on employee create skipped: ' . $e->getMessage());
         }
 
-        return $this->respondCreated(['message' => 'Employee created successfully!']);
+        $waWarning = null;
+        try {
+            $empNameForWa  = trim(($data['firstname'] ?? '') . ' ' . ($data['lastname'] ?? '')) ?: ($data['username'] ?? 'Employee');
+            $empCodeForWa  = $data['employee_id'] ?? ('K-' . str_pad((string) $userId, 4, '0', STR_PAD_LEFT));
+            $companyRow    = $db->table('company_logo')->select('company_name')->get()->getRowArray();
+            $companyNameWa = trim((string) ($companyRow['company_name'] ?? '')) ?: 'Korvia HR';
+            $branchNameWa  = !empty($assignBranchId)
+                ? ($db->table('branches')->select('name')->where('id', (int) $assignBranchId)->get()->getRowArray()['name'] ?? '-')
+                : '-';
+            $deptNameWa    = !empty($departmentId)
+                ? ($db->table('department')->select('department_name')->where('id', (int) $departmentId)->get()->getRowArray()['department_name'] ?? '-')
+                : '-';
+
+            $waRes = (new \App\Libraries\WhatsAppService())->sendOnboardingWelcome([
+                'employee_id'   => (int) $userId,
+                'employee_code' => $empCodeForWa,
+                'branch_id'     => (int) ($assignBranchId ?? 0),
+                'mobile'        => $data['contact_number'] ?? '',
+                'employee_name' => $empNameForWa,
+                'company_name'  => $companyNameWa,
+                'branch'        => $branchNameWa,
+                'department'    => $deptNameWa,
+                'joining_date'  => !empty($data['joining_date']) ? (string) $data['joining_date'] : date('Y-m-d'),
+                'login_link'    => base_url('/login'),
+            ]);
+            if (empty($waRes['status']) && !empty($waRes['warning'])) {
+                $waWarning = $waRes['warning'];
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'WhatsApp notification on employee create skipped: ' . $e->getMessage());
+            $waWarning = 'WhatsApp notification could not be sent.';
+        }
+
+        $respPayload = ['message' => 'Employee created successfully!'];
+        if ($waWarning !== null) {
+            $respPayload['whatsapp_warning'] = $waWarning;
+        }
+        return $this->respondCreated($respPayload);
+    }
+
+    /**
+     * POST api/employee/send-whatsapp/(:num)
+     * Manually send/resend onboarding welcome WhatsApp message for an employee.
+     */
+    public function sendWhatsApp($id = null)
+    {
+        $actor = $this->authorize();
+        if (!$actor) {
+            return $this->failUnauthorized('Unauthorized access');
+        }
+
+        $actorRole = strtolower((string) ($actor->role ?? 'employee'));
+        if (!in_array($actorRole, ['admin', 'hr', 'branch_admin'], true)) {
+            return $this->failForbidden('Forbidden: Only Admin, HR, or Branch Manager can send WhatsApp onboarding messages.');
+        }
+
+        $userId = (int) $id;
+        if ($userId <= 0) {
+            return $this->failValidationErrors(['id' => 'Valid employee ID is required.']);
+        }
+
+        $db  = \Config\Database::connect();
+        $emp = $db->table('users u')
+            ->select('u.id, u.username, u.email, u.branch_id, u.department_id,
+                ui.firstname, ui.lastname, ui.contact_number, ui.employee_id AS emp_code, ui.joining_date,
+                b.name AS branch_name, d.department_name')
+            ->join('user_info ui', 'ui.user_id = u.id', 'left')
+            ->join('branches b', 'b.id = u.branch_id', 'left')
+            ->join('department d', 'd.id = COALESCE(ui.department_id, u.department_id)', 'left')
+            ->where('u.id', $userId)
+            ->where('COALESCE(u.is_deleted, 0)', 0)
+            ->get()
+            ->getRowArray();
+
+        if (!$emp) {
+            return $this->failNotFound('Employee not found.');
+        }
+
+        if ($actorRole === 'branch_admin') {
+            $actorBranch = (int) ($this->authService->getBranchId() ?? 0);
+            if ($actorBranch > 0 && (int) ($emp['branch_id'] ?? 0) !== $actorBranch) {
+                return $this->failForbidden('Forbidden: You can only send WhatsApp notifications to employees in your branch.');
+            }
+        }
+
+        $input        = $this->request->getJSON(true) ?? $this->request->getPost() ?? [];
+        $customMobile = trim((string) ($input['mobile'] ?? ''));
+        $saveContact  = !empty($input['save_contact']);
+        $targetMobile = $customMobile !== '' ? $customMobile : (string) ($emp['contact_number'] ?? '');
+
+        $companyRow  = $db->table('company_logo')->select('company_name')->get()->getRowArray();
+        $companyName = trim((string) ($companyRow['company_name'] ?? '')) ?: 'Korvia HR';
+        $empName     = trim(($emp['firstname'] ?? '') . ' ' . ($emp['lastname'] ?? '')) ?: ($emp['username'] ?? 'Employee');
+        $empCode     = trim((string) ($emp['emp_code'] ?? '')) ?: ('K-' . str_pad((string) $userId, 4, '0', STR_PAD_LEFT));
+        $joiningDate = !empty($emp['joining_date']) ? (string) $emp['joining_date'] : date('Y-m-d');
+
+        $waSvc = new \App\Libraries\WhatsAppService();
+        if ($saveContact && $customMobile !== '' && $waSvc->normalizePhoneNumber($customMobile) !== null) {
+            $db->table('user_info')->where('user_id', $userId)->update(['contact_number' => $customMobile]);
+        }
+
+        $waRes = $waSvc->sendOnboardingWelcome([
+            'employee_id'   => $userId,
+            'employee_code' => $empCode,
+            'branch_id'     => (int) ($emp['branch_id'] ?? 0),
+            'mobile'        => $targetMobile,
+            'employee_name' => $empName,
+            'company_name'  => $companyName,
+            'branch'        => $emp['branch_name'] ?? '-',
+            'department'    => $emp['department_name'] ?? '-',
+            'joining_date'  => $joiningDate,
+            'login_link'    => base_url('/login'),
+        ], true);
+
+        if (empty($waRes['status'])) {
+            return $this->respond([
+                'status'  => false,
+                'message' => $waRes['warning'] ?? 'Failed to send WhatsApp message.',
+            ], 400);
+        }
+
+        return $this->respond([
+            'status'     => true,
+            'message'    => 'WhatsApp onboarding message sent successfully!',
+            'message_id' => $waRes['message_id'] ?? null,
+        ]);
     }
 
     // Update Employee
@@ -992,7 +1117,7 @@ class EmployeeController extends ResourceController
 
         // Build query with join
         $builder = $this->userModel
-            ->select('users.*, user_info.employee_id, user_info.status, user_info.status_reason, user_info.last_working_day, user_info.firstname, user_info.lastname, user_info.profile_image, user_info.joining_date, user_info.id as user_info_id, user_info.salary, user_info.last_increment_date, user_info.last_increment_amount, department.department_name, users.department_id, employee_leaves.paid_leave, employee_leaves.casual_leave, branches.name as branch_name, '
+            ->select('users.*, user_info.employee_id, user_info.contact_number, user_info.status, user_info.status_reason, user_info.last_working_day, user_info.firstname, user_info.lastname, user_info.profile_image, user_info.joining_date, user_info.id as user_info_id, user_info.salary, user_info.last_increment_date, user_info.last_increment_amount, department.department_name, users.department_id, employee_leaves.paid_leave, employee_leaves.casual_leave, branches.name as branch_name, '
                 . '(SELECT s.id FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_id, '
                 . '(SELECT s.shift_name FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_name, '
                 . '(SELECT CONCAT(TIME_FORMAT(s.start_time, "%h:%i %p"), " - ", TIME_FORMAT(s.end_time, "%h:%i %p")) FROM employee_shifts es JOIN shifts s ON s.id = es.shift_id AND s.deleted_at IS NULL WHERE es.employee_id = users.id AND es.effective_to IS NULL ORDER BY es.effective_from DESC, es.id DESC LIMIT 1) as current_shift_time, '
@@ -1088,6 +1213,7 @@ class EmployeeController extends ResourceController
                     'employee_id' => $empIdDisplay,
                     'firstname' => $row['firstname'],
                     'lastname' => $row['lastname'],
+                    'contact_number' => $row['contact_number'] ?? '',
                     'joining_date' => $row['joining_date'],
                     'remaining_paid_leave' => (float) ($row['paid_leave'] ?? 0),
                     'remaining_sick_leave' => (float) ($row['casual_leave'] ?? 0),

@@ -900,6 +900,11 @@
                                                             </a>
                                                         </li>
                                                         <li>
+                                                            <a href="javascript:void(0)" onclick="sendEmployeeWhatsApp(${employee.user.id}, '${empName.replace(/'/g, "\\'")}', '${String(employee.user_info?.contact_number || '').replace(/'/g, "\\'")}')" class="dropdown-item py-2">
+                                                                <i class="mdi mdi-whatsapp text-success me-2 fs-6"></i> Send WhatsApp
+                                                            </a>
+                                                        </li>
+                                                        <li>
                                                             <a href="/employee-documents/${employee.user.id}" class="dropdown-item py-2">
                                                                 <i class="mdi mdi-file-document-multiple-outline text-warning me-2 fs-6"></i> ${employee.recruitment?.interview_id ? 'Candidate Documents' : 'Documents'}
                                                             </a>
@@ -1255,6 +1260,83 @@
             });
         });
 
+
+        // -
+        // Send WhatsApp Welcome Message
+        // -
+        window.sendEmployeeWhatsApp = function (employeeId, employeeName, defaultMobile) {
+            const safeName = employeeName || ('Employee #' + employeeId);
+            const safeMob  = String(defaultMobile || '').replace(/"/g, '&quot;');
+            Swal.fire({
+                title: 'Send Onboarding WhatsApp',
+                html: `
+                    <div style="text-align:left; font-size:13.5px;">
+                        <p class="mb-2">Send welcome WhatsApp template to <strong>${safeName}</strong>:</p>
+                        <label class="form-label fw-semibold small mb-1">WhatsApp Mobile Number</label>
+                        <input id="swalWaMobile" type="text" class="form-control form-control-sm" value="${safeMob}" placeholder="10-digit Indian or international mobile">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="swalWaSaveContact">
+                            <label class="form-check-label small" for="swalWaSaveContact">Also update employee&apos;s saved Contact Number</label>
+                        </div>
+                        <small class="text-muted d-block mt-1">10-digit Indian numbers automatically convert to 91XXXXXXXXXX. Password is never sent.</small>
+                    </div>
+                `,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Send WhatsApp',
+                cancelButtonText: 'Cancel',
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'hr-btnbg me-2',
+                    cancelButton: 'btn btn-light border btn-sm'
+                },
+                showLoaderOnConfirm: true,
+                preConfirm: () => {
+                    const mobile = (document.getElementById('swalWaMobile')?.value || '').trim();
+                    const saveContact = Boolean(document.getElementById('swalWaSaveContact')?.checked);
+                    if (!mobile) {
+                        Swal.showValidationMessage('Please enter a mobile number.');
+                        return false;
+                    }
+                    const waToken = localStorage.getItem('token') || '';
+                    return fetch(`<?= base_url('api/employee/send-whatsapp') ?>/${employeeId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            ...(waToken ? { 'Authorization': 'Bearer ' + waToken } : {})
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ mobile: mobile, save_contact: saveContact })
+                    })
+                        .then(async r => ({ ok: r.ok, data: await r.json() }))
+                        .then(({ ok, data }) => {
+                            if (!ok || !data.status) {
+                                throw new Error(data.message || 'Unable to send WhatsApp message.');
+                            }
+                            return { ...data, savedContact: saveContact };
+                        })
+                        .catch(err => {
+                            Swal.showValidationMessage(err.message || 'Failed to send WhatsApp.');
+                        });
+                },
+                allowOutsideClick: () => !Swal.isLoading()
+            }).then(result => {
+                if (result.isConfirmed && result.value) {
+                    if (result.value.savedContact && typeof triggerFilter === 'function') {
+                        triggerFilter();
+                    }
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'WhatsApp Sent!',
+                        text: result.value.message + (result.value.message_id ? ` (ID: ${result.value.message_id})` : ''),
+                        confirmButtonText: 'OK',
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'hr-btnbg' }
+                    });
+                }
+            });
+        };
 
         // -
         // Permanent Delete Employee

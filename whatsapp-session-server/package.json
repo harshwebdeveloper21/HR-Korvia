@@ -1,0 +1,16 @@
+{
+  "name": "whatsapp-session-server",
+  "version": "1.0.0",
+  "description": "Personal WhatsApp Multi-Device QR Session Bridge for Korvia HR Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

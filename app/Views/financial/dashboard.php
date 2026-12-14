@@ -356,6 +356,9 @@
             <button type="button" class="fd-tab-btn active">Financial Dashboard</button>
             <button type="button" class="fd-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
             <button type="button" class="fd-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
+            <?php if (strtolower((string) ($role ?? session()->get('role') ?? '')) === 'admin' || b2b_has_any_access()): ?>
+                <button type="button" class="fd-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
+            <?php endif; ?>
         </div>
     </div>
 
