@@ -410,6 +410,7 @@ $routes->get("/employee/leave-types", "api\LeaveGroupController::employeeLeaveTy
 $routes->get("/b2b", "api\B2bEmployeeController::dashboard");
 $routes->get("/b2b/dashboard", "api\B2bEmployeeController::dashboard");
 $routes->get("/b2b/companies", "api\B2bEmployeeController::companiesPage");
+$routes->get("/b2b/clients", "api\B2bClientController::index");
 $routes->get("/b2b/employees", "api\B2bEmployeeController::employeesPage");
 $routes->get("/b2b/employees/view/(:num)", "api\B2bEmployeeController::profilePage/$1");
 $routes->get("/b2b/permissions", "api\B2bEmployeeController::permissionsPage");
@@ -1314,6 +1315,14 @@ $routes->group(
 
         $routes->post("b2b/permissions/role", "B2bEmployeeController::updateRolePermission");
         $routes->post("b2b/permissions/user", "B2bEmployeeController::updateUserPermission");
+
+        // B2B Client Management API
+        $routes->get("b2b/clients", "B2bClientController::list");
+        $routes->get("b2b/clients/(:num)", "B2bClientController::show/$1");
+        $routes->post("b2b/clients", "B2bClientController::store");
+        $routes->put("b2b/clients/(:num)", "B2bClientController::update/$1");
+        $routes->post("b2b/clients/(:num)", "B2bClientController::update/$1");
+        $routes->delete("b2b/clients/(:num)", "B2bClientController::delete/$1");
 
         // B2B Route Tracking API
         $routes->get("b2b/tracking/my-status", "B2bTrackingController::myStatus");
