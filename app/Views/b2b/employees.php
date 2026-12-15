@@ -36,11 +36,144 @@
     flex-shrink: 0;
   }
   .b2b-mobile-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 12px;
-    background: #fff;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .b2b-mobile-meta {
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    margin-bottom: 10px;
+  }
+  .b2b-mobile-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .b2b-mobile-actions.single-col {
+    grid-template-columns: 1fr;
+  }
+  .b2b-mobile-actions .btn {
+    width: 100% !important;
+    min-height: 34px !important;
+    padding: 5px 8px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+  .b2b-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .b2b-header-actions .btn {
+    white-space: nowrap;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .b2b-btn-warn-soft {
+    background: rgba(217, 119, 6, 0.09) !important;
+    color: #b45309 !important;
+    border: 1px solid rgba(217, 119, 6, 0.28) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    transition: all 0.15s ease !important;
+  }
+  .b2b-btn-warn-soft:hover {
+    background: #b45309 !important;
+    color: #ffffff !important;
+    border-color: #b45309 !important;
+  }
+  @media (max-width: 767.98px) {
+    .content-wrapper:has(.b2b-emp-page) {
+      padding: 8px 6px 76px 6px !important;
+    }
+    .b2b-emp-page {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+    .b2b-emp-page > [class*="col-"] {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    .b2b-emp-page .b2b-card {
+      border-radius: 10px;
+    }
+    .b2b-emp-page .b2b-card > .card-body {
+      padding: 12px 10px !important;
+    }
+    #empModal,
+    #assignCompanyModal {
+      z-index: 10600 !important;
+    }
+    #empModal .modal-dialog,
+    #assignCompanyModal .modal-dialog {
+      margin: 0.5rem auto 76px auto !important;
+      width: calc(100% - 16px) !important;
+      max-width: 100% !important;
+    }
+    #empModal .modal-content,
+    #assignCompanyModal .modal-content {
+      max-height: calc(100dvh - 90px);
+    }
+    #empModal .modal-body,
+    #assignCompanyModal .modal-body {
+      padding: 12px 14px;
+    }
+    #empModal .form-control,
+    #empModal .form-select,
+    #assignCompanyModal .form-select {
+      font-size: 14px !important;
+      min-height: 38px;
+      border-radius: 8px;
+    }
+    #empModal .modal-footer,
+    #assignCompanyModal .modal-footer {
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    #empModal .modal-footer .btn,
+    #assignCompanyModal .modal-footer .btn {
+      width: 100% !important;
+      margin: 0 !important;
+      min-height: 40px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+  @media (max-width: 575.98px) {
+    .b2b-header-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+    }
+    .b2b-header-actions.single-action {
+      grid-template-columns: 1fr;
+    }
+    .b2b-header-actions .btn,
+    .b2b-header-actions .hr-btnbg {
+      width: 100% !important;
+      padding: 8px 10px !important;
+      font-size: 12.5px !important;
+    }
   }
   #empModal .modal-dialog {
     max-width: 760px !important;
@@ -119,8 +252,26 @@
     color: #6b7280 !important;
     opacity: 1 !important;
   }
-  .b2b-page .hr-select-menu {
-    z-index: 10050 !important;
+  .b2b-page .hr-select-menu,
+  #empModal .hr-select-menu,
+  #assignCompanyModal .hr-select-menu {
+    z-index: 10665 !important;
+    max-height: 220px;
+    overflow-y: auto;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  #empModal .hr-select-wrap.open,
+  #assignCompanyModal .hr-select-wrap.open {
+    position: relative;
+    z-index: 10660 !important;
+  }
+  #empModal .hr-select-trigger,
+  #assignCompanyModal .hr-select-trigger {
+    width: 100%;
+    text-align: left;
   }
   .b2b-soft-badge {
     background: rgba(var(--hr-primary-rgb, 15, 61, 46), 0.10) !important;
@@ -200,19 +351,19 @@
   }
 </style>
 
-<div class="row b2b-page">
+<div class="row b2b-page b2b-emp-page">
   <div class="col-12">
     <div class="card b2b-card">
       <div class="card-body">
         <!-- Header -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 gap-md-3 mb-3 mb-md-4">
           <div>
             <h4 class="fw-bold mb-1">
               <i class="mdi mdi-account-network me-2" style="color: var(--hr-primary, #e66136);"></i>B2B Employee Management
             </h4>
             <p class="text-muted mb-0 small">Manage B2B employees, assign them to B2B branches, track salary &amp; status.</p>
           </div>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="b2b-header-actions <?= empty($canManageEmp) ? 'single-action' : '' ?>">
             <a href="<?= base_url('/b2b/dashboard') ?>" class="btn b2b-btn-soft">
               <i class="mdi mdi-view-dashboard"></i> Dashboard
             </a>
@@ -225,12 +376,17 @@
         </div>
 
         <!-- Filters -->
-        <div class="row g-2 mb-3">
-          <div class="col-12 col-md-4 col-lg-3">
+        <div class="row g-2 mb-3 align-items-center">
+          <div class="col-10 col-md-10 col-lg-3">
             <div class="input-group b2b-search-group">
               <span class="input-group-text"><i class="mdi mdi-magnify"></i></span>
               <input type="text" id="empSearch" class="form-control" placeholder="Search ID, name, email, mobile...">
             </div>
+          </div>
+          <div class="col-2 col-md-2 col-lg-1 order-lg-last d-grid">
+            <button type="button" id="btnResetFilters" class="btn b2b-btn-soft" style="height:38px;padding:0!important;" title="Reset Filters">
+              <i class="mdi mdi-refresh"></i>
+            </button>
           </div>
           <div class="col-6 col-md-3 col-lg-2">
             <select id="filterBranch" class="form-select">
@@ -250,7 +406,7 @@
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="col-6 col-md-2 col-lg-2">
+          <div class="col-6 col-md-3 col-lg-2">
             <select id="filterDesignation" class="form-select">
               <option value="">All Designations</option>
               <?php foreach ($designations as $des): ?>
@@ -258,17 +414,12 @@
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="col-6 col-md-2 col-lg-2">
+          <div class="col-6 col-md-3 col-lg-2">
             <select id="filterStatus" class="form-select">
               <option value="">All Status</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
-          </div>
-          <div class="col-12 col-lg-1 d-grid">
-            <button type="button" id="btnResetFilters" class="btn b2b-btn-soft" style="height:38px;" title="Reset Filters">
-              <i class="mdi mdi-refresh"></i>
-            </button>
           </div>
         </div>
 
@@ -608,28 +759,54 @@
 
         mobileList.innerHTML = rows.map(emp => {
           const fullName = [emp.first_name, emp.last_name].filter(Boolean).join(' ');
+          const initials = ((emp.first_name || 'B')[0] + (emp.last_name || '')[0]).toUpperCase();
           const active   = (emp.status || 'active') === 'active';
           return `
             <div class="b2b-mobile-card">
               <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div>
-                  <span class="badge bg-light text-dark border me-1">${escHtml(emp.employee_code)}</span>
-                  <span class="badge ${active ? 'bg-success' : 'bg-secondary'}">${active ? 'Active' : 'Inactive'}</span>
-                  <h6 class="fw-bold mb-0 mt-1">${escHtml(fullName)}</h6>
-                  <small class="text-muted">${escHtml(emp.email)} • ${escHtml(emp.mobile || '')}</small>
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <span class="b2b-emp-avatar">${escHtml(initials)}</span>
+                  <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                      <span class="fw-bold text-dark text-truncate">${escHtml(fullName)}</span>
+                      <span class="badge bg-light text-dark border" style="font-size:10.5px;">${escHtml(emp.employee_code)}</span>
+                    </div>
+                    <div class="small text-muted text-truncate">
+                      <a href="mailto:${escHtml(emp.email)}" class="text-muted text-decoration-none">${escHtml(emp.email)}</a>
+                    </div>
+                  </div>
+                </div>
+                <span class="b2b-status-pill flex-shrink-0 ${active ? 'is-active' : 'is-inactive'}" style="font-size:11px;padding:3px 9px;">${active ? 'Active' : 'Inactive'}</span>
+              </div>
+
+              <div class="b2b-mobile-meta">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <span class="text-truncate"><i class="mdi mdi-office-building-outline text-muted me-1"></i><strong>${escHtml(emp.branch_name || emp.company_name || 'Unassigned')}</strong></span>
+                  ${emp.mobile ? `<a href="tel:${escHtml(emp.mobile)}" class="text-decoration-none fw-semibold text-dark text-nowrap"><i class="mdi mdi-phone-outline text-success me-1"></i>${escHtml(emp.mobile)}</a>` : ''}
+                </div>
+                <div class="text-muted text-truncate mb-1">
+                  <i class="mdi mdi-briefcase-outline me-1"></i>${escHtml(emp.department_name || '—')} &bull; ${escHtml(emp.designation_name || '—')}
+                </div>
+                <div class="d-flex justify-content-between align-items-center text-muted">
+                  <span><i class="mdi mdi-calendar-outline me-1"></i>${formatDateDisplay(emp.joining_date)}</span>
+                  <span class="fw-semibold text-dark">${formatSalaryDisplay(emp)}</span>
                 </div>
               </div>
-              <div class="small mb-2">
-                <div><strong>B2B Branch:</strong> ${escHtml(emp.branch_name || emp.company_name || 'Unassigned')}</div>
-                <div><strong>Dept / Role:</strong> ${escHtml(emp.department_name || '—')} / ${escHtml(emp.designation_name || '—')}</div>
-                <div><strong>Joined:</strong> ${formatDateDisplay(emp.joining_date)} • <strong>Salary:</strong> ${formatSalaryDisplay(emp)}</div>
-              </div>
-              <div class="d-flex flex-wrap gap-1 pt-2 border-top">
-                <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="btn b2b-btn-soft btn-sm py-1 px-2">View</a>
+
+              <div class="b2b-mobile-actions ${!canManageEmp ? 'single-col' : ''}">
+                <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="btn b2b-btn-soft btn-sm">
+                  <i class="mdi mdi-eye-outline"></i> View
+                </a>
                 ${canManageEmp ? `
-                  <button type="button" class="btn b2b-btn-soft btn-sm py-1 px-2 btn-edit-emp" data-id="${emp.id}">Edit</button>
-                  <button type="button" class="btn b2b-btn-soft btn-sm py-1 px-2 btn-assign-emp" data-id="${emp.id}">Assign Branch</button>
-                  <button type="button" class="btn b2b-btn-soft btn-sm py-1 px-2 btn-toggle-emp" data-id="${emp.id}" data-status="${emp.status}">${active ? 'Deactivate' : 'Activate'}</button>
+                  <button type="button" class="btn b2b-btn-soft btn-sm btn-edit-emp" data-id="${emp.id}">
+                    <i class="mdi mdi-pencil-outline"></i> Edit
+                  </button>
+                  <button type="button" class="btn b2b-btn-soft btn-sm btn-assign-emp" data-id="${emp.id}">
+                    <i class="mdi mdi-office-building-cog-outline"></i> Assign Branch
+                  </button>
+                  <button type="button" class="btn ${active ? 'b2b-btn-warn-soft' : 'b2b-btn-soft'} btn-sm btn-toggle-emp" data-id="${emp.id}" data-status="${emp.status}">
+                    <i class="mdi ${active ? 'mdi-account-off-outline' : 'mdi-account-check-outline'}"></i> ${active ? 'Deactivate' : 'Activate'}
+                  </button>
                 ` : ''}
               </div>
             </div>`;
@@ -779,11 +956,7 @@
               return;
             }
             Swal.fire({ icon: 'success', title: 'Updated', text: data.message, timer: 1400, showConfirmButton: false });
-            if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
-  }
-
-  loadEmployees();
+            loadEmployees();
           });
       });
       return;
@@ -814,11 +987,7 @@
               return;
             }
             Swal.fire({ icon: 'success', title: 'Deleted', text: data.message, timer: 1400, showConfirmButton: false });
-            if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
-  }
-
-  loadEmployees();
+            loadEmployees();
           });
       });
     }
@@ -872,11 +1041,7 @@
         }
         $('#empModal').modal('hide');
         Swal.fire({ icon: 'success', title: 'Success', text: data.message, timer: 1600, showConfirmButton: false });
-        if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
-  }
-
-  loadEmployees();
+        loadEmployees();
       })
       .catch(() => {
         btn.disabled = false;
@@ -906,11 +1071,7 @@
         }
         $('#assignCompanyModal').modal('hide');
         Swal.fire({ icon: 'success', title: 'Assigned', text: data.message, timer: 1400, showConfirmButton: false });
-        if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
-  }
-
-  loadEmployees();
+        loadEmployees();
       });
   });
 
@@ -928,15 +1089,11 @@
       el.value = '';
       refreshSelectUI(el);
     });
-    if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
-  }
-
-  loadEmployees();
+    loadEmployees();
   });
 
   if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select');
+    window.enhanceKorviaSelect('.b2b-page select, #empModal select, #assignCompanyModal select');
   }
 
   loadEmployees();

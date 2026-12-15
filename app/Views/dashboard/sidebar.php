@@ -360,14 +360,8 @@ $isEmployee = ($role === 'employee');
                   <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.manage')): ?>
                     <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/employees') ?>">Manage Staff</a></li>
                   <?php endif; ?>
-                  <?php if ($isAdmin || b2b_can('b2b.routes')): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/route-tracking') ?>">Route Tracking</a></li>
-                  <?php endif; ?>
-                  <?php if ($isAdmin || b2b_can('b2b.duty')): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/my-route') ?>">Duty Check-In</a></li>
-                  <?php endif; ?>
-                  <?php if ($isAdmin): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/permissions') ?>">Permissions</a></li>
+                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.companies') || b2b_can('b2b.manage')): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/clients') ?>">Client Management</a></li>
                   <?php endif; ?>
                 </ul>
               </div>
