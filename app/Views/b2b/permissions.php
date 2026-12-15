@@ -45,7 +45,7 @@
             <h4 class="card-title mb-1 fw-bold">
               <i class="mdi mdi-shield-account me-2" style="color: var(--hr-primary, #e66136);"></i>B2B Module Access &amp; Permissions
             </h4>
-            <small class="text-muted">Control which roles and individual HR, Managers, and Employees can view B2B modules, routes, and B2B Duty Check-In &amp; Route Tracking.</small>
+            <small class="text-muted">Control which roles and individual HR, Managers, and Employees can view B2B Staff and manage B2B Clients. Linked B2B Staff automatically get Client Management (own clients) and view-only access to their own B2B Staff profile unless explicitly denied below.</small>
           </div>
           <a href="<?= base_url('/b2b/dashboard') ?>" class="btn b2b-btn-soft">
             <i class="mdi mdi-arrow-left"></i> Back to B2B Dashboard

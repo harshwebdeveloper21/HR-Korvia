@@ -30,6 +30,7 @@ class B2bClientModel extends Model
         'additional_notes',
         'status',
         'created_by',
+        'department_id',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -49,6 +50,18 @@ class B2bClientModel extends Model
         try {
             $db = \Config\Database::connect();
             if ($db->tableExists('b2b_clients')) {
+                if (!$db->fieldExists('department_id', 'b2b_clients')) {
+                    $forge = \Config\Database::forge();
+                    $forge->addColumn('b2b_clients', [
+                        'department_id' => [
+                            'type'       => 'INT',
+                            'constraint' => 11,
+                            'unsigned'   => true,
+                            'null'       => true,
+                            'after'      => 'created_by',
+                        ],
+                    ]);
+                }
                 return;
             }
 
@@ -71,6 +84,7 @@ class B2bClientModel extends Model
                 'additional_notes'    => ['type' => 'TEXT', 'null' => true],
                 'status'              => ['type' => 'ENUM', 'constraint' => ['active', 'inactive'], 'default' => 'active'],
                 'created_by'          => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'null' => true],
+                'department_id'       => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'null' => true],
                 'created_at'          => ['type' => 'DATETIME', 'null' => true],
                 'updated_at'          => ['type' => 'DATETIME', 'null' => true],
                 'deleted_at'          => ['type' => 'DATETIME', 'null' => true],
@@ -82,6 +96,7 @@ class B2bClientModel extends Model
             $forge->addKey('product_category');
             $forge->addKey('city');
             $forge->addKey('status');
+            $forge->addKey('department_id');
             $forge->createTable('b2b_clients', true);
         } catch (\Throwable $e) {
             log_message('error', 'Failed to ensure b2b_clients table: ' . $e->getMessage());

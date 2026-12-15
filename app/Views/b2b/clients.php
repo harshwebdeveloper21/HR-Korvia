@@ -307,6 +307,32 @@
     color: var(--hr-on-primary, #ffffff) !important;
     border-color: var(--hr-primary, #0b3d2e) !important;
   }
+  .b2b-dept-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .b2b-dept-chip {
+    border: 1px solid rgba(var(--hr-primary-rgb, 11, 61, 46), 0.25);
+    background: #ffffff;
+    color: var(--hr-primary-text, #0b3d2e);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .b2b-dept-chip:hover,
+  .b2b-dept-chip.active {
+    background: var(--hr-primary, #0b3d2e);
+    color: var(--hr-on-primary, #ffffff);
+    border-color: var(--hr-primary, #0b3d2e);
+  }
   .b2b-mobile-card {
     border: 1px solid #e5e7eb;
     border-radius: 12px;
@@ -353,9 +379,14 @@
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-      <h4 class="mb-0 fw-bold text-dark">
-        <i class="mdi mdi-account-tie me-1" style="color: var(--hr-primary, #0b3d2e);"></i> B2B Client Management
-      </h4>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <h4 class="mb-0 fw-bold text-dark">
+          <i class="mdi mdi-account-tie me-1" style="color: var(--hr-primary, #0b3d2e);"></i> B2B Client Management
+        </h4>
+        <?php if (!empty($isOwnScope)): ?>
+          <span class="badge bg-success-subtle text-success border border-success-subtle">My Added Clients</span>
+        <?php endif; ?>
+      </div>
       <small class="text-muted">Manage B2B clients, contact details, locations, and client-wise product information.</small>
     </div>
     <div class="b2b-header-actions <?= empty($canManageClients) ? 'single-action' : '' ?>">
@@ -413,14 +444,34 @@
   <!-- Search & Filters -->
   <div class="card b2b-card mb-3">
     <div class="card-body py-3">
+      <?php if (!empty($isAdminOrHr)): ?>
+        <div class="b2b-dept-bar mb-2 pb-2 border-bottom" id="deptChipBar">
+          <span class="small fw-semibold text-muted me-1"><i class="mdi mdi-briefcase-outline"></i> Department:</span>
+          <button type="button" class="b2b-dept-chip active" data-dept="">All Departments</button>
+          <?php foreach ($departments ?? [] as $dept): ?>
+            <button type="button" class="b2b-dept-chip" data-dept="<?= (int) $dept['id'] ?>"><?= esc($dept['department_name']) ?></button>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
       <div class="row g-2 align-items-end">
-        <div class="col-md-4">
+        <div class="<?= !empty($isAdminOrHr) ? 'col-md-3' : 'col-md-4' ?>">
           <label class="form-label small fw-semibold mb-1">Search Clients</label>
           <div class="input-group input-group-sm b2b-search-group">
             <span class="input-group-text"><i class="mdi mdi-magnify"></i></span>
             <input type="text" class="form-control" id="filterSearch" placeholder="Name, company, phone, email, product...">
           </div>
         </div>
+        <?php if (!empty($isAdminOrHr)): ?>
+          <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">Department</label>
+            <select class="form-select form-select-sm" id="filterDepartment">
+              <option value="">All Departments</option>
+              <?php foreach ($departments ?? [] as $dept): ?>
+                <option value="<?= (int) $dept['id'] ?>"><?= esc($dept['department_name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        <?php endif; ?>
         <div class="col-6 col-md-2">
           <label class="form-label small fw-semibold mb-1">Product Category</label>
           <select class="form-select form-select-sm" id="filterCategory">
@@ -441,8 +492,8 @@
             <option value="inactive">Inactive</option>
           </select>
         </div>
-        <div class="col-6 col-md-2 d-flex gap-2">
-          <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="btnResetFilters">
+        <div class="col-6 col-md-<?= !empty($isAdminOrHr) ? '1' : '2' ?> d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="btnResetFilters" title="Reset Filters">
             <i class="mdi mdi-refresh"></i> Reset
           </button>
         </div>
@@ -575,6 +626,17 @@
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
+              <?php if (!empty($isAdminOrHr)): ?>
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="department_id">Department</label>
+                  <select class="form-select" id="department_id" name="department_id">
+                    <option value="">Auto / Staff Department</option>
+                    <?php foreach ($departments ?? [] as $dept): ?>
+                      <option value="<?= (int) $dept['id'] ?>"><?= esc($dept['department_name']) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+              <?php endif; ?>
               <div class="col-12">
                 <label class="form-label" for="product_description">Product Description</label>
                 <textarea class="form-control" id="product_description" name="product_description" rows="2" placeholder="Describe the product or scope..."></textarea>
@@ -624,8 +686,9 @@
 
 <script>
 (function () {
-  const canManage = <?= !empty($canManageClients) ? 'true' : 'false' ?>;
-  const apiBase   = '<?= base_url('/api/b2b/clients') ?>';
+  const canManage   = <?= !empty($canManageClients) ? 'true' : 'false' ?>;
+  const isAdminOrHr = <?= !empty($isAdminOrHr) ? 'true' : 'false' ?>;
+  const apiBase     = '<?= base_url('/api/b2b/clients') ?>';
   const csrfName  = '<?= csrf_token() ?>';
   let csrfHash    = '<?= csrf_hash() ?>';
   let clientsDT   = null;
@@ -775,7 +838,8 @@
           </td>
           <td>
             <div class="fw-semibold text-dark">${esc(c.company_name)}</div>
-            ${c.contact_person_name ? `<small class="text-muted"><i class="mdi mdi-account-outline"></i> ${esc(c.contact_person_name)}</small>` : '<small class="text-muted">-</small>'}
+            ${c.contact_person_name ? `<small class="text-muted d-block"><i class="mdi mdi-account-outline"></i> ${esc(c.contact_person_name)}</small>` : ''}
+            ${isAdminOrHr && (c.department_name || c.owner_name) ? `<div class="mt-1 d-flex flex-wrap gap-1 align-items-center">${c.department_name ? `<button type="button" class="badge bg-light text-dark border btn-client-dept-pick" style="cursor:pointer;" data-dept="${esc(c.effective_department_id || '')}" title="Filter by Department"><i class="mdi mdi-briefcase-outline"></i> ${esc(c.department_name)}</button>` : ''}${c.owner_name ? `<small class="text-muted">by ${esc(c.owner_name)}</small>` : ''}</div>` : ''}
           </td>
           <td>
             <div><i class="mdi mdi-phone-outline text-muted"></i> ${esc(c.mobile_number)}</div>
@@ -807,6 +871,7 @@
           <div class="small mb-1 text-dark"><i class="mdi mdi-account-outline text-muted me-1"></i>${esc(c.contact_person_name || '-')} &bull; <a href="tel:${esc(c.mobile_number)}" class="text-decoration-none fw-semibold text-dark">${esc(c.mobile_number)}</a></div>
           ${c.email_address ? `<div class="small mb-1 text-truncate"><i class="mdi mdi-email-outline text-muted me-1"></i><a href="mailto:${esc(c.email_address)}" class="text-decoration-none text-muted">${esc(c.email_address)}</a></div>` : ''}
           <div class="small mb-1 text-muted"><i class="mdi mdi-map-marker-outline me-1"></i>${esc(locationText)}</div>
+          ${isAdminOrHr && (c.department_name || c.owner_name) ? `<div class="small mb-1 text-muted"><i class="mdi mdi-briefcase-outline me-1"></i>${esc(c.department_name || '-')}${c.owner_name ? ` &bull; Added by ${esc(c.owner_name)}` : ''}</div>` : ''}
           <div class="small mb-2"><i class="mdi mdi-package-variant-closed text-muted me-1"></i><strong>${esc(c.product_name)}</strong> ${c.product_category ? `<span class="badge bg-light text-dark border ms-1">${esc(c.product_category)}</span>` : ''}</div>
           <div class="d-flex gap-2 border-top pt-2 mt-2">
             <button type="button" class="btn b2b-btn-soft btn-sm flex-fill btn-view-client" data-id="${c.id}"><i class="mdi mdi-eye-outline"></i> View</button>
@@ -835,15 +900,17 @@
 
   function loadClients() {
     const params = new URLSearchParams();
-    const search   = $('#filterSearch').val().trim();
-    const category = $('#filterCategory').val();
-    const city     = $('#filterCity').val();
-    const status   = $('#filterStatus').val();
+    const search       = $('#filterSearch').val().trim();
+    const category     = $('#filterCategory').val();
+    const city         = $('#filterCity').val();
+    const status       = $('#filterStatus').val();
+    const departmentId = $('#filterDepartment').length ? $('#filterDepartment').val() : '';
 
     if (search) params.set('search', search);
     if (category) params.set('category', category);
     if (city) params.set('city', city);
     if (status) params.set('status', status);
+    if (departmentId) params.set('department_id', departmentId);
 
     fetch(`${apiBase}?${params.toString()}`, { headers: authHeaders(false) })
       .then(res => res.json())
@@ -904,6 +971,9 @@
         $('#product_description').val(c.product_description || '');
         $('#additional_notes').val(c.additional_notes || '');
         $('#status').val(c.status || 'active');
+        if ($('#department_id').length) {
+          $('#department_id').val(c.department_id || '');
+        }
 
         $('#clientModalTitle').html('<i class="mdi mdi-pencil-outline me-1"></i> Edit Client');
         $('#btnSaveClient').html('<i class="mdi mdi-content-save-outline me-1"></i> Update Client');
@@ -1000,6 +1070,7 @@
       product_description: $('#product_description').val().trim(),
       additional_notes:    $('#additional_notes').val().trim(),
       status:              $('#status').val(),
+      ...( $('#department_id').length ? { department_id: $('#department_id').val() } : {} ),
       [csrfName]:          csrfHash
     };
 
@@ -1072,12 +1143,33 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(loadClients, 300);
   });
-  $('#filterCategory, #filterCity, #filterStatus').on('change', loadClients);
+  $('#filterCategory, #filterCity, #filterStatus, #filterDepartment').on('change', function () {
+    if (this.id === 'filterDepartment') {
+      const val = String($(this).val() || '');
+      $('#deptChipBar .b2b-dept-chip').removeClass('active');
+      $(`#deptChipBar .b2b-dept-chip[data-dept="${val}"]`).addClass('active');
+    }
+    loadClients();
+  });
+  $(document).on('click', '#deptChipBar .b2b-dept-chip, .btn-client-dept-pick', function () {
+    const dept = String($(this).data('dept') || '');
+    $('#deptChipBar .b2b-dept-chip').removeClass('active');
+    $(`#deptChipBar .b2b-dept-chip[data-dept="${dept}"]`).addClass('active');
+    if ($('#filterDepartment').length) {
+      $('#filterDepartment').val(dept);
+    }
+    loadClients();
+  });
   $('#btnResetFilters').on('click', function () {
     $('#filterSearch').val('');
     $('#filterCategory').val('');
     $('#filterCity').val('');
     $('#filterStatus').val('');
+    if ($('#filterDepartment').length) {
+      $('#filterDepartment').val('');
+    }
+    $('#deptChipBar .b2b-dept-chip').removeClass('active');
+    $('#deptChipBar .b2b-dept-chip[data-dept=""]').addClass('active');
     loadClients();
   });
 

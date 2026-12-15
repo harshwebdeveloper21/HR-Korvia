@@ -349,6 +349,32 @@
       overflow: visible !important;
     }
   }
+  .b2b-dept-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .b2b-dept-chip {
+    border: 1px solid rgba(var(--hr-primary-rgb, 15, 61, 46), 0.24);
+    background: #ffffff;
+    color: var(--hr-primary-text, #0f3d2e);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .b2b-dept-chip:hover,
+  .b2b-dept-chip.active {
+    background: var(--hr-primary, #0f3d2e);
+    color: var(--hr-on-primary, #ffffff);
+    border-color: var(--hr-primary, #0f3d2e);
+  }
 </style>
 
 <div class="row b2b-page b2b-emp-page">
@@ -358,9 +384,14 @@
         <!-- Header -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 gap-md-3 mb-3 mb-md-4">
           <div>
-            <h4 class="fw-bold mb-1">
-              <i class="mdi mdi-account-network me-2" style="color: var(--hr-primary, #e66136);"></i>B2B Employee Management
-            </h4>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h4 class="fw-bold mb-1">
+                <i class="mdi mdi-account-network me-2" style="color: var(--hr-primary, #e66136);"></i>B2B Employee Management
+              </h4>
+              <?php if (!empty($isSelfViewOnly)): ?>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Own Profile (View Only)</span>
+              <?php endif; ?>
+            </div>
             <p class="text-muted mb-0 small">Manage B2B employees, assign them to B2B branches, track salary &amp; status.</p>
           </div>
           <div class="b2b-header-actions <?= empty($canManageEmp) ? 'single-action' : '' ?>">
@@ -374,6 +405,16 @@
             <?php endif; ?>
           </div>
         </div>
+
+        <?php if (!empty($isAdminOrHr)): ?>
+          <div class="b2b-dept-bar mb-3 pb-2 border-bottom" id="empDeptChipBar">
+            <span class="small fw-semibold text-muted me-1"><i class="mdi mdi-briefcase-outline"></i> Department:</span>
+            <button type="button" class="b2b-dept-chip active" data-dept="">All Departments</button>
+            <?php foreach ($departments as $d): ?>
+              <button type="button" class="b2b-dept-chip" data-dept="<?= (int) $d['id'] ?>"><?= esc($d['department_name']) ?></button>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
 
         <!-- Filters -->
         <div class="row g-2 mb-3 align-items-center">
@@ -725,7 +766,11 @@
                 <span class="badge b2b-soft-badge">${escHtml(emp.branch_name || emp.company_name || 'Unassigned')}</span>
               </td>
               <td>
-                <div class="small fw-medium">${escHtml(emp.department_name || '—')}</div>
+                <div class="small fw-medium">
+                  ${emp.department_id
+                    ? `<button type="button" class="btn btn-link p-0 text-dark fw-semibold text-decoration-none btn-emp-dept-pick" data-dept="${escHtml(emp.department_id)}" title="Filter by Department">${escHtml(emp.department_name || '—')}</button>`
+                    : escHtml(emp.department_name || '—')}
+                </div>
                 <small class="text-muted">${escHtml(emp.designation_name || '—')}</small>
               </td>
               <td class="small">${formatDateDisplay(emp.joining_date)}</td>
@@ -1080,7 +1125,30 @@
     searchTimer = setTimeout(loadEmployees, 280);
   });
   ['filterBranch', 'filterDepartment', 'filterDesignation', 'filterStatus'].forEach(id => {
-    document.getElementById(id).addEventListener('change', loadEmployees);
+    document.getElementById(id).addEventListener('change', function () {
+      if (id === 'filterDepartment') {
+        const val = String(this.value || '');
+        document.querySelectorAll('#empDeptChipBar .b2b-dept-chip').forEach(btn => {
+          btn.classList.toggle('active', String(btn.dataset.dept || '') === val);
+        });
+      }
+      loadEmployees();
+    });
+  });
+  document.addEventListener('click', function (e) {
+    const deptBtn = e.target.closest('#empDeptChipBar .b2b-dept-chip, .btn-emp-dept-pick');
+    if (deptBtn) {
+      const val = String(deptBtn.dataset.dept || '');
+      const sel = document.getElementById('filterDepartment');
+      if (sel) {
+        sel.value = val;
+        refreshSelectUI(sel);
+      }
+      document.querySelectorAll('#empDeptChipBar .b2b-dept-chip').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.dept || '') === val);
+      });
+      loadEmployees();
+    }
   });
   document.getElementById('btnResetFilters').addEventListener('click', function () {
     document.getElementById('empSearch').value = '';
@@ -1088,6 +1156,9 @@
       const el = document.getElementById(id);
       el.value = '';
       refreshSelectUI(el);
+    });
+    document.querySelectorAll('#empDeptChipBar .b2b-dept-chip').forEach(btn => {
+      btn.classList.toggle('active', String(btn.dataset.dept || '') === '');
     });
     loadEmployees();
   });

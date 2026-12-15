@@ -117,6 +117,40 @@ class B2bEmployeeController extends ResourceController
         return $row;
     }
 
+    /**
+     * Resolve staff visibility scope:
+     * - Admin, HR, or b2b.manage holders: see all (filterable by department)
+     * - Department Manager (non-admin/hr): scoped to own department
+     * - B2B Staff: view-only on own b2b_employees row
+     */
+    private function resolveStaffScope(?object $user): array
+    {
+        $role = strtolower(trim((string) ($user->role ?? 'employee')));
+        $uid  = (int) ($user->sub ?? $user->id ?? 0);
+
+        if (in_array($role, ['admin', 'hr'], true) || b2b_can('b2b.manage', $user)) {
+            return ['mode' => 'all', 'employee_id' => 0, 'department_id' => 0, 'is_admin_hr' => true];
+        }
+
+        if ($role === 'department_manager') {
+            $db     = \Config\Database::connect();
+            $uRow   = $db->table('users')->select('department_id')->where('id', $uid)->get()->getRowArray();
+            $uiRow  = $db->table('user_info')->select('department_id')->where('user_id', $uid)->get()->getRowArray();
+            $linked = b2b_get_linked_employee($user);
+            $deptId = (int) ($linked['department_id'] ?? $uiRow['department_id'] ?? $uRow['department_id'] ?? 0);
+            if ($deptId > 0) {
+                return ['mode' => 'department', 'employee_id' => 0, 'department_id' => $deptId, 'is_admin_hr' => false];
+            }
+        }
+
+        $linked = b2b_get_linked_employee($user);
+        if ($linked && !empty($linked['id'])) {
+            return ['mode' => 'self', 'employee_id' => (int) $linked['id'], 'department_id' => (int) ($linked['department_id'] ?? 0), 'is_admin_hr' => false];
+        }
+
+        return ['mode' => 'none', 'employee_id' => 0, 'department_id' => 0, 'is_admin_hr' => false];
+    }
+
     // =========================================================================
     // PAGE VIEWS
     // =========================================================================
@@ -138,7 +172,15 @@ class B2bEmployeeController extends ResourceController
             $month = date('Y-m');
         }
 
-        $summary = $this->employeeModel->getRichDashboardData($branchId, $employeeId, $month);
+        $scope = $this->resolveStaffScope($user);
+        $onlyEmpId  = $scope['mode'] === 'self' ? (int) $scope['employee_id'] : ($scope['mode'] === 'none' ? -1 : null);
+        $onlyDeptId = $scope['mode'] === 'department' ? (int) $scope['department_id'] : null;
+
+        if ($onlyEmpId === -1) {
+            $summary = $this->employeeModel->getRichDashboardData(0, -1, $month, -1, null);
+        } else {
+            $summary = $this->employeeModel->getRichDashboardData($branchId, $employeeId, $month, $onlyEmpId, $onlyDeptId);
+        }
         $summary = $this->sanitizeDashboardSalaries($summary, $user);
 
         // Last 12 months + next 1 month selector
@@ -222,6 +264,8 @@ class B2bEmployeeController extends ResourceController
             return redirect()->to('/dashboard')->with('error', 'You do not have permission to view B2B Employees.');
         }
 
+        $scope        = $this->resolveStaffScope($user);
+        $isSelfView   = ($scope['mode'] === 'self' || $scope['mode'] === 'none');
         $branches     = (new BranchModel())->where('deleted_at IS NULL')->where('status', 'active')->orderBy('name', 'ASC')->findAll();
         $companies    = $this->companyModel->where('deleted_at IS NULL')->orderBy('company_name', 'ASC')->findAll();
         $departments  = (new DepartmentModel())->orderBy('department_name', 'ASC')->findAll();
@@ -240,6 +284,8 @@ class B2bEmployeeController extends ResourceController
             'canManageEmp'     => b2b_can('b2b.manage', $user),
             'canManageComp'    => b2b_can('b2b.companies', $user),
             'canViewSalary'    => can_view_salary(null, $user),
+            'isAdminOrHr'      => !empty($scope['is_admin_hr']),
+            'isSelfViewOnly'   => $isSelfView,
         ]);
     }
 
@@ -259,6 +305,14 @@ class B2bEmployeeController extends ResourceController
         $emp = $this->employeeModel->getEmployeeProfile((int) $id);
         if (!$emp) {
             return redirect()->to('/b2b/employees')->with('error', 'B2B Employee not found.');
+        }
+
+        $scope = $this->resolveStaffScope($user);
+        if ($scope['mode'] === 'none' || ($scope['mode'] === 'self' && (int) $emp['id'] !== (int) $scope['employee_id'])) {
+            return redirect()->to('/b2b/employees')->with('error', 'You can only view your own B2B profile.');
+        }
+        if ($scope['mode'] === 'department' && (int) ($emp['department_id'] ?? 0) !== (int) $scope['department_id']) {
+            return redirect()->to('/b2b/employees')->with('error', 'You can only view staff in your own department.');
         }
 
         $canViewSalary = can_view_salary(null, $user);
@@ -361,7 +415,15 @@ class B2bEmployeeController extends ResourceController
         $employeeId = (int) ($this->request->getGet('employee_id') ?? 0);
         $month      = trim((string) ($this->request->getGet('month') ?? date('Y-m')));
 
-        $summary = $this->employeeModel->getRichDashboardData($branchId, $employeeId, $month);
+        $scope = $this->resolveStaffScope($user);
+        $onlyEmpId  = $scope['mode'] === 'self' ? (int) $scope['employee_id'] : ($scope['mode'] === 'none' ? -1 : null);
+        $onlyDeptId = $scope['mode'] === 'department' ? (int) $scope['department_id'] : null;
+
+        if ($onlyEmpId === -1) {
+            $summary = $this->employeeModel->getRichDashboardData(0, -1, $month, -1, null);
+        } else {
+            $summary = $this->employeeModel->getRichDashboardData($branchId, $employeeId, $month, $onlyEmpId, $onlyDeptId);
+        }
         $summary = $this->sanitizeDashboardSalaries($summary, $user);
         $summary['can_view_salary'] = can_view_salary(null, $user);
 
@@ -651,6 +713,7 @@ class B2bEmployeeController extends ResourceController
             return $this->failForbidden('Forbidden: You do not have permission to view B2B employees.');
         }
 
+        $scope   = $this->resolveStaffScope($user);
         $filters = [
             'search'         => trim((string) ($this->request->getGet('search') ?? '')),
             'branch_id'      => (int) ($this->request->getGet('branch_id') ?? 0),
@@ -659,6 +722,15 @@ class B2bEmployeeController extends ResourceController
             'designation_id' => (int) ($this->request->getGet('designation_id') ?? 0),
             'status'         => trim((string) ($this->request->getGet('status') ?? '')),
         ];
+
+        if ($scope['mode'] === 'none') {
+            return $this->respond(['status' => true, 'data' => []]);
+        }
+        if ($scope['mode'] === 'self') {
+            $filters['only_employee_id'] = (int) $scope['employee_id'];
+        } elseif ($scope['mode'] === 'department') {
+            $filters['department_id'] = (int) $scope['department_id'];
+        }
 
         $rows = $this->employeeModel->getEmployeesList($filters);
         foreach ($rows as $idx => $emp) {
@@ -687,6 +759,14 @@ class B2bEmployeeController extends ResourceController
         $emp = $this->employeeModel->getEmployeeProfile((int) $id);
         if (!$emp) {
             return $this->failNotFound('B2B Employee not found.');
+        }
+
+        $scope = $this->resolveStaffScope($user);
+        if ($scope['mode'] === 'none' || ($scope['mode'] === 'self' && (int) $emp['id'] !== (int) $scope['employee_id'])) {
+            return $this->failForbidden('Forbidden: You can only view your own B2B profile.');
+        }
+        if ($scope['mode'] === 'department' && (int) ($emp['department_id'] ?? 0) !== (int) $scope['department_id']) {
+            return $this->failForbidden('Forbidden: Access restricted to your department.');
         }
 
         return $this->respond([

@@ -9,10 +9,42 @@ if (!function_exists('b2b_permission_keys')) {
         return [
             'b2b.view'      => 'View B2B Dashboard & Employee Profiles',
             'b2b.manage'    => 'Add, Edit, Assign, Activate/Deactivate & Delete B2B Employees',
-            'b2b.companies' => 'Add, Edit & Delete B2B Companies',
-            'b2b.routes'    => 'View B2B Employee Route Tracking & Live Map',
-            'b2b.duty'      => 'B2B Duty Check-In & Route Tracking (My Duty Tracking)',
+            'b2b.companies' => 'Manage B2B Client Management (Add, Edit & Delete Clients)',
         ];
+    }
+}
+
+if (!function_exists('b2b_get_linked_employee')) {
+    /**
+     * Resolve the logged-in portal user's active b2b_employees row (matched by user_id or email).
+     */
+    function b2b_get_linked_employee(?object $actingUser = null): ?array
+    {
+        if (!function_exists('salary_resolve_acting_user')) {
+            helper('salary_permission_helper');
+        }
+
+        $user = salary_resolve_acting_user($actingUser);
+        if (!$user) {
+            return null;
+        }
+
+        $userId = (int) ($user->sub ?? $user->id ?? 0);
+        if ($userId <= 0) {
+            return null;
+        }
+
+        static $empCache = [];
+        if (array_key_exists($userId, $empCache)) {
+            return $empCache[$userId];
+        }
+
+        try {
+            $model = new \App\Models\B2bEmployeeModel();
+            return $empCache[$userId] = $model->findByAuthUser($user);
+        } catch (\Throwable $e) {
+            return $empCache[$userId] = null;
+        }
     }
 }
 
@@ -26,10 +58,7 @@ if (!function_exists('b2b_role_default_allowed')) {
         if ($role === 'admin' || $role === 'hr') {
             return true;
         }
-        if ($role === 'branch_admin' && $permissionKey === 'b2b.routes') {
-            return true;
-        }
-        if ($role === 'department_manager' && $permissionKey === 'b2b.duty') {
+        if ($role === 'department_manager' && in_array($permissionKey, ['b2b.view', 'b2b.companies'], true)) {
             return true;
         }
         return false;
@@ -40,10 +69,11 @@ if (!function_exists('b2b_can')) {
     /**
      * Check whether the acting user is permitted for a B2B permission key.
      *
-     * Rules (mirrors salary_permission_helper):
+     * Rules:
      * - Super Admin ('admin') always has full access.
-     * - User-wise override in `user_permissions` ('allow' / 'deny') overrides role default.
-     * - Falls back to `role_permissions` for $permissionKey (HR defaults true if row absent).
+     * - User-wise override in `user_permissions` ('allow' / 'deny') overrides defaults.
+     * - Linked B2B Staff directly get Client Management ('b2b.companies') & own View ('b2b.view').
+     * - Falls back to `role_permissions` and role defaults.
      */
     function b2b_can(string $permissionKey = 'b2b.view', ?object $actingUser = null): bool
     {
@@ -95,7 +125,12 @@ if (!function_exists('b2b_can')) {
             }
         }
 
-        // 2. Role-wise permission fallback
+        // 2. Linked B2B Staff get direct access to own Client Management & view-only own profile
+        if (in_array($permissionKey, ['b2b.view', 'b2b.companies'], true) && b2b_get_linked_employee($user) !== null) {
+            return $permCache[$cacheKey] = true;
+        }
+
+        // 3. Role-wise permission fallback
         if ($db->tableExists('role_permissions')) {
             $rolePerm = $db->table('role_permissions')
                 ->select('is_allowed')
@@ -109,7 +144,6 @@ if (!function_exists('b2b_can')) {
             }
         }
 
-        // Default role fallback (Admin & HR allowed; Department Manager allowed for b2b.duty; Branch Admin allowed for b2b.routes; Staff Employee restricted)
         return $permCache[$cacheKey] = b2b_role_default_allowed($role, $permissionKey);
     }
 }
@@ -122,8 +156,6 @@ if (!function_exists('b2b_has_any_access')) {
     {
         return b2b_can('b2b.view', $actingUser)
             || b2b_can('b2b.manage', $actingUser)
-            || b2b_can('b2b.companies', $actingUser)
-            || b2b_can('b2b.routes', $actingUser)
-            || b2b_can('b2b.duty', $actingUser);
+            || b2b_can('b2b.companies', $actingUser);
     }
 }
