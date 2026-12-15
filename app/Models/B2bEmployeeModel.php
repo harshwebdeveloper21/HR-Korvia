@@ -67,7 +67,7 @@ class B2bEmployeeModel extends Model
     /**
      * Rich live-DB payload for the B2B Employee Dashboard.
      */
-    public function getRichDashboardData(int $branchId = 0, int $employeeId = 0, string $month = ''): array
+    public function getRichDashboardData(int $branchId = 0, int $employeeId = 0, string $month = '', ?int $onlyEmployeeId = null, ?int $onlyDepartmentId = null): array
     {
         B2bCompanyModel::ensureTablesExist();
 
@@ -88,15 +88,28 @@ class B2bEmployeeModel extends Model
             ->get()
             ->getResultArray();
 
-        // Employees list for selected branch (or all branches)
+        // Employees list for selected branch (or all branches), respecting optional self/dept scope
         $empFilter = [];
         if ($branchId > 0) {
             $empFilter['branch_id'] = $branchId;
         }
+        if ($onlyEmployeeId !== null && $onlyEmployeeId !== 0) {
+            $empFilter['only_employee_id'] = $onlyEmployeeId;
+        }
+        if ($onlyDepartmentId !== null && $onlyDepartmentId > 0) {
+            $empFilter['department_id'] = $onlyDepartmentId;
+        }
         $scopedEmployees = $this->getEmployeesList($empFilter);
 
-        // Overall list for global stats & trend
-        $allEmployees = ($branchId > 0) ? $this->getEmployeesList([]) : $scopedEmployees;
+        // Overall list for global stats & trend (still scoped for self/dept users)
+        $overallFilter = [];
+        if ($onlyEmployeeId !== null && $onlyEmployeeId !== 0) {
+            $overallFilter['only_employee_id'] = $onlyEmployeeId;
+        }
+        if ($onlyDepartmentId !== null && $onlyDepartmentId > 0) {
+            $overallFilter['department_id'] = $onlyDepartmentId;
+        }
+        $allEmployees = ($branchId > 0) ? $this->getEmployeesList($overallFilter) : $scopedEmployees;
 
         // Resolve selected employee
         $selectedEmp = null;
@@ -397,6 +410,9 @@ class B2bEmployeeModel extends Model
             ->join('designation des', 'des.id = e.designation_id', 'left')
             ->where('e.deleted_at IS NULL');
 
+        if (!empty($filters['only_employee_id'])) {
+            $builder->where('e.id', (int) $filters['only_employee_id']);
+        }
         if (!empty($filters['branch_id'])) {
             $builder->where('e.branch_id', (int) $filters['branch_id']);
         }

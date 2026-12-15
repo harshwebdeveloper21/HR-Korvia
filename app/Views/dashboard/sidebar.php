@@ -370,6 +370,9 @@ $isEmployee = ($role === 'employee');
                   <?php if ($canB2b('b2b.view') || $canB2b('b2b.companies') || $canB2b('b2b.manage')): ?>
                     <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/clients') ?>">Client Management</a></li>
                   <?php endif; ?>
+                  <?php if ($isAdmin): ?>
+                    <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/permissions') ?>">Permissions</a></li>
+                  <?php endif; ?>
                 </ul>
               </div>
             </li>
