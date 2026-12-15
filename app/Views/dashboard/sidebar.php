@@ -345,7 +345,14 @@ $isEmployee = ($role === 'employee');
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdmin || b2b_has_any_access()): ?>
+          <?php
+            if (!function_exists('b2b_has_any_access') && is_file(APPPATH . 'Helpers/b2b_permission_helper.php')) {
+              helper('b2b_permission');
+            }
+            $hasB2bAccess = $isAdmin || (function_exists('b2b_has_any_access') && b2b_has_any_access());
+            $canB2b = static fn (string $k): bool => $isAdmin || (function_exists('b2b_can') && b2b_can($k));
+          ?>
+          <?php if ($hasB2bAccess): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#b2bEmployeesMenu" aria-expanded="false" aria-controls="b2bEmployeesMenu">
                 <i class="menu-icon mdi mdi-domain"></i>
@@ -354,13 +361,13 @@ $isEmployee = ($role === 'employee');
               </a>
               <div class="collapse" id="b2bEmployeesMenu">
                 <ul class="nav flex-column sub-menu">
-                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.manage') || b2b_can('b2b.companies')): ?>
+                  <?php if ($canB2b('b2b.view') || $canB2b('b2b.manage') || $canB2b('b2b.companies')): ?>
                     <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/dashboard') ?>">Dashboard</a></li>
                   <?php endif; ?>
-                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.manage')): ?>
+                  <?php if ($canB2b('b2b.view') || $canB2b('b2b.manage')): ?>
                     <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/employees') ?>">Manage Staff</a></li>
                   <?php endif; ?>
-                  <?php if ($isAdmin || b2b_can('b2b.view') || b2b_can('b2b.companies') || b2b_can('b2b.manage')): ?>
+                  <?php if ($canB2b('b2b.view') || $canB2b('b2b.companies') || $canB2b('b2b.manage')): ?>
                     <li class="nav-item"><a class="nav-link" href="<?= base_url('/b2b/clients') ?>">Client Management</a></li>
                   <?php endif; ?>
                 </ul>
