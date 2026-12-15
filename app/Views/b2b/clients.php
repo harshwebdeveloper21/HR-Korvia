@@ -238,6 +238,70 @@
     align-items: center !important;
     justify-content: center !important;
   }
+  .b2b-clients-page .hr-act-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .b2b-clients-page .hr-act-wrap .hr-act-primary,
+  .b2b-clients-page .hr-act-wrap .hr-act-more {
+    width: 34px !important;
+    height: 32px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  }
+  .b2b-clients-page .hr-act-wrap .hr-act-primary {
+    color: #2563eb !important;
+  }
+  .b2b-clients-page .hr-act-wrap .hr-act-more {
+    color: #111827 !important;
+  }
+  .b2b-clients-page .hr-act-menu {
+    min-width: 170px !important;
+    padding: 6px !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+    border: 1px solid #e5e7eb !important;
+  }
+  .b2b-clients-page .hr-act-menu .hr-act-item {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 34px !important;
+    padding: 7px 10px !important;
+    margin: 0 !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #1f2937 !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    border-radius: 7px !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    box-shadow: none !important;
+  }
+  .b2b-clients-page .hr-act-menu .hr-act-item i {
+    color: var(--hr-primary-text, #0b3d2e) !important;
+    font-size: 16px !important;
+    width: 18px;
+    text-align: center;
+  }
+  .b2b-clients-page .hr-act-menu .hr-act-item:hover {
+    background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.08) !important;
+    color: var(--hr-primary-text, #0b3d2e) !important;
+  }
+  .b2b-clients-page .hr-act-menu .hr-act-item.hr-act-danger,
+  .b2b-clients-page .hr-act-menu .hr-act-item.hr-act-danger i {
+    color: #dc2626 !important;
+  }
+  .b2b-clients-page .hr-act-menu .hr-act-item.hr-act-danger:hover {
+    background: rgba(220, 38, 38, 0.08) !important;
+    color: #b91c1c !important;
+  }
   .b2b-search-group .input-group-text {
     background: var(--hr-primary, #0b3d2e) !important;
     color: var(--hr-on-primary, #ffffff) !important;
@@ -688,14 +752,14 @@
 
       const actionBtns = `
         <div class="d-flex align-items-center justify-content-center gap-1">
-          <button type="button" class="btn b2b-btn-soft b2b-icon-btn btn-view-client" data-id="${c.id}" title="View Details">
+          <button type="button" class="btn btn-link p-0 text-primary fs-5 btn-view-client" data-id="${c.id}" title="View Details">
             <i class="mdi mdi-eye"></i>
           </button>
           ${canManage ? `
-            <button type="button" class="btn b2b-btn-soft b2b-icon-btn btn-edit-client" data-id="${c.id}" title="Edit Client">
+            <button type="button" class="btn btn-link p-0 text-warning fs-5 btn-edit-client" data-id="${c.id}" title="Edit Client">
               <i class="mdi mdi-pencil"></i>
             </button>
-            <button type="button" class="btn b2b-btn-danger-soft b2b-icon-btn btn-delete-client" data-id="${c.id}" data-name="${esc(c.client_name)}" title="Delete Client">
+            <button type="button" class="btn btn-link p-0 text-danger fs-5 btn-delete-client" data-id="${c.id}" data-name="${esc(c.client_name)}" title="Delete Client">
               <i class="mdi mdi-trash-can"></i>
             </button>
           ` : ''}
