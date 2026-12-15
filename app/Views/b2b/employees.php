@@ -7,13 +7,29 @@
     border-radius: 14px;
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
   }
+  .b2b-table {
+    width: 100%;
+    table-layout: auto;
+  }
   .b2b-table thead th {
     background: var(--hr-primary, #0b3d2e) !important;
     color: var(--hr-on-primary, #ffffff) !important;
-    font-size: 12.5px;
+    font-size: 11px !important;
     font-weight: 600;
+    letter-spacing: 0.02em;
     white-space: nowrap;
+    padding: 10px 8px !important;
     border-color: var(--hr-primary, #0b3d2e) !important;
+  }
+  .b2b-table tbody td {
+    padding: 10px 8px !important;
+    font-size: 12.5px;
+    vertical-align: middle;
+  }
+  .b2b-emp-page .table-responsive {
+    overflow-x: auto !important;
+    overflow-y: visible;
+    max-width: 100%;
   }
   .b2b-modal-header {
     background: var(--hr-primary, #0b3d2e);
@@ -344,10 +360,24 @@
     background: rgba(220, 38, 38, 0.08) !important;
     color: #b91c1c !important;
   }
-  @media (min-width: 768px) {
-    .b2b-page .table-responsive {
-      overflow: visible !important;
-    }
+  .b2b-emp-page .hr-act-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .b2b-emp-page .hr-act-wrap .hr-act-primary,
+  .b2b-emp-page .hr-act-wrap .hr-act-more {
+    width: 32px !important;
+    height: 30px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+  }
+  .b2b-emp-page .hr-act-wrap .hr-act-primary {
+    color: #2563eb !important;
+  }
+  .b2b-emp-page .hr-act-wrap .hr-act-more {
+    color: #111827 !important;
   }
   .b2b-dept-bar {
     display: flex;
@@ -473,15 +503,15 @@
           <table class="table table-hover align-middle b2b-table mb-0">
             <thead>
               <tr>
-                <th>Employee ID</th>
+                <th>ID</th>
                 <th>Employee</th>
                 <th>Mobile</th>
-                <th>B2B Branch</th>
-                <th>Department &amp; Designation</th>
-                <th>Joining Date</th>
+                <th>Branch</th>
+                <th>Dept &amp; Role</th>
+                <th>Joined</th>
                 <th>Salary</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th class="text-center">Actions</th>
               </tr>
             </thead>
             <tbody id="empTableBody">
@@ -755,14 +785,14 @@
               <td>
                 <div class="d-flex align-items-center gap-2">
                   <span class="b2b-emp-avatar">${escHtml(initials)}</span>
-                  <div>
-                    <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="fw-bold text-dark text-decoration-none">${escHtml(fullName)}</a>
-                    <div><small class="text-muted">${escHtml(emp.email)}</small></div>
+                  <div class="min-w-0">
+                    <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="fw-bold text-dark text-decoration-none d-block text-truncate" style="max-width:150px;">${escHtml(fullName)}</a>
+                    <small class="text-muted d-block text-truncate" style="max-width:150px;" title="${escHtml(emp.email)}">${escHtml(emp.email)}</small>
                   </div>
                 </div>
               </td>
-              <td class="small">${escHtml(emp.mobile || '—')}</td>
-              <td>
+              <td class="small text-nowrap">${escHtml(emp.mobile || '—')}</td>
+              <td class="text-nowrap">
                 <span class="badge b2b-soft-badge">${escHtml(emp.branch_name || emp.company_name || 'Unassigned')}</span>
               </td>
               <td>
@@ -771,29 +801,29 @@
                     ? `<button type="button" class="btn btn-link p-0 text-dark fw-semibold text-decoration-none btn-emp-dept-pick" data-dept="${escHtml(emp.department_id)}" title="Filter by Department">${escHtml(emp.department_name || '—')}</button>`
                     : escHtml(emp.department_name || '—')}
                 </div>
-                <small class="text-muted">${escHtml(emp.designation_name || '—')}</small>
+                <small class="text-muted d-block text-truncate" style="max-width:140px;">${escHtml(emp.designation_name || '—')}</small>
               </td>
-              <td class="small">${formatDateDisplay(emp.joining_date)}</td>
-              <td class="small fw-semibold">${formatSalaryDisplay(emp)}</td>
-              <td>
+              <td class="small text-nowrap">${formatDateDisplay(emp.joining_date)}</td>
+              <td class="small fw-semibold text-nowrap">${formatSalaryDisplay(emp)}</td>
+              <td class="text-nowrap">
                 <span class="b2b-status-pill ${active ? 'is-active' : 'is-inactive'}">${active ? 'Active' : 'Inactive'}</span>
               </td>
-              <td>
-                <div class="d-flex align-items-center gap-1">
-                  <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="btn b2b-btn-soft b2b-icon-btn" title="View Profile">
+              <td class="text-center text-nowrap">
+                <div class="d-flex align-items-center justify-content-center gap-1">
+                  <a href="<?= base_url('/b2b/employees/view/') ?>${emp.id}" class="btn btn-link p-0 text-primary fs-5" title="View Profile">
                     <i class="mdi mdi-eye"></i>
                   </a>
                   ${canManageEmp ? `
-                    <button type="button" class="btn b2b-btn-soft b2b-icon-btn btn-edit-emp" data-id="${emp.id}" title="Edit">
+                    <button type="button" class="btn btn-link p-0 text-warning fs-5 btn-edit-emp" data-id="${emp.id}" title="Edit">
                       <i class="mdi mdi-pencil"></i>
                     </button>
-                    <button type="button" class="btn b2b-btn-soft b2b-icon-btn btn-assign-emp" data-id="${emp.id}" title="Assign B2B Branch">
+                    <button type="button" class="btn btn-link p-0 text-secondary fs-5 btn-assign-emp" data-id="${emp.id}" title="Assign B2B Branch">
                       <i class="mdi mdi-office-building-cog"></i>
                     </button>
-                    <button type="button" class="btn b2b-btn-soft b2b-icon-btn btn-toggle-emp" data-id="${emp.id}" data-status="${emp.status}" title="${active ? 'Deactivate' : 'Activate'}">
+                    <button type="button" class="btn btn-link p-0 text-info fs-5 btn-toggle-emp" data-id="${emp.id}" data-status="${emp.status}" title="${active ? 'Deactivate' : 'Activate'}">
                       <i class="mdi ${active ? 'mdi-account-off' : 'mdi-account-check'}"></i>
                     </button>
-                    <button type="button" class="btn btn-outline-danger b2b-icon-btn btn-delete-emp" data-id="${emp.id}" data-name="${escHtml(fullName)}" title="Delete">
+                    <button type="button" class="btn btn-link p-0 text-danger fs-5 btn-delete-emp" data-id="${emp.id}" data-name="${escHtml(fullName)}" title="Delete">
                       <i class="mdi mdi-trash-can"></i>
                     </button>
                   ` : ''}
