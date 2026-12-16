@@ -610,6 +610,107 @@ $branchesList = $branchModel->getActiveBranches();
             height: 36px !important;
         }
     }
+
+    /* Check-in / Check-out Loader & Alert Theme */
+    .hr-punch-swal-popup {
+        width: min(92vw, 390px) !important;
+        border-radius: 16px !important;
+        padding: 20px 18px !important;
+        box-sizing: border-box !important;
+    }
+    .hr-punch-swal-popup .swal2-title {
+        font-size: 18px !important;
+        line-height: 1.3 !important;
+        padding: 4px 4px 0 4px !important;
+    }
+    .hr-punch-swal-popup .swal2-html-container {
+        margin: 10px 0 4px 0 !important;
+        font-size: 13.5px !important;
+        line-height: 1.5 !important;
+        color: #475569 !important;
+    }
+    .hr-punch-swal-popup .swal2-actions {
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        margin-top: 16px !important;
+    }
+    .hr-punch-loader-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 6px 4px 2px;
+    }
+    .hr-punch-spinner {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        border: 4px solid rgba(230, 97, 54, 0.18);
+        border-top-color: #e66136;
+        animation: hrPunchSpin 0.8s linear infinite;
+        margin-bottom: 14px;
+    }
+    @keyframes hrPunchSpin {
+        to { transform: rotate(360deg); }
+    }
+    .hr-punch-step-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 4px;
+    }
+    .hr-punch-step-sub {
+        font-size: 12.5px;
+        color: #64748b;
+    }
+    .hr-punch-slow-msg {
+        display: none;
+        margin-top: 12px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        color: #c2410c;
+        font-size: 12.5px;
+        font-weight: 600;
+        width: 100%;
+    }
+    .hr-punch-slow-msg.is-visible {
+        display: block;
+    }
+    .hr-punch-cancel-btn {
+        background-color: #f1f5f9 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        color: #334155 !important;
+        font-family: Poppins, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+        padding: 6px 14px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-shadow: none !important;
+    }
+    .hr-punch-cancel-btn:hover {
+        background-color: #e2e8f0 !important;
+        color: #0f172a !important;
+    }
+    @media (max-width: 420px) {
+        .hr-punch-swal-popup {
+            width: calc(100vw - 24px) !important;
+            padding: 18px 14px !important;
+        }
+        .hr-punch-swal-popup .swal2-actions {
+            width: 100%;
+        }
+        .hr-punch-swal-popup .swal2-actions button {
+            flex: 1 1 110px;
+        }
+    }
 </style>
 <script>
     window.applyRoundAvatarFit = function(img) {
@@ -1624,52 +1725,289 @@ $branchesList = $branchModel->getActiveBranches();
         // Make updateAttendanceStatus available globally
         window.updateAttendanceStatus = updateAttendanceStatus;
 
-        function fetchIpLocation(callback) {
-            fetch('https://ipapi.co/json/')
-                .then(response => response.json())
-                .then(data => {
-                    if (data.latitude && data.longitude) {
-                        callback(data.latitude, data.longitude, 'ip');
-                    } else {
-                        callback(null, null, 'failed');
-                    }
-                })
-                .catch(() => callback(null, null, 'failed'));
+        let attendancePunchInFlight = false;
+
+        function setPunchButtonsDisabled(actionType, isDisabled) {
+            const checkInBtn = document.getElementById('check-in-btn');
+            const checkOutBtn = document.getElementById('check-out-btn');
+            const dashInBtn = document.getElementById('staff-btn-checkin');
+            const dashOutBtn = document.getElementById('staff-btn-checkout');
+
+            if (actionType === 'checkin') {
+                if (checkInBtn) checkInBtn.disabled = isDisabled;
+                if (dashInBtn) dashInBtn.disabled = isDisabled;
+            } else {
+                if (checkOutBtn) checkOutBtn.disabled = isDisabled;
+                if (dashOutBtn) dashOutBtn.disabled = isDisabled;
+            }
         }
 
-        function getGPSLocationWithRetryAndFallback(callback, retriesLeft = 3) {
-            if (!navigator.geolocation) {
-                fetchIpLocation(callback);
-                return;
+        function buildLocationErrorInfo(geoErr) {
+            if (!geoErr || geoErr.code === 'UNSUPPORTED') {
+                return {
+                    icon: 'error',
+                    title: 'Location Unavailable',
+                    text: 'Your browser does not support GPS location. Please use a modern browser with location enabled and try again.'
+                };
             }
+            if (geoErr.code === 1) {
+                return {
+                    icon: 'warning',
+                    title: 'Location Permission Denied',
+                    text: 'Location access is blocked. Click the lock or site-settings icon in your browser address bar, set Location to Allow, turn on device GPS, and tap Retry.'
+                };
+            }
+            if (geoErr.code === 3) {
+                return {
+                    icon: 'warning',
+                    title: 'Location Timeout',
+                    text: 'Could not get your location within 15 seconds. Please check your GPS/signal and tap Retry.'
+                };
+            }
+            return {
+                icon: 'error',
+                title: 'Location Unavailable',
+                text: 'Unable to detect your current location. Make sure device Location/GPS is turned on, then tap Retry.'
+            };
+        }
 
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    callback(pos.coords.latitude, pos.coords.longitude, 'gps');
-                },
-                error => {
-                    if (error.code === error.PERMISSION_DENIED) {
-                        Swal.fire({
-                            title: 'Location Required',
-                            text: 'Please enable location permissions to punch attendance. If denied, your punch will be marked as location missing.',
-                            icon: 'warning'
+        function getFastAccurateLocation() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject({ code: 'UNSUPPORTED' });
+                    return;
+                }
+                // Keep enableHighAccuracy: true for 100m branch geofencing accuracy,
+                // while using a 15s timeout and 30s cached position to keep punches fast.
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        resolve({
+                            latitude: pos.coords.latitude,
+                            longitude: pos.coords.longitude,
+                            location_status: 'gps'
                         });
-                        // Save with not_captured
-                        callback(null, null, 'not_captured');
+                    },
+                    (err) => reject(err),
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+                );
+            });
+        }
+
+        function runAttendancePunchFlow(actionType) {
+            if (attendancePunchInFlight) return;
+
+            const isCheckIn = (actionType === 'checkin');
+            const cfg = isCheckIn ? {
+                confirmTitle: 'Check-in Confirmation',
+                confirmText: 'Do you want to confirm check-in?',
+                confirmBtnText: 'Yes, Check In',
+                loadingStepText: 'Checking you in...',
+                successTitle: 'Success',
+                successText: 'Checked in successfully',
+                failTitle: 'Check-in Failed',
+                endpoint: '/api/attendance/checkin'
+            } : {
+                confirmTitle: 'Checkout Confirmation',
+                confirmText: 'Do you want to confirm checkout?',
+                confirmBtnText: 'Yes, Check Out',
+                loadingStepText: 'Checking you out...',
+                successTitle: 'Checked Out!',
+                successText: 'Checked out successfully',
+                failTitle: 'Checkout Failed',
+                endpoint: '/api/attendance/checkout'
+            };
+
+            const executeAttempt = async () => {
+                if (attendancePunchInFlight) return;
+                attendancePunchInFlight = true;
+                setPunchButtonsDisabled(actionType, true);
+
+                let slowTimer = null;
+                let completed = false;
+
+                Swal.fire({
+                    html: `
+                        <div class="hr-punch-loader-wrap">
+                            <div class="hr-punch-spinner" aria-hidden="true"></div>
+                            <div class="hr-punch-step-title" id="hrPunchStepText">Getting your location...</div>
+                            <div class="hr-punch-step-sub">Please keep this window open</div>
+                            <div class="hr-punch-slow-msg" id="hrPunchSlowMsg">This is taking a little longer. Please wait.</div>
+                        </div>
+                    `,
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    customClass: { popup: 'hr-punch-swal-popup' },
+                    didOpen: () => {
+                        slowTimer = setTimeout(() => {
+                            if (completed) return;
+                            const slowEl = document.getElementById('hrPunchSlowMsg');
+                            if (slowEl) slowEl.classList.add('is-visible');
+                        }, 5000);
+                    }
+                });
+
+                const cleanupLoader = () => {
+                    completed = true;
+                    if (slowTimer) {
+                        clearTimeout(slowTimer);
+                        slowTimer = null;
+                    }
+                    attendancePunchInFlight = false;
+                    setPunchButtonsDisabled(actionType, false);
+                    Swal.close();
+                };
+
+                const showRetryError = (errCfg) => {
+                    Swal.fire({
+                        title: errCfg.title,
+                        text: errCfg.text,
+                        icon: errCfg.icon || 'error',
+                        showCancelButton: true,
+                        confirmButtonText: 'Retry',
+                        cancelButtonText: 'Cancel',
+                        allowOutsideClick: false,
+                        allowEscapeKey: true,
+                        customClass: {
+                            popup: 'hr-punch-swal-popup',
+                            confirmButton: 'hr-btnbg',
+                            cancelButton: 'hr-punch-cancel-btn'
+                        }
+                    }).then((retryRes) => {
+                        if (retryRes.isConfirmed) {
+                            executeAttempt();
+                        }
+                    });
+                };
+
+                let loc;
+                try {
+                    loc = await getFastAccurateLocation();
+                } catch (geoErr) {
+                    cleanupLoader();
+                    showRetryError(buildLocationErrorInfo(geoErr));
+                    return;
+                }
+
+                const stepEl = document.getElementById('hrPunchStepText');
+                if (stepEl) {
+                    stepEl.textContent = cfg.loadingStepText;
+                }
+
+                const payload = {};
+                if (loc.latitude !== null && loc.longitude !== null) {
+                    payload.latitude = loc.latitude;
+                    payload.longitude = loc.longitude;
+                }
+                if (loc.location_status) {
+                    payload.location_status = loc.location_status;
+                }
+
+                try {
+                    const response = await fetch(cfg.endpoint, {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify(payload)
+                    });
+                    let data = null;
+                    try {
+                        data = await response.json();
+                    } catch (_) {
+                        data = null;
+                    }
+
+                    const apiStatus = data && (data.status || (data.data && data.data.status));
+                    const apiMessage = data && (data.message || (data.data && data.data.message) || '');
+
+                    cleanupLoader();
+
+                    if (response.ok && apiStatus === 'success') {
+                        const checkInBtn = document.getElementById('check-in-btn');
+                        const checkOutBtn = document.getElementById('check-out-btn');
+                        if (!isCheckIn) {
+                            if (checkOutBtn) checkOutBtn.style.display = 'none';
+                            if (checkInBtn) {
+                                checkInBtn.style.display = 'flex';
+                                checkInBtn.style.alignItems = 'center';
+                            }
+                        }
+
+                        Swal.fire({
+                            title: cfg.successTitle,
+                            text: cfg.successText,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'hr-punch-swal-popup',
+                                confirmButton: 'hr-btnbg'
+                            }
+                        }).then(() => {
+                            window.location.reload();
+                        });
+
+                        if (isCheckIn) {
+                            updateAttendanceStatus();
+                        } else {
+                            setTimeout(() => updateAttendanceStatus(), 1000);
+                        }
                         return;
                     }
 
-                    if (retriesLeft > 0) {
-                        console.log('Retrying GPS fetch... attempts left:', retriesLeft);
-                        setTimeout(() => getGPSLocationWithRetryAndFallback(callback, retriesLeft - 1), 1000);
-                    } else {
-                        // Fallback to IP
-                        console.log('GPS failed, falling back to IP location');
-                        fetchIpLocation(callback);
+                    if (!isCheckIn && apiMessage && (apiMessage.toLowerCase().includes('no active') || apiMessage.toLowerCase().includes('no check-in'))) {
+                        const checkInBtn = document.getElementById('check-in-btn');
+                        const checkOutBtn = document.getElementById('check-out-btn');
+                        if (checkOutBtn) checkOutBtn.style.display = 'none';
+                        if (checkInBtn) {
+                            checkInBtn.style.display = 'flex';
+                            checkInBtn.style.alignItems = 'center';
+                        }
+                        Swal.fire({
+                            title: 'Already Checked Out',
+                            text: 'You have already checked out for this session. Please check in again to start a new session.',
+                            icon: 'info',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'hr-punch-swal-popup',
+                                confirmButton: 'hr-btnbg'
+                            }
+                        });
+                        updateAttendanceStatus();
+                        return;
                     }
-                },
-                { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-            );
+
+                    showRetryError({
+                        icon: 'error',
+                        title: cfg.failTitle,
+                        text: apiMessage || `Unable to complete ${isCheckIn ? 'check-in' : 'check-out'}. Please try again.`
+                    });
+                } catch (netErr) {
+                    cleanupLoader();
+                    showRetryError({
+                        icon: 'error',
+                        title: 'Network Error',
+                        text: 'Could not reach the server. Please check your internet connection and tap Retry.'
+                    });
+                }
+            };
+
+            Swal.fire({
+                title: cfg.confirmTitle,
+                text: cfg.confirmText,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: cfg.confirmBtnText,
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    popup: 'hr-punch-swal-popup',
+                    confirmButton: 'hr-btnbg',
+                    cancelButton: 'hr-punch-cancel-btn'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    executeAttempt();
+                }
+            });
         }
 
         function getCurrentTime() {
@@ -1683,197 +2021,13 @@ $branchesList = $branchModel->getActiveBranches();
             return now.toLocaleTimeString('en-US', options); // Returns something like "14:25:30"
         }
 
-        // Event listener for check-in
+        // Event listeners for check-in and check-out (shared flow)
         document.getElementById('check-in-btn').addEventListener('click', function() {
-            const btn = this;
-            if (btn.disabled) return;
-
-            Swal.fire({
-                title: 'Check-in Confirmation',
-                text: `Do you want to confirm check-in?`,
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, Check In',
-                cancelButtonText: 'Cancel',
-                customClass: {
-                    confirmButton: 'hr-btnbg',
-                    cancelButton: 'hr-btnbg'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    btn.disabled = true;
-
-                    // - Capture GPS, then POST to check-in API -
-                    const doCheckIn = (lat, lng, status) => {
-                        const payload = {};
-                        if (lat !== null && lng !== null) {
-                            payload.latitude  = lat;
-                            payload.longitude = lng;
-                        }
-                        if (status) {
-                            payload.location_status = status;
-                        }
-
-                        fetch('/api/attendance/checkin', {
-                            method: 'POST',
-                            headers: headers,
-                            body: JSON.stringify(payload)
-                        })
-                        .then(async response => {
-                            const data = await response.json();
-                            return { ok: response.ok, data };
-                        })
-                        .then(({ ok, data }) => {
-                            if (ok && data.status === 'success') {
-                                Swal.fire({
-                                    title: 'Success',
-                                    text: data.message || 'Checked in successfully.',
-                                    icon: 'success',
-                                    confirmButtonText: 'OK',
-                                    customClass: { confirmButton: 'hr-btnbg' }
-                                }).then(() => {
-                                    window.location.reload();
-                                });
-                                updateAttendanceStatus();
-                            } else {
-                                Swal.fire({
-                                    title: 'Check-in Failed',
-                                    text: (data && data.message) ? data.message : 'Unable to check in.',
-                                    icon: 'error',
-                                    confirmButtonText: 'OK',
-                                    customClass: { confirmButton: 'hr-btnbg' }
-                                });
-                            }
-                        })
-                        .catch(err => {
-                            Swal.fire({
-                                title: 'Error',
-                                text: 'Unable to check in. Please check your network or try again.',
-                                icon: 'error',
-                                confirmButtonText: 'OK',
-                                customClass: { confirmButton: 'hr-btnbg' }
-                            });
-                        })
-                        .finally(() => { btn.disabled = false; });
-                    };
-
-                    // Try to get GPS location
-                    getGPSLocationWithRetryAndFallback((lat, lng, status) => {
-                        doCheckIn(lat, lng, status);
-                    });
-                }
-            });
+            if (!this.disabled) runAttendancePunchFlow('checkin');
         });
 
         document.getElementById('check-out-btn').addEventListener('click', function() {
-            const btn = this;
-            const checkInBtn = document.getElementById('check-in-btn');
-            if (btn.disabled) return;
-
-            Swal.fire({
-                title: 'Checkout Confirmation',
-                text: `Do you want to confirm checkout?`,
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: 'Yes, Check Out',
-                cancelButtonText: 'Cancel',
-                customClass: {
-                    confirmButton: 'hr-btnbg',
-                    cancelButton: 'hr-btnbg'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    btn.disabled = true;
-
-                    // - Capture GPS, then POST to check-out API -
-                    const doCheckOut = (lat, lng, status) => {
-                        const payload = {};
-                        if (lat !== null && lng !== null) {
-                            payload.latitude  = lat;
-                            payload.longitude = lng;
-                        }
-                        if (status) {
-                            payload.location_status = status;
-                        }
-
-                        fetch('/api/attendance/checkout', {
-                            method: 'POST',
-                            headers: headers,
-                            body: JSON.stringify(payload)
-                        })
-                        .then(async response => {
-                            const data = await response.json();
-                            return { ok: response.ok, data };
-                        })
-                        .then(({ ok, data }) => {
-                            console.log('Checkout response:', data);
-
-                            const apiStatus  = data.status  || (data.data && data.data.status);
-                            const message = data.message || (data.data && data.data.message) || '';
-
-                            if (ok && apiStatus === 'success') {
-                                btn.style.display = 'none';
-                                btn.disabled = false;
-                                if (checkInBtn) {
-                                    checkInBtn.style.display = 'flex';
-                                    checkInBtn.style.alignItems = 'center';
-                                }
-                                Swal.fire({
-                                    title: 'Checked Out!',
-                                    text: message || 'You have been checked out successfully.',
-                                    icon: 'success',
-                                    confirmButtonText: 'OK',
-                                    customClass: { confirmButton: 'hr-btnbg' }
-                                }).then(() => {
-                                    window.location.reload();
-                                });
-                                setTimeout(() => updateAttendanceStatus(), 1000);
-
-                            } else if (message.toLowerCase().includes('no active') || message.toLowerCase().includes('no check-in')) {
-                                btn.style.display = 'none';
-                                btn.disabled = false;
-                                if (checkInBtn) {
-                                    checkInBtn.style.display = 'flex';
-                                    checkInBtn.style.alignItems = 'center';
-                                }
-                                Swal.fire({
-                                    title: 'Already Checked Out',
-                                    text: 'You have already checked out for this session. Please check in again to start a new session.',
-                                    icon: 'info',
-                                    confirmButtonText: 'OK',
-                                    customClass: { confirmButton: 'hr-btnbg' }
-                                });
-                                updateAttendanceStatus();
-
-                            } else {
-                                Swal.fire({
-                                    title: 'Checkout Failed',
-                                    text: message || 'Unable to check out.',
-                                    icon: 'error',
-                                    confirmButtonText: 'OK',
-                                    customClass: { confirmButton: 'hr-btnbg' }
-                                });
-                            }
-                        })
-                        .catch(err => {
-                            btn.disabled = false;
-                            console.error('Checkout network error:', err);
-                            Swal.fire({
-                                title: 'Network Error',
-                                text: 'Could not reach the server. Please check your connection and try again.',
-                                icon: 'error',
-                                confirmButtonText: 'OK',
-                                customClass: { confirmButton: 'hr-btnbg' }
-                            });
-                        });
-                    };
-
-                    // Try to get GPS location
-                    getGPSLocationWithRetryAndFallback((lat, lng, status) => {
-                        doCheckOut(lat, lng, status);
-                    });
-                }
-            });
+            if (!this.disabled) runAttendancePunchFlow('checkout');
         });
 
         // Lunch Break Button Handler (Single lunch per day)
