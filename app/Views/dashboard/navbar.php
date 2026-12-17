@@ -1761,7 +1761,7 @@ $branchesList = $branchModel->getActiveBranches();
                 return {
                     icon: 'warning',
                     title: 'Location Timeout',
-                    text: 'Could not get your location within 15 seconds. Please check your GPS/signal and tap Retry.'
+                    text: 'Could not get a GPS or network location fix in time. Turn on device Location & Location Accuracy (or connect to Wi-Fi / move near a window), then tap Retry.'
                 };
             }
             return {
@@ -1771,14 +1771,8 @@ $branchesList = $branchModel->getActiveBranches();
             };
         }
 
-        function getFastAccurateLocation() {
+        function requestBrowserPosition(options) {
             return new Promise((resolve, reject) => {
-                if (!navigator.geolocation) {
-                    reject({ code: 'UNSUPPORTED' });
-                    return;
-                }
-                // Keep enableHighAccuracy: true for 100m branch geofencing accuracy,
-                // while using a 15s timeout and 30s cached position to keep punches fast.
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         resolve({
@@ -1788,9 +1782,28 @@ $branchesList = $branchModel->getActiveBranches();
                         });
                     },
                     (err) => reject(err),
-                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+                    options
                 );
             });
+        }
+
+        async function getFastAccurateLocation(onFallbackAttempt) {
+            if (!navigator.geolocation) {
+                throw { code: 'UNSUPPORTED' };
+            }
+            // Try high-accuracy GPS briefly (6s, accepting <=60s warm fix) for 100m geofence precision;
+            // on timeout/unavailable (common indoors on Android), fall back to Wi-Fi/network location.
+            try {
+                return await requestBrowserPosition({ enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
+            } catch (geoErr) {
+                if (!geoErr || geoErr.code === 1) {
+                    throw geoErr;
+                }
+                if (typeof onFallbackAttempt === 'function') {
+                    onFallbackAttempt();
+                }
+                return await requestBrowserPosition({ enableHighAccuracy: false, timeout: 10000, maximumAge: 180000 });
+            }
         }
 
         function runAttendancePunchFlow(actionType) {
@@ -1830,7 +1843,7 @@ $branchesList = $branchModel->getActiveBranches();
                         <div class="hr-punch-loader-wrap">
                             <div class="hr-punch-spinner" aria-hidden="true"></div>
                             <div class="hr-punch-step-title" id="hrPunchStepText">Getting your location...</div>
-                            <div class="hr-punch-step-sub">Please keep this window open</div>
+                            <div class="hr-punch-step-sub" id="hrPunchStepSub">Please keep this window open</div>
                             <div class="hr-punch-slow-msg" id="hrPunchSlowMsg">This is taking a little longer. Please wait.</div>
                         </div>
                     `,
@@ -1883,7 +1896,12 @@ $branchesList = $branchModel->getActiveBranches();
 
                 let loc;
                 try {
-                    loc = await getFastAccurateLocation();
+                    loc = await getFastAccurateLocation(() => {
+                        const subEl = document.getElementById('hrPunchStepSub');
+                        if (subEl) {
+                            subEl.textContent = 'GPS signal is weak — trying Wi-Fi/network location...';
+                        }
+                    });
                 } catch (geoErr) {
                     cleanupLoader();
                     showRetryError(buildLocationErrorInfo(geoErr));
@@ -1893,6 +1911,10 @@ $branchesList = $branchModel->getActiveBranches();
                 const stepEl = document.getElementById('hrPunchStepText');
                 if (stepEl) {
                     stepEl.textContent = cfg.loadingStepText;
+                }
+                const subEl = document.getElementById('hrPunchStepSub');
+                if (subEl) {
+                    subEl.textContent = 'Please keep this window open';
                 }
 
                 const payload = {};
