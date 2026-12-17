@@ -1,8 +1,9 @@
 <?= $this->extend('layout') ?>
 
 <?= $this->section('content') ?>
-<div class="row">
-    <div class="col-md-8 grid-margin stretch-card mx-auto">
+<?= view('expense/_search_select', ['part' => 'css']) ?>
+<div class="row expense-select2-wrap">
+    <div class="col-12 grid-margin stretch-card">
         <div class="card">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -113,4 +114,8 @@
         </div>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?= view('expense/_search_select', ['part' => 'js']) ?>
 <?= $this->endSection() ?>
