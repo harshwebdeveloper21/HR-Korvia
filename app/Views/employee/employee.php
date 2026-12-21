@@ -956,7 +956,115 @@
 
                     </div>
 
-                    <div class="form-group text-end employee-form-actions">
+                    <?php if ($canViewEmpSalary): ?>
+                    <div class="col-12 mt-3 pt-3" style="border-top: 1px solid #e2e8f0;" id="employeeSalaryBreakdownSection">
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-12 col-md-4 form-group mb-0">
+                                <label class="form-label fw-semibold">Salary Group</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="mdi mdi-account-group"></i></span>
+                                    <select class="form-select" id="emp_salary_group_id" name="salary_group_id">
+                                        <option value="">-- Select Salary Group --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="fw-semibold mb-3" style="color: #0f172a; font-size: 14.5px;">Salary Breakdown &amp; Statutory CTC</h6>
+
+                        <div class="row g-3">
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Basic Salary <small class="text-muted">(Editable)</small></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_basic_salary" name="basic_salary" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">HRA</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_hra" name="hra" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Statutory Bonus</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_statutory_bonus" name="statutory_bonus" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Other Allowance</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_other_allowance" name="other_allowance" value="0.00">
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Employee PF (12%)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_pf_employee" name="pf_employee" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Employee ESIC (0.75%)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_esic_employee" name="esic_employee" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Professional Tax (PT)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_professional_tax" name="professional_tax" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label fw-semibold" style="font-size: 12.5px;">Total Employee Deductions</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" class="form-control fw-semibold" id="emp_total_employee_deductions" name="total_employee_deductions" value="0.00" readonly>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Employer PF</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_pf_employer" name="pf_employer" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label" style="font-size: 12.5px;">Employer ESIC</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" min="0" class="form-control js-emp-ctc-input" id="emp_esic_employer" name="esic_employer" value="0.00">
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label fw-semibold" style="font-size: 12.5px;">Monthly Company CTC</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" class="form-control fw-bold" id="emp_company_ctc" name="company_ctc" value="0.00" readonly>
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-3 form-group mb-0">
+                                <label class="form-label fw-semibold" style="font-size: 12.5px;">Annual Company CTC</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">&#8377;</span>
+                                    <input type="number" step="0.01" class="form-control fw-bold" id="emp_annual_company_ctc" name="annual_company_ctc" value="0.00" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="emp_total_employer_contributions" name="total_employer_contributions" value="0.00">
+                    </div>
+                    <?php endif; ?>
+
+                    <div class="form-group text-end employee-form-actions mt-3">
                         <a href="<?= base_url('/empview') ?>" class="btn btn-secondary interviewsmbtn me-2">Cancel</a>
                         <button type="submit" class="btn hr-btnbg submit-form interviewsmbtn" id="submitForm">Submit</button>
                     </div>
@@ -1522,6 +1630,11 @@
                         $('#status').val(empStatus);
                         $('#last_working_day').val(userInfo.last_working_day || '');
 
+                        // Populate Salary Breakdown & Statutory CTC (Edit mode)
+                        if (response.salary_structure && typeof window.applyEmpSalaryStructure === 'function') {
+                            window.applyEmpSalaryStructure(response.salary_structure);
+                        }
+
                         showStep(1);
                     } else {
                         Swal.fire({
@@ -2012,6 +2125,117 @@
             }
         });
     }
+
+    // ── Employee Add/Edit: Salary Group & Statutory CTC Breakdown ──
+    (function initEmpSalaryBreakdown() {
+        const $sg = $('#emp_salary_group_id');
+        if (!$sg.length) return;
+
+        let pendingGroupId = null;
+
+        function fmt2(v) {
+            return (parseFloat(v) || 0).toFixed(2);
+        }
+
+        function recalcTotalsLocal() {
+            const gross   = parseFloat($('#salary').val()) || 0;
+            const pfEmp   = parseFloat($('#emp_pf_employee').val()) || 0;
+            const esicEmp = parseFloat($('#emp_esic_employee').val()) || 0;
+            const pt      = parseFloat($('#emp_professional_tax').val()) || 0;
+            const pfEr    = parseFloat($('#emp_pf_employer').val()) || 0;
+            const esicEr  = parseFloat($('#emp_esic_employer').val()) || 0;
+
+            const totDed  = pfEmp + esicEmp + pt;
+            const totEr   = pfEr + esicEr;
+            const mCtc    = gross + totEr;
+            const aCtc    = mCtc * 12;
+
+            $('#emp_total_employee_deductions').val(fmt2(totDed));
+            $('#emp_total_employer_contributions').val(fmt2(totEr));
+            $('#emp_company_ctc').val(fmt2(mCtc));
+            $('#emp_annual_company_ctc').val(fmt2(aCtc));
+        }
+
+        window.applyEmpSalaryStructure = function (ss) {
+            if (!ss) return;
+            if (ss.salary_group_id) {
+                pendingGroupId = String(ss.salary_group_id);
+                $sg.val(pendingGroupId);
+            }
+            $('#emp_basic_salary').val(fmt2(ss.basic_salary));
+            $('#emp_hra').val(fmt2(ss.hra));
+            $('#emp_statutory_bonus').val(fmt2(ss.statutory_bonus));
+            $('#emp_other_allowance').val(fmt2(ss.other_allowance));
+            $('#emp_pf_employee').val(fmt2(ss.pf_employee));
+            $('#emp_esic_employee').val(fmt2(ss.esic_employee));
+            $('#emp_professional_tax').val(fmt2(ss.professional_tax));
+            $('#emp_pf_employer').val(fmt2(ss.pf_employer));
+            $('#emp_esic_employer').val(fmt2(ss.esic_employer));
+            $('#emp_total_employee_deductions').val(fmt2(ss.total_employee_deductions));
+            $('#emp_total_employer_contributions').val(fmt2(ss.total_employer_contributions));
+            $('#emp_company_ctc').val(fmt2(ss.company_ctc));
+            $('#emp_annual_company_ctc').val(fmt2(ss.annual_company_ctc));
+            if ((parseFloat(ss.company_ctc) || 0) <= 0) {
+                recalcTotalsLocal();
+            }
+        };
+
+        function fetchCalculatedBreakdown() {
+            const gross = parseFloat($('#salary').val()) || 0;
+            const sgId  = $sg.val() || '';
+            if (gross <= 0) {
+                recalcTotalsLocal();
+                return;
+            }
+            $.ajax({
+                url: '<?= base_url("api/salary-structure/calculate") ?>',
+                type: 'POST',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` },
+                data: {
+                    gross_salary: gross,
+                    salary_group_id: sgId
+                },
+                success: function (res) {
+                    if (!res || !res.data) return;
+                    const d = res.data;
+                    $('#emp_basic_salary').val(fmt2(d.basic_salary));
+                    $('#emp_hra').val(fmt2(d.hra));
+                    $('#emp_statutory_bonus').val(fmt2(d.statutory_bonus));
+                    $('#emp_other_allowance').val(fmt2(d.other_allowance));
+                    $('#emp_pf_employee').val(fmt2(d.pf_employee));
+                    $('#emp_esic_employee').val(fmt2(d.esic_employee));
+                    $('#emp_professional_tax').val(fmt2(d.professional_tax));
+                    $('#emp_pf_employer').val(fmt2(d.pf_employer));
+                    $('#emp_esic_employer').val(fmt2(d.esic_employer));
+                    $('#emp_total_employee_deductions').val(fmt2(d.total_employee_deductions));
+                    $('#emp_total_employer_contributions').val(fmt2(d.total_employer_contributions));
+                    $('#emp_company_ctc').val(fmt2(d.company_ctc));
+                    $('#emp_annual_company_ctc').val(fmt2(d.annual_company_ctc));
+                }
+            });
+        }
+
+        // Load Salary Groups dropdown
+        $.getJSON('<?= base_url("salary-groups") ?>', function (res) {
+            const list = (res && res.data) ? res.data : [];
+            let html = '<option value="">-- Select Salary Group --</option>';
+            list.forEach(function (g) {
+                html += `<option value="${g.id}">${$('<div>').text(g.name || '').html()}</option>`;
+            });
+            $sg.html(html);
+            if (pendingGroupId) {
+                $sg.val(pendingGroupId);
+            }
+        });
+
+        let calcTimer = null;
+        $('#salary').on('input change', function () {
+            clearTimeout(calcTimer);
+            calcTimer = setTimeout(fetchCalculatedBreakdown, 250);
+        });
+        $sg.on('change', fetchCalculatedBreakdown);
+        $(document).on('input change', '.js-emp-ctc-input', recalcTotalsLocal);
+    })();
 </script>
 
 <?= $this->endSection() ?>

@@ -603,6 +603,7 @@ $isEmployee = ($role === 'employee');
                   <li class="nav-item"> <a class="nav-link" href="/account-detail-view">Manage Account Detail</a></li>
                   <?php if (can_view_salary()): ?>
                     <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
+                    <li class="nav-item"> <a class="nav-link" href="/incentive-policies">Incentive Policies</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/direct-payroll">Direct Daily Payroll</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salary-groups/manage">Salary Groups</a></li>
@@ -909,6 +910,9 @@ $isEmployee = ($role === 'employee');
             <?php endif; ?>
             <li class="nav-item erp-entry"><a class="nav-link" href="/attendanceReport"><i class="menu-icon mdi mdi-card-text-outline"></i><span class="menu-title">Attendance Report</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/performReport"><i class="menu-icon mdi mdi-gauge"></i><span class="menu-title">Performance Report</span></a></li>
+            <?php if (can_view_salary()): ?>
+              <li class="nav-item erp-entry"><a class="nav-link" href="/ctcReport"><i class="menu-icon mdi mdi-calculator-variant-outline"></i><span class="menu-title">CTC Report</span></a></li>
+            <?php endif; ?>
           </ul>
         </div>
       </li>
