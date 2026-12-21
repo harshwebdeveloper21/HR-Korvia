@@ -1,68 +1,7 @@
 <?= $this->extend('layout') ?>
 
 <?= $this->section('content') ?>
-<?php $ctcPrimaryColor = function_exists('getPrimaryColor') ? getPrimaryColor() : '#0b3d2e'; ?>
-<link rel="stylesheet" href="<?= base_url(env('ImagePath') . 'assets/vendors/select2/select2.min.css'); ?>">
 <style>
-    .ctc-filter-card .select2-container {
-        width: 100% !important;
-    }
-    .ctc-filter-card .select2-container--default .select2-selection--single {
-        height: 36px !important;
-        min-height: 36px !important;
-        border: 1px solid #ced4da !important;
-        border-radius: 6px !important;
-        background-color: #ffffff !important;
-        display: flex !important;
-        align-items: center !important;
-        padding: 0 28px 0 10px !important;
-    }
-    .ctc-filter-card .select2-container--default.select2-container--open .select2-selection--single,
-    .ctc-filter-card .select2-container--default.select2-container--focus .select2-selection--single {
-        border-color: <?= esc($ctcPrimaryColor) ?> !important;
-    }
-    .ctc-filter-card .select2-container--default .select2-selection--single .select2-selection__rendered {
-        color: #1e293b !important;
-        font-size: 13px !important;
-        line-height: 34px !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-    }
-    .ctc-filter-card .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 34px !important;
-        right: 6px !important;
-        top: 1px !important;
-    }
-    .ctc-select2-dropdown {
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 6px !important;
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12) !important;
-        z-index: 1060 !important;
-    }
-    .ctc-select2-dropdown .select2-search--dropdown {
-        padding: 8px !important;
-        background: #f8fafc !important;
-        border-bottom: 1px solid #e2e8f0 !important;
-    }
-    .ctc-select2-dropdown .select2-search--dropdown .select2-search__field {
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 4px !important;
-        padding: 5px 10px !important;
-        font-size: 13px !important;
-        outline: none !important;
-    }
-    .ctc-select2-dropdown .select2-search--dropdown .select2-search__field:focus {
-        border-color: <?= esc($ctcPrimaryColor) ?> !important;
-    }
-    .ctc-select2-dropdown .select2-results__option {
-        padding: 6px 10px !important;
-        font-size: 13px !important;
-    }
-    .ctc-select2-dropdown .select2-results__option--highlighted[aria-selected],
-    .ctc-select2-dropdown .select2-results__option--highlighted {
-        background-color: <?= esc($ctcPrimaryColor) ?> !important;
-        color: #ffffff !important;
-    }
     .ctc-stat-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -222,7 +161,7 @@
                 </div>
 
                 <!-- Filters -->
-                <div class="p-3 rounded-2 mb-3 ctc-filter-card" style="background: #ffffff; border: 1px solid #e2e8f0;">
+                <div class="p-3 rounded-2 mb-3" style="background: #ffffff; border: 1px solid #e2e8f0;">
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-sm-6 col-lg-2">
                             <label class="form-label mb-1 fw-semibold" style="font-size: 12px;">Branch</label>
@@ -346,36 +285,8 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url(env('ImagePath') . 'assets/vendors/select2/select2.min.js'); ?>"></script>
 <script>
 $(function () {
-    if ($.fn.select2) {
-        const filterSelects = [
-            { selector: '#ctc_branch_id', placeholder: 'All Branches' },
-            { selector: '#ctc_department_id', placeholder: 'All Departments' },
-            { selector: '#ctc_designation_id', placeholder: 'All Designations' },
-            { selector: '#ctc_employee_id', placeholder: 'All Employees' },
-            { selector: '#ctc_status', placeholder: 'All' }
-        ];
-        filterSelects.forEach(function (cfg) {
-            const $el = $(cfg.selector);
-            if (!$el.length) return;
-            $el.select2({
-                placeholder: cfg.placeholder,
-                width: '100%',
-                minimumResultsForSearch: 0,
-                dropdownCssClass: 'ctc-select2-dropdown'
-            }).on('select2:open', function () {
-                setTimeout(function () {
-                    const searchField = document.querySelector('.select2-container--open .select2-search__field');
-                    if (searchField) {
-                        searchField.placeholder = 'Search...';
-                        searchField.focus();
-                    }
-                }, 0);
-            });
-        });
-    }
     let ctcDataTable = null;
     let ctcRowsCache = [];
     const breakupModalEl = document.getElementById('ctcBreakupModal');
@@ -529,11 +440,11 @@ $(function () {
     $('#ctc_branch_id, #ctc_department_id, #ctc_designation_id, #ctc_employee_id, #ctc_status').on('change', loadCtcReport);
 
     $('#btnCtcReset').on('click', function () {
-        $('#ctc_branch_id').val('').trigger('change.select2');
-        $('#ctc_department_id').val('').trigger('change.select2');
-        $('#ctc_designation_id').val('').trigger('change.select2');
-        $('#ctc_employee_id').val('').trigger('change.select2');
-        $('#ctc_status').val('').trigger('change.select2');
+        $('#ctc_branch_id').val('');
+        $('#ctc_department_id').val('');
+        $('#ctc_designation_id').val('');
+        $('#ctc_employee_id').val('');
+        $('#ctc_status').val('');
         loadCtcReport();
     });
 
