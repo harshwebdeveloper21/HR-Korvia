@@ -138,22 +138,37 @@
         flex-wrap: nowrap;
     }
     .pos-act-btn {
+        position: relative;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        gap: 5px !important;
-        padding: 6px 11px !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        padding: 0 !important;
         border-radius: 6px !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        line-height: 1.2 !important;
-        height: auto !important;
-        min-height: 30px !important;
-        width: auto !important;
-        min-width: 0 !important;
-        white-space: nowrap !important;
+        font-size: 17px !important;
+        line-height: 1 !important;
         text-decoration: none !important;
         transition: all 0.15s ease;
+    }
+    .pos-act-btn[data-tooltip]:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 50%;
+        transform: translateX(-50%);
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 1090;
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
     }
     .pos-act-btn-outline {
         background: #ffffff !important;
@@ -879,8 +894,8 @@ $(document).ready(function () {
                     remarks: remarks
                 });
                 incentiveBtnHtml = `
-                    <a href="/addIncentive?${qs}" class="pos-act-btn pos-act-btn-primary" title="Create Incentive from Sales">
-                        <i class="mdi mdi-plus-circle-outline"></i><span>Incentive</span>
+                    <a href="/addIncentive?${qs}" class="pos-act-btn pos-act-btn-primary" title="Incentive" aria-label="Incentive" data-tooltip="Incentive">
+                        <i class="mdi mdi-plus-circle-outline"></i>
                     </a>
                 `;
             }
@@ -904,8 +919,8 @@ $(document).ready(function () {
                     <td class="text-center" data-no-action-menu="1">
                         <div class="pos-action-group">
                             <button type="button" class="pos-act-btn pos-act-btn-outline btn-view-staff-products"
-                                data-staff-id="${st.staff_id}" title="View Sold Products">
-                                <i class="mdi mdi-eye-outline"></i><span>Products</span>
+                                data-staff-id="${st.staff_id}" title="Products" aria-label="Products" data-tooltip="Products">
+                                <i class="mdi mdi-eye-outline"></i>
                             </button>
                             ${incentiveBtnHtml}
                         </div>

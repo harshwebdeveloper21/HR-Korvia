@@ -623,23 +623,9 @@ class EmployeeController extends ResourceController
 
         $db->transComplete();
 
-        // Save Salary Type to employee_salary_structures
-        try {
-            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
-            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
-                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
-                $essData = array_intersect_key([
-                    'employee_id'  => (int) $userId,
-                    'gross_salary' => (float) ($data['salary'] ?? 0),
-                    'salary_type'  => $salaryType,
-                    'formula_mode' => 'configurable_rules',
-                    'created_at'   => date('Y-m-d H:i:s'),
-                    'updated_at'   => date('Y-m-d H:i:s'),
-                ], $essCols);
-                $db->table('employee_salary_structures')->insert($essData);
-            }
-        } catch (\Throwable $e) {
-            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
+        // Save Salary Type & Statutory CTC Breakdown to employee_salary_structures
+        if ($db->transStatus() !== false) {
+            $this->saveEmployeeSalaryStructure((int) $userId, $data, (int) ($user->sub ?? 0));
         }
 
         try {
@@ -1044,6 +1030,11 @@ class EmployeeController extends ResourceController
         }
         $this->userInfoModel->where('user_id', $id)->set($updateInfoData)->update();
 
+        // Save/Update Salary Breakdown & Statutory CTC when user has salary permission
+        if (can_view_salary((int) $id, $user)) {
+            $this->saveEmployeeSalaryStructure((int) $id, $data, (int) ($user->sub ?? 0));
+        }
+
         // Update employee leaves if provided
         if (isset($data['remaining_paid_leave']) || isset($data['remaining_sick_leave'])) {
             $employeeLeaveModel = new \App\Models\EmployeeLeaveModel();
@@ -1303,11 +1294,110 @@ class EmployeeController extends ResourceController
             $userInfo['shift_time'] = $currentShift['shift_time_formatted'] ?? null;
         }
 
+        $salaryStructure = null;
+        if (can_view_salary((int) $id, $this->authService->check())) {
+            $db = \Config\Database::connect();
+            if ($db->tableExists('employee_salary_structures')) {
+                $salaryStructure = $db->table('employee_salary_structures')
+                    ->where('employee_id', (int) $id)
+                    ->orderBy('id', 'DESC')
+                    ->get()
+                    ->getRowArray();
+            }
+        }
+
         return $this->respond([
-            'user' => $user,
-            'user_info' => $userInfo,
-            'current_shift' => $currentShift,
+            'user'             => $user,
+            'user_info'        => $userInfo,
+            'current_shift'    => $currentShift,
+            'salary_structure' => $salaryStructure,
         ]);
+    }
+
+    /**
+     * Save or update an employee's salary breakdown & statutory CTC record.
+     */
+    private function saveEmployeeSalaryStructure(int $employeeId, array $data, int $actorId = 0): void
+    {
+        try {
+            $db = \Config\Database::connect();
+            if ($employeeId <= 0 || !$db->tableExists('employee_salary_structures')) {
+                return;
+            }
+
+            $gross        = (float) ($data['salary'] ?? $data['gross_salary'] ?? 0);
+            $salaryType   = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
+            $salaryGroup  = !empty($data['salary_group_id']) ? (int) $data['salary_group_id'] : null;
+            $basic        = (float) ($data['basic_salary'] ?? 0);
+            $hra          = (float) ($data['hra'] ?? 0);
+            $statBonus    = (float) ($data['statutory_bonus'] ?? 0);
+            $otherAllow   = (float) ($data['other_allowance'] ?? 0);
+            $pfEmp        = (float) ($data['pf_employee'] ?? 0);
+            $pfEr         = (float) ($data['pf_employer'] ?? 0);
+            $esicEmp      = (float) ($data['esic_employee'] ?? 0);
+            $esicEr       = (float) ($data['esic_employer'] ?? 0);
+            $pt           = (float) ($data['professional_tax'] ?? 0);
+            $totEmpDed    = isset($data['total_employee_deductions']) && $data['total_employee_deductions'] !== ''
+                ? (float) $data['total_employee_deductions']
+                : ($pfEmp + $esicEmp + $pt);
+            $totErContrib = isset($data['total_employer_contributions']) && $data['total_employer_contributions'] !== ''
+                ? (float) $data['total_employer_contributions']
+                : ($pfEr + $esicEr);
+            $companyCtc   = isset($data['company_ctc']) && $data['company_ctc'] !== ''
+                ? (float) $data['company_ctc']
+                : ($gross + $totErContrib);
+            $annualCtc    = isset($data['annual_company_ctc']) && $data['annual_company_ctc'] !== ''
+                ? (float) $data['annual_company_ctc']
+                : ($companyCtc * 12);
+            $netSalary    = max(0, $gross - $totEmpDed);
+
+            $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+            $essData = array_intersect_key([
+                'employee_id'                  => $employeeId,
+                'salary_group_id'              => $salaryGroup,
+                'salary_type'                  => $salaryType ?: 'fixed_monthly',
+                'formula_mode'                 => trim((string) ($data['formula_mode'] ?? 'korvia_statutory')) ?: 'korvia_statutory',
+                'esic_mode'                    => trim((string) ($data['esic_mode'] ?? 'basic_all')) ?: 'basic_all',
+                'gross_salary'                 => round($gross, 2),
+                'basic_salary'                 => round($basic, 2),
+                'hra'                          => round($hra, 2),
+                'statutory_bonus'              => round($statBonus, 2),
+                'other_allowance'              => round($otherAllow, 2),
+                'pf_enabled'                   => ($pfEmp > 0 || $pfEr > 0) ? 1 : 0,
+                'pf_employee'                  => round($pfEmp, 2),
+                'pf_employer'                  => round($pfEr, 2),
+                'esic_enabled'                 => ($esicEmp > 0 || $esicEr > 0) ? 1 : 0,
+                'esic_employee'                => round($esicEmp, 2),
+                'esic_employer'                => round($esicEr, 2),
+                'professional_tax'             => round($pt, 2),
+                'total_employee_deductions'    => round($totEmpDed, 2),
+                'net_salary'                   => round($netSalary, 2),
+                'total_employer_contributions' => round($totErContrib, 2),
+                'company_ctc'                  => round($companyCtc, 2),
+                'annual_company_ctc'           => round($annualCtc, 2),
+                'updated_at'                   => date('Y-m-d H:i:s'),
+            ], $essCols);
+
+            $existing = $db->table('employee_salary_structures')
+                ->where('employee_id', $employeeId)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getRowArray();
+
+            if ($existing) {
+                $db->table('employee_salary_structures')->where('id', (int) $existing['id'])->update($essData);
+            } else {
+                if (isset($essCols['created_by'])) {
+                    $essData['created_by'] = $actorId ?: null;
+                }
+                if (isset($essCols['created_at'])) {
+                    $essData['created_at'] = date('Y-m-d H:i:s');
+                }
+                $db->table('employee_salary_structures')->insert($essData);
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'Salary structure save on employee create/update skipped: ' . $e->getMessage());
+        }
     }
 
     // Add JWT authorization to protected routes
@@ -1394,25 +1484,6 @@ class EmployeeController extends ResourceController
         $db->table('users')->where('id', $id)->delete();
 
         $db->transComplete();
-
-        // Save Salary Type to employee_salary_structures
-        try {
-            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
-            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
-                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
-                $essData = array_intersect_key([
-                    'employee_id'  => (int) $userId,
-                    'gross_salary' => (float) ($data['salary'] ?? 0),
-                    'salary_type'  => $salaryType,
-                    'formula_mode' => 'configurable_rules',
-                    'created_at'   => date('Y-m-d H:i:s'),
-                    'updated_at'   => date('Y-m-d H:i:s'),
-                ], $essCols);
-                $db->table('employee_salary_structures')->insert($essData);
-            }
-        } catch (\Throwable $e) {
-            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
-        }
 
         if ($db->transStatus() === false) {
             return $this->failServerError('Failed to delete employee. Transaction rolled back.');
@@ -1667,25 +1738,6 @@ class EmployeeController extends ResourceController
         ])->update();
 
         $db->transComplete();
-
-        // Save Salary Type to employee_salary_structures
-        try {
-            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
-            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
-                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
-                $essData = array_intersect_key([
-                    'employee_id'  => (int) $userId,
-                    'gross_salary' => (float) ($data['salary'] ?? 0),
-                    'salary_type'  => $salaryType,
-                    'formula_mode' => 'configurable_rules',
-                    'created_at'   => date('Y-m-d H:i:s'),
-                    'updated_at'   => date('Y-m-d H:i:s'),
-                ], $essCols);
-                $db->table('employee_salary_structures')->insert($essData);
-            }
-        } catch (\Throwable $e) {
-            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
-        }
 
         if ($db->transStatus() === false) {
             return $this->response->setJSON([
@@ -2110,25 +2162,6 @@ class EmployeeController extends ResourceController
         $historyId = (int) $db->insertID();
 
         $db->transComplete();
-
-        // Save Salary Type to employee_salary_structures
-        try {
-            $salaryType = trim((string) ($data['salary_type'] ?? 'fixed_monthly'));
-            if ($salaryType !== '' && $db->tableExists('employee_salary_structures')) {
-                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
-                $essData = array_intersect_key([
-                    'employee_id'  => (int) $userId,
-                    'gross_salary' => (float) ($data['salary'] ?? 0),
-                    'salary_type'  => $salaryType,
-                    'formula_mode' => 'configurable_rules',
-                    'created_at'   => date('Y-m-d H:i:s'),
-                    'updated_at'   => date('Y-m-d H:i:s'),
-                ], $essCols);
-                $db->table('employee_salary_structures')->insert($essData);
-            }
-        } catch (\Throwable $e) {
-            log_message('warning', 'Salary type save on employee create skipped: ' . $e->getMessage());
-        }
 
         if ($db->transStatus() === false) {
             return $this->failServerError('Failed to save salary increment.');

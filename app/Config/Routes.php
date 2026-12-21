@@ -354,6 +354,11 @@ $routes->get("/payroll/details/(:num)", 'api\PayrollController::getProfile/$1');
 // Employee Incentives (Web Pages)
 $routes->get("/addIncentive", "api\IncentiveController::addPage");
 $routes->get("/manageIncentive", "api\IncentiveController::managePage");
+$routes->get("/incentive-policies", "IncentivePolicyController::index");
+$routes->get("api/incentive-policies/(:num)", "IncentivePolicyController::get/$1");
+$routes->post("api/incentive-policies/save", "IncentivePolicyController::save");
+$routes->post("api/incentive-policies/toggle/(:num)", "IncentivePolicyController::toggleStatus/$1");
+$routes->delete("api/incentive-policies/delete/(:num)", "IncentivePolicyController::delete/$1");
 $routes->get("/editIncentive/(:num)", 'api\IncentiveController::editPage/$1');
 $routes->get("api/incentives/export", "api\IncentiveController::exportExcel");
 
@@ -439,6 +444,10 @@ $routes->get("api/weekly-off/employees", "api\WeeklyOffController::getEmployees"
 $routes->post("api/weekly-off/assign", "api\WeeklyOffController::assign");
 
 $routes->get("/performReport", "api\PerformanceReportController::create");
+$routes->get("/ctcReport", "CtcReportController::index");
+$routes->get("ctc-report/data", "CtcReportController::fetchData");
+$routes->get("ctc-report/export-excel", "CtcReportController::exportExcel");
+$routes->get("ctc-report/export-pdf", "CtcReportController::exportPdf");
 
 // OfferLater
 
