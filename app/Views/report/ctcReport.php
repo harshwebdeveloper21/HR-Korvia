@@ -100,11 +100,37 @@
         padding: 10px 12px;
         height: 100%;
     }
+    .ctc-stat-card > div:first-child {
+        min-width: 0;
+    }
+    .ctc-stat-value {
+        word-break: break-word;
+    }
+    @media (max-width: 575.98px) {
+        .ctc-stat-card {
+            padding: 12px 14px;
+        }
+        .ctc-stat-value {
+            font-size: 18px;
+        }
+        .ctc-export-actions {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+        .ctc-export-actions .btn {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 10px !important;
+            justify-content: center;
+        }
+    }
 </style>
 
 <!-- Summary Cards -->
-<div class="row g-3 mb-3">
-    <div class="col-6 col-xl-3">
+<div class="row g-2 g-sm-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3">
         <div class="ctc-stat-card">
             <div>
                 <div class="ctc-stat-label">Total Employees</div>
@@ -113,7 +139,7 @@
             <div class="ctc-stat-icon"><i class="mdi mdi-account-group-outline"></i></div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-3">
         <div class="ctc-stat-card">
             <div>
                 <div class="ctc-stat-label">Total Monthly CTC</div>
@@ -122,7 +148,7 @@
             <div class="ctc-stat-icon"><i class="mdi mdi-calendar-month-outline"></i></div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-3">
         <div class="ctc-stat-card">
             <div>
                 <div class="ctc-stat-label">Total Annual CTC</div>
@@ -131,7 +157,7 @@
             <div class="ctc-stat-icon"><i class="mdi mdi-cash-multiple"></i></div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-3">
         <div class="ctc-stat-card">
             <div>
                 <div class="ctc-stat-label">Average Annual CTC</div>
@@ -150,7 +176,7 @@
                     <div>
                         <h4 class="card-title mb-0">CTC Report (Cost to Company)</h4>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    <div class="d-flex flex-wrap gap-2 flex-shrink-0 ctc-export-actions">
                         <button type="button" class="btn hr-btnbg btn-sm" id="btnCtcExportExcel" style="height: 36px;">
                             <i class="mdi mdi-file-excel me-1"></i> Export Excel
                         </button>
