@@ -288,7 +288,7 @@ class WhatsappSettingsController extends ResourceController
 
         $rows = (new WhatsappLogModel())
             ->orderBy('id', 'DESC')
-            ->limit(30)
+            ->limit(500)
             ->findAll();
 
         return $this->respond(['status' => true, 'data' => $rows]);

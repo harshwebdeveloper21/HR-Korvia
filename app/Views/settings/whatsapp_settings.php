@@ -90,6 +90,42 @@
     color: #0f172a !important;
     resize: vertical;
   }
+  #waLogsTable_wrapper .dataTables_length,
+  #waLogsTable_wrapper .dataTables_filter {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  #waLogsTable_wrapper .dataTables_filter input {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+    margin-left: 6px;
+  }
+  #waLogsTable_wrapper .dataTables_length select {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 13px;
+    margin: 0 4px;
+  }
+  #waLogsTable_wrapper .dataTables_info,
+  #waLogsTable_wrapper .dataTables_paginate {
+    margin-top: 12px;
+    font-size: 12.5px;
+  }
+  @media (max-width: 575.98px) {
+    #waLogsTable_wrapper .dataTables_length,
+    #waLogsTable_wrapper .dataTables_filter {
+      text-align: left !important;
+      float: none !important;
+      width: 100%;
+    }
+    #waLogsTable_wrapper .dataTables_filter input {
+      width: 100%;
+      margin: 6px 0 0 0;
+    }
+  }
   .wa-textarea:focus {
     border-color: var(--hr-primary, #0b3d2e) !important;
     box-shadow: 0 0 0 3px rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12) !important;
@@ -268,8 +304,8 @@
         <i class="mdi mdi-refresh"></i> Refresh Logs
       </button>
     </div>
-    <div class="table-responsive border rounded">
-      <table class="table table-hover align-middle wa-table mb-0 small" data-no-action-menu="1">
+    <div class="table-responsive">
+      <table id="waLogsTable" class="table table-hover align-middle wa-table mb-0 small w-100" data-no-action-menu="1">
         <thead>
           <tr>
             <th>Time</th>
@@ -280,9 +316,7 @@
             <th>Message / Details</th>
           </tr>
         </thead>
-        <tbody id="waLogsBody">
-          <tr><td colspan="6" class="text-center py-3 text-muted">Loading logs...</td></tr>
-        </tbody>
+        <tbody id="waLogsBody"></tbody>
       </table>
     </div>
   </div>
@@ -393,16 +427,26 @@
       });
   }
 
+  let waLogsDataTable = null;
+
   function loadLogs() {
     fetch(`<?= base_url('api/whatsapp-settings/logs') ?>`, { headers: headers(false), credentials: 'same-origin' })
       .then(r => r.json())
       .then(res => {
         const rows  = Array.isArray(res.data) ? res.data : [];
         const tbody = document.getElementById('waLogsBody');
-        if (!rows.length) {
+        const hasDT = window.jQuery && $.fn && $.fn.DataTable;
+
+        if (hasDT && waLogsDataTable) {
+          waLogsDataTable.destroy();
+          waLogsDataTable = null;
+        }
+
+        if (!rows.length && !hasDT) {
           tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">No WhatsApp logs recorded yet.</td></tr>';
           return;
         }
+
         tbody.innerHTML = rows.map(r => {
           const badge = r.status === 'sent' ? 'bg-success' : (r.status === 'skipped' ? 'bg-warning text-dark' : 'bg-danger');
           const detail = r.status === 'sent' ? (r.message_id || 'Delivered') : (r.error_message || 'Failed');
@@ -416,6 +460,20 @@
               <td class="text-muted">${escHtml(detail)}</td>
             </tr>`;
         }).join('');
+
+        if (hasDT) {
+          waLogsDataTable = $('#waLogsTable').DataTable({
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+            order: [[0, 'desc']],
+            autoWidth: false,
+            language: {
+              search: '',
+              searchPlaceholder: 'Search employee, mobile, status...',
+              emptyTable: 'No WhatsApp logs recorded yet.'
+            }
+          });
+        }
       });
   }
 

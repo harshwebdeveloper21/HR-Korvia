@@ -254,6 +254,8 @@ class SalaryStructureController extends ResourceController
         $esicEnabled   = filter_var($this->request->getPost('esic_enabled') ?? true, FILTER_VALIDATE_BOOLEAN);
         $ptRaw         = $this->request->getPost('professional_tax');
         $customPt      = ($ptRaw !== null && $ptRaw !== '') ? (float) $ptRaw : null;
+        $basicRaw      = $this->request->getPost('basic_salary');
+        $overrideBasic = ($basicRaw !== null && $basicRaw !== '') ? (float) $basicRaw : null;
         $salaryGroupId = (int) ($this->request->getPost('salary_group_id') ?? 0);
 
         if ($salaryGroupId > 0) {
@@ -265,7 +267,7 @@ class SalaryStructureController extends ResourceController
             }
         }
 
-        $breakdown                    = self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt);
+        $breakdown                    = self::calculateBreakdown($gross, $formulaMode, $esicMode, $pfEnabled, $esicEnabled, $customPt, $overrideBasic);
         $breakdown['salary_group_id'] = $salaryGroupId > 0 ? $salaryGroupId : null;
 
         return $this->respond([

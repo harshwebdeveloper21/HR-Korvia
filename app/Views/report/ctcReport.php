@@ -68,6 +68,35 @@
     .ctc-emp-link:hover {
         text-decoration: underline;
     }
+    .ctc-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        border: 1px solid var(--hr-primary-text, #0b3d2e);
+        background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.08);
+        color: var(--hr-primary-text, #0b3d2e) !important;
+        font-size: 15px;
+        text-decoration: none !important;
+        transition: all 0.15s ease;
+    }
+    .ctc-action-btn:hover {
+        background: var(--hr-primary-text, #0b3d2e);
+        border-color: var(--hr-primary-text, #0b3d2e);
+        color: #ffffff !important;
+    }
+    .ctc-action-btn-edit {
+        border-color: #0b3d2e;
+        background: #0b3d2e;
+        color: #ffffff !important;
+    }
+    .ctc-action-btn-edit:hover {
+        background: #082e23;
+        border-color: #082e23;
+        color: #ffffff !important;
+    }
     #ctcReportTable thead th {
         white-space: nowrap;
         font-size: 11.5px;
@@ -90,8 +119,47 @@
     #ctcBreakupModal .modal-content,
     #ctcBreakupModal .modal-header,
     #ctcBreakupModal .modal-body,
-    #ctcBreakupModal .modal-footer {
+    #ctcBreakupModal .modal-footer,
+    #ctcEditModal .modal-content,
+    #ctcEditModal .modal-header,
+    #ctcEditModal .modal-body,
+    #ctcEditModal .modal-footer {
         background-color: #ffffff !important;
+    }
+    #ctcEditModal .modal-dialog {
+        max-width: 820px !important;
+        width: calc(100% - 20px) !important;
+        margin: 0.75rem auto !important;
+    }
+    #ctcEditForm {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - 1.5rem);
+        min-height: 0;
+        overflow: hidden;
+    }
+    #ctcEditModal .modal-header,
+    #ctcEditModal .modal-footer {
+        flex: 0 0 auto;
+    }
+    #ctcEditModal .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    #btnCtcSaveSalary {
+        background: var(--hr-primary-text, #0b3d2e) !important;
+        border-color: var(--hr-primary-text, #0b3d2e) !important;
+        color: #ffffff !important;
+    }
+    #btnCtcSaveSalary:hover {
+        background: #082e23 !important;
+        border-color: #082e23 !important;
+        color: #ffffff !important;
+    }
+    #btnCtcSaveSalary:disabled {
+        opacity: 0.65;
     }
     .ctc-breakup-box {
         background: #ffffff;
@@ -105,6 +173,64 @@
     }
     .ctc-stat-value {
         word-break: break-word;
+    }
+    @media (max-width: 767.98px) {
+        #ctcReportTable tfoot {
+            display: none !important;
+        }
+        #ctcReportTable .expand-toggle {
+            border-color: var(--hr-primary-text, #0b3d2e);
+            color: var(--hr-primary-text, #0b3d2e);
+            margin: 0 auto;
+        }
+        #ctcReportTable .expand-toggle:hover,
+        #ctcReportTable .expand-toggle.expanded {
+            background: var(--hr-primary-text, #0b3d2e);
+            border-color: var(--hr-primary-text, #0b3d2e);
+            color: #ffffff;
+        }
+        #ctcReportTable td.ctc-name-cell {
+            white-space: normal !important;
+        }
+        #ctcReportTable .expanded-details {
+            border-left-color: var(--hr-primary-text, #0b3d2e);
+            padding: 10px 12px;
+        }
+        #ctcReportTable .expanded-details.show {
+            width: calc(100% + 60px);
+            max-width: calc(100vw - 52px);
+            margin-right: -60px;
+            margin-top: 10px;
+            box-sizing: border-box;
+        }
+        #ctcReportTable .detail-label,
+        #ctcReportTable .detail-value {
+            font-size: 12px;
+        }
+        #ctcReportTable .detail-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        #ctcReportTable .detail-actions .btn {
+            width: 100%;
+            justify-content: center;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+    }
+    .ctc-code-badge {
+        display: inline-block;
+        background: #5cb4e4;
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 4px;
+        line-height: 1.4;
+        margin-right: 5px;
     }
     @media (max-width: 575.98px) {
         .ctc-stat-card {
@@ -252,38 +378,28 @@
                         <thead>
                             <tr>
                                 <th>Name</th>
-                                <th>Department</th>
-                                <th>Designation</th>
-                                <th class="text-end">Basic</th>
-                                <th class="text-end" title="Statutory Bonus (part of Gross)">Bonus</th>
-                                <th class="text-end">HRA</th>
-                                <th class="text-end">Gross</th>
-                                <th class="text-end" title="Deducted from Gross (not added to CTC)">Emp. PF</th>
-                                <th class="text-end" title="Deducted from Gross (not added to CTC)">Emp. ESI</th>
-                                <th class="text-end">Employer PF</th>
-                                <th class="text-end">Employer ESI</th>
-                                <th class="text-end">Gratuity</th>
-                                <th class="text-end">Other Benefits</th>
-                                <th class="text-end">Monthly CTC</th>
-                                <th class="text-end">Annual CTC</th>
+                                <th class="text-end desktop-only-col">Basic</th>
+                                <th class="text-end desktop-only-col" title="Statutory Bonus (part of Gross)">Bonus</th>
+                                <th class="text-end desktop-only-col">HRA</th>
+                                <th class="text-end desktop-only-col">Gross</th>
+                                <th class="text-end desktop-only-col">Monthly CTC</th>
+                                <th class="text-end desktop-only-col">Annual CTC</th>
+                                <th class="text-center desktop-only-col">Action</th>
+                                <th class="mobile-expand-col text-center" style="width: 68px;">Details</th>
                             </tr>
                         </thead>
                         <tbody id="ctcReportBody"></tbody>
                         <tfoot id="ctcReportFoot">
                             <tr>
-                                <td colspan="3">TOTAL (0 Employees)</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
-                                <td class="text-end">&#8377;0.00</td>
+                                <td>TOTAL (0 Employees)</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="text-end desktop-only-col">&#8377;0.00</td>
+                                <td class="desktop-only-col"></td>
+                                <td class="mobile-expand-col"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -308,6 +424,150 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Salary Breakdown & Statutory CTC Modal (No Page Reload) -->
+<div class="modal fade" id="ctcEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="ctcEditForm">
+                <?= csrf_field() ?>
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="ctcEditTitle">Edit Salary Breakdown</h5>
+                        <div class="text-muted" style="font-size:12px;" id="ctcEditSubtitle"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit_ctc_user_id" name="user_id" value="">
+                    <div id="ctcEditAlert" class="alert alert-danger py-2 px-3 d-none" style="font-size:13px;"></div>
+
+                    <div class="row g-3 align-items-end mb-3">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label fw-semibold mb-1" style="font-size:12.5px;">Salary Group</label>
+                            <select class="form-select form-select-sm" id="edit_ctc_salary_group_id" name="salary_group_id" style="height:36px;">
+                                <option value="">-- Select Salary Group --</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold mb-1" style="font-size:12.5px;">Gross Salary (Monthly)</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control" id="edit_ctc_gross_salary" name="gross_salary" value="0.00" style="height:36px;">
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <button type="button" class="btn ctc-btn-secondary w-100" id="btnCtcAutoCalc" title="Auto calculate from Salary Group & Gross">
+                                <i class="mdi mdi-calculator-variant-outline"></i> Auto Calc
+                            </button>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold mb-2 pt-2" style="color:#0f172a; font-size:13.5px; border-top:1px solid #e2e8f0;">Salary Breakdown &amp; Statutory CTC</h6>
+
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Basic Salary</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_basic_salary" name="basic_salary" value="0.00">
+                            </div>
+                            <div class="text-danger mt-1 d-none" id="err_ctc_basic" style="font-size:11px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">HRA</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_hra" name="hra" value="0.00">
+                            </div>
+                            <div class="text-danger mt-1 d-none" id="err_ctc_hra" style="font-size:11px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Statutory Bonus</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_statutory_bonus" name="statutory_bonus" value="0.00">
+                            </div>
+                            <div class="text-danger mt-1 d-none" id="err_ctc_bonus" style="font-size:11px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Other Allowance</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_other_allowance" name="other_allowance" value="0.00">
+                            </div>
+                            <div class="text-danger mt-1 d-none" id="err_ctc_other" style="font-size:11px;"></div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Employee PF (12%)</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_pf_employee" name="pf_employee" value="0.00">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Employee ESIC (0.75%)</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_esic_employee" name="esic_employee" value="0.00">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Professional Tax (PT)</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_professional_tax" name="professional_tax" value="0.00">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-semibold mb-1" style="font-size:12px;">Total Emp. Deductions</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" class="form-control fw-semibold bg-light" id="edit_ctc_total_employee_deductions" value="0.00" readonly>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Employer PF</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_pf_employer" name="pf_employer" value="0.00">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label mb-1" style="font-size:12px;">Employer ESIC</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-modal-ctc-input" id="edit_ctc_esic_employer" name="esic_employer" value="0.00">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-semibold mb-1" style="font-size:12px;">Monthly Company CTC</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" class="form-control fw-bold bg-light" id="edit_ctc_company_ctc" value="0.00" readonly>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-semibold mb-1" style="font-size:12px;">Annual Company CTC</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="number" step="0.01" class="form-control fw-bold text-success bg-light" id="edit_ctc_annual_company_ctc" value="0.00" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn ctc-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn hr-btnbg btn-sm px-4" id="btnCtcSaveSalary" style="height:36px;">
+                        <i class="mdi mdi-content-save-outline me-1"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -317,6 +577,48 @@ $(function () {
     let ctcRowsCache = [];
     const breakupModalEl = document.getElementById('ctcBreakupModal');
     const breakupModal = breakupModalEl && window.bootstrap ? new bootstrap.Modal(breakupModalEl) : null;
+    const editModalEl = document.getElementById('ctcEditModal');
+    const editModal = editModalEl && window.bootstrap ? new bootstrap.Modal(editModalEl) : null;
+    let salaryGroupsLoaded = false;
+
+    function fmt2(v) {
+        return (parseFloat(v) || 0).toFixed(2);
+    }
+
+    function recalcEditModalTotals() {
+        const gross   = parseFloat($('#edit_ctc_gross_salary').val()) || 0;
+        const pfEmp   = parseFloat($('#edit_ctc_pf_employee').val()) || 0;
+        const esicEmp = parseFloat($('#edit_ctc_esic_employee').val()) || 0;
+        const pt      = parseFloat($('#edit_ctc_professional_tax').val()) || 0;
+        const pfEr    = parseFloat($('#edit_ctc_pf_employer').val()) || 0;
+        const esicEr  = parseFloat($('#edit_ctc_esic_employer').val()) || 0;
+
+        const totDed = pfEmp + esicEmp + pt;
+        const mCtc   = gross + pfEr + esicEr;
+        const aCtc   = mCtc * 12;
+
+        $('#edit_ctc_total_employee_deductions').val(fmt2(totDed));
+        $('#edit_ctc_company_ctc').val(fmt2(mCtc));
+        $('#edit_ctc_annual_company_ctc').val(fmt2(aCtc));
+    }
+
+    function loadSalaryGroups(selectedId) {
+        const $sg = $('#edit_ctc_salary_group_id');
+        if (salaryGroupsLoaded) {
+            $sg.val(selectedId ? String(selectedId) : '');
+            return;
+        }
+        $.getJSON('<?= base_url('salary-groups') ?>', function (res) {
+            const list = (res && res.data) ? res.data : [];
+            let html = '<option value="">-- Select Salary Group --</option>';
+            list.forEach(function (g) {
+                html += `<option value="${g.id}">${escHtml(g.name || '')}</option>`;
+            });
+            $sg.html(html);
+            salaryGroupsLoaded = true;
+            $sg.val(selectedId ? String(selectedId) : '');
+        });
+    }
 
     function fmtINR(val) {
         return '₹' + Number(val || 0).toLocaleString('en-IN', {
@@ -347,19 +649,15 @@ $(function () {
 
         $('#ctcReportFoot').html(`
             <tr>
-                <td colspan="3">TOTAL (${Number(summary.total_employees || 0).toLocaleString('en-IN')} Employees)</td>
-                <td class="text-end">${fmtINR(totals.basic_salary)}</td>
-                <td class="text-end">${fmtINR(totals.statutory_bonus)}</td>
-                <td class="text-end">${fmtINR(totals.hra)}</td>
-                <td class="text-end">${fmtINR(totals.gross_salary)}</td>
-                <td class="text-end">${fmtINR(totals.pf_employee)}</td>
-                <td class="text-end">${fmtINR(totals.esic_employee)}</td>
-                <td class="text-end">${fmtINR(totals.pf_employer)}</td>
-                <td class="text-end">${fmtINR(totals.esic_employer)}</td>
-                <td class="text-end">${fmtINR(totals.gratuity)}</td>
-                <td class="text-end">${fmtINR(totals.other_benefits)}</td>
-                <td class="text-end">${fmtINR(totals.monthly_ctc)}</td>
-                <td class="text-end">${fmtINR(totals.annual_ctc)}</td>
+                <td>TOTAL (${Number(summary.total_employees || 0).toLocaleString('en-IN')} Employees)</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.basic_salary)}</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.statutory_bonus)}</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.hra)}</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.gross_salary)}</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.monthly_ctc)}</td>
+                <td class="text-end desktop-only-col">${fmtINR(totals.annual_ctc)}</td>
+                <td class="desktop-only-col"></td>
+                <td class="mobile-expand-col"></td>
             </tr>
         `);
     }
@@ -379,24 +677,72 @@ $(function () {
             ctcRowsCache.forEach(function (r, idx) {
                 $tbody.append(`
                     <tr>
-                        <td>
-                            <a href="javascript:void(0)" class="ctc-emp-link js-open-breakup" data-idx="${idx}">${escHtml(r.name)}</a>
-                            <div class="text-muted" style="font-size: 11px;">${escHtml(r.employee_code)} &bull; ${escHtml(r.branch_name)}</div>
+                        <td class="ctc-name-cell">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="flex-shrink-0 d-flex align-items-center justify-content-center d-md-none" style="width:36px;height:36px;border-radius:50%;background:#e2e8f0;color:#64748b;font-size:20px;">
+                                    <i class="mdi mdi-account"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <a href="javascript:void(0)" class="ctc-emp-link js-open-breakup d-block" data-idx="${idx}">${escHtml(r.name)}</a>
+                                    <div class="text-muted mt-1" style="font-size: 11px;">
+                                        <span class="ctc-code-badge">${escHtml(r.employee_code)}</span><span>${escHtml(r.branch_name)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="expanded-details" id="ctc-details-${r.user_id}">
+                                <div class="detail-row">
+                                    <span class="detail-label">Basic Salary</span>
+                                    <span class="detail-value fw-semibold">${fmtINR(r.basic_salary)}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Bonus</span>
+                                    <span class="detail-value">${fmtINR(r.statutory_bonus)}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">HRA</span>
+                                    <span class="detail-value">${fmtINR(r.hra)}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Gross Salary</span>
+                                    <span class="detail-value fw-semibold">${fmtINR(r.gross_salary)}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Monthly CTC</span>
+                                    <span class="detail-value fw-bold text-dark">${fmtINR(r.monthly_ctc)}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Annual CTC</span>
+                                    <span class="detail-value fw-bold text-success">${fmtINR(r.annual_ctc)}</span>
+                                </div>
+                                <div class="detail-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-success js-open-breakup" data-idx="${idx}" style="border-color:var(--hr-primary-text,#0b3d2e);color:var(--hr-primary-text,#0b3d2e);">
+                                        <i class="mdi mdi-eye-outline"></i> View
+                                    </button>
+                                    <button type="button" class="btn btn-sm text-white js-edit-ctc" data-idx="${idx}" style="background:var(--hr-primary-text,#0b3d2e);">
+                                        <i class="mdi mdi-pencil-outline"></i> Edit
+                                    </button>
+                                </div>
+                            </div>
                         </td>
-                        <td>${escHtml(r.department_name)}</td>
-                        <td>${escHtml(r.designation_name)}</td>
-                        <td class="text-end" data-order="${r.basic_salary}">${fmtINR(r.basic_salary)}</td>
-                        <td class="text-end" data-order="${r.statutory_bonus}">${fmtINR(r.statutory_bonus)}</td>
-                        <td class="text-end" data-order="${r.hra}">${fmtINR(r.hra)}</td>
-                        <td class="text-end fw-semibold" data-order="${r.gross_salary}">${fmtINR(r.gross_salary)}</td>
-                        <td class="text-end text-muted" data-order="${r.pf_employee}">${fmtINR(r.pf_employee)}</td>
-                        <td class="text-end text-muted" data-order="${r.esic_employee}">${fmtINR(r.esic_employee)}</td>
-                        <td class="text-end" data-order="${r.pf_employer}">${fmtINR(r.pf_employer)}</td>
-                        <td class="text-end" data-order="${r.esic_employer}">${fmtINR(r.esic_employer)}</td>
-                        <td class="text-end" data-order="${r.gratuity}">${fmtINR(r.gratuity)}</td>
-                        <td class="text-end" data-order="${r.other_benefits}">${fmtINR(r.other_benefits)}</td>
-                        <td class="text-end fw-bold text-dark" data-order="${r.monthly_ctc}">${fmtINR(r.monthly_ctc)}</td>
-                        <td class="text-end fw-bold text-success" data-order="${r.annual_ctc}">${fmtINR(r.annual_ctc)}</td>
+                        <td class="text-end desktop-only-col" data-order="${r.basic_salary}">${fmtINR(r.basic_salary)}</td>
+                        <td class="text-end desktop-only-col" data-order="${r.statutory_bonus}">${fmtINR(r.statutory_bonus)}</td>
+                        <td class="text-end desktop-only-col" data-order="${r.hra}">${fmtINR(r.hra)}</td>
+                        <td class="text-end fw-semibold desktop-only-col" data-order="${r.gross_salary}">${fmtINR(r.gross_salary)}</td>
+                        <td class="text-end fw-bold text-dark desktop-only-col" data-order="${r.monthly_ctc}">${fmtINR(r.monthly_ctc)}</td>
+                        <td class="text-end fw-bold text-success desktop-only-col" data-order="${r.annual_ctc}">${fmtINR(r.annual_ctc)}</td>
+                        <td class="text-center desktop-only-col" data-no-action-menu="1">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <button type="button" class="ctc-action-btn js-open-breakup" data-idx="${idx}" title="View Full CTC Details">
+                                    <i class="mdi mdi-eye-outline"></i>
+                                </button>
+                                <button type="button" class="ctc-action-btn ctc-action-btn-edit js-edit-ctc" data-idx="${idx}" title="Edit Salary Breakdown">
+                                    <i class="mdi mdi-pencil-outline"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="mobile-expand-col text-center" data-no-action-menu="1">
+                            <button type="button" class="expand-toggle" data-target="ctc-details-${r.user_id}" aria-label="Expand CTC details"></button>
+                        </td>
                     </tr>
                 `);
             });
@@ -407,11 +753,244 @@ $(function () {
                 ctcDataTable = $('#ctcReportTable').DataTable({
                     pageLength: 10,
                     order: [[0, 'asc']],
-                    language: { search: '', searchPlaceholder: 'Search employee, code, branch...' }
+                    columnDefs: [
+                        { orderable: false, targets: [7, 8] }
+                    ],
+                    language: { search: '', searchPlaceholder: 'Search employee, code, branch...' },
+                    drawCallback: function () {
+                        if (typeof window.applyMobileTableVisibility === 'function') {
+                            window.applyMobileTableVisibility();
+                        }
+                    }
                 });
+            }
+            if (typeof window.applyMobileTableVisibility === 'function') {
+                window.applyMobileTableVisibility();
             }
         });
     }
+
+    $(document).on('click', '.js-edit-ctc', function () {
+        const r = ctcRowsCache[Number($(this).data('idx'))];
+        if (!r || !editModal) return;
+
+        $('#ctcEditAlert').addClass('d-none').text('');
+        clearCtcFieldErrors();
+        $('#edit_ctc_user_id').val(r.user_id);
+        $('#ctcEditTitle').text('Edit Salary Breakdown');
+        $('#ctcEditSubtitle').text(r.name + ' (' + r.employee_code + ' • ' + r.branch_name + ')');
+
+        loadSalaryGroups(r.salary_group_id || '');
+        $('#edit_ctc_gross_salary').val(fmt2(r.gross_salary));
+        $('#edit_ctc_basic_salary').val(fmt2(r.basic_salary));
+        $('#edit_ctc_hra').val(fmt2(r.hra));
+        $('#edit_ctc_statutory_bonus').val(fmt2(r.statutory_bonus));
+        $('#edit_ctc_other_allowance').val(fmt2(r.other_allowance));
+        $('#edit_ctc_pf_employee').val(fmt2(r.pf_employee));
+        $('#edit_ctc_esic_employee').val(fmt2(r.esic_employee));
+        $('#edit_ctc_professional_tax').val(fmt2(r.professional_tax));
+        $('#edit_ctc_pf_employer').val(fmt2(r.pf_employer));
+        $('#edit_ctc_esic_employer').val(fmt2(r.esic_employer));
+        recalcEditModalTotals();
+
+        editModal.show();
+    });
+
+    function clearCtcFieldErrors() {
+        $('#err_ctc_basic, #err_ctc_hra, #err_ctc_bonus, #err_ctc_other').addClass('d-none').text('');
+        $('#edit_ctc_basic_salary, #edit_ctc_hra, #edit_ctc_statutory_bonus, #edit_ctc_other_allowance').removeClass('is-invalid');
+        $('#btnCtcSaveSalary').prop('disabled', false);
+    }
+
+    function setCtcFieldError(inputSel, errSel, msg) {
+        $(inputSel).addClass('is-invalid');
+        $(errSel).removeClass('d-none').text(msg);
+        $('#btnCtcSaveSalary').prop('disabled', true);
+    }
+
+    function validateCtcBreakdown() {
+        clearCtcFieldErrors();
+        const gross = parseFloat($('#edit_ctc_gross_salary').val()) || 0;
+        const basic = parseFloat($('#edit_ctc_basic_salary').val()) || 0;
+        const hra   = parseFloat($('#edit_ctc_hra').val()) || 0;
+        const bonus = parseFloat($('#edit_ctc_statutory_bonus').val()) || 0;
+        const other = parseFloat($('#edit_ctc_other_allowance').val()) || 0;
+
+        if (gross > 0 && basic > gross) {
+            setCtcFieldError('#edit_ctc_basic_salary', '#err_ctc_basic', 'Basic cannot exceed Gross (' + fmtINR(gross) + ').');
+            return false;
+        }
+        const sum = Math.round((basic + hra + bonus + other) * 100) / 100;
+        if (gross > 0 && sum > gross + 0.01) {
+            setCtcFieldError('#edit_ctc_hra', '#err_ctc_hra', 'Total exceeds Gross (' + fmtINR(gross) + ').');
+            return false;
+        }
+        return true;
+    }
+
+    function balanceHraAndBonus(changedField) {
+        const gross = parseFloat($('#edit_ctc_gross_salary').val()) || 0;
+        const basic = parseFloat($('#edit_ctc_basic_salary').val()) || 0;
+        const other = parseFloat($('#edit_ctc_other_allowance').val()) || 0;
+        const remaining = Math.round(Math.max(0, gross - basic - other) * 100) / 100;
+
+        clearCtcFieldErrors();
+
+        if (gross > 0 && basic > gross) {
+            setCtcFieldError('#edit_ctc_basic_salary', '#err_ctc_basic', 'Basic cannot exceed Gross (' + fmtINR(gross) + ').');
+            recalcEditModalTotals();
+            return;
+        }
+
+        if (changedField === 'hra') {
+            const hra = parseFloat($('#edit_ctc_hra').val()) || 0;
+            if (hra > remaining + 0.01) {
+                $('#edit_ctc_statutory_bonus').val('0.00');
+                setCtcFieldError('#edit_ctc_hra', '#err_ctc_hra', 'Max allowed: ' + fmtINR(remaining));
+            } else {
+                const newBonus = Math.round(Math.max(0, remaining - hra) * 100) / 100;
+                $('#edit_ctc_statutory_bonus').val(fmt2(newBonus));
+            }
+        } else if (changedField === 'bonus') {
+            const bonus = parseFloat($('#edit_ctc_statutory_bonus').val()) || 0;
+            if (bonus > remaining + 0.01) {
+                $('#edit_ctc_hra').val('0.00');
+                setCtcFieldError('#edit_ctc_statutory_bonus', '#err_ctc_bonus', 'Max allowed: ' + fmtINR(remaining));
+            } else {
+                const newHra = Math.round(Math.max(0, remaining - bonus) * 100) / 100;
+                $('#edit_ctc_hra').val(fmt2(newHra));
+            }
+        } else if (changedField === 'other') {
+            const bonus = parseFloat($('#edit_ctc_statutory_bonus').val()) || 0;
+            const maxOther = Math.round(Math.max(0, gross - basic) * 100) / 100;
+            if (other > maxOther + 0.01) {
+                $('#edit_ctc_hra').val('0.00');
+                setCtcFieldError('#edit_ctc_other_allowance', '#err_ctc_other', 'Max allowed: ' + fmtINR(maxOther));
+            } else {
+                const newHra = Math.round(Math.max(0, gross - basic - bonus - other) * 100) / 100;
+                $('#edit_ctc_hra').val(fmt2(newHra));
+            }
+        }
+
+        recalcEditModalTotals();
+    }
+
+    $('#edit_ctc_hra').on('input change', function () {
+        balanceHraAndBonus('hra');
+    });
+    $('#edit_ctc_statutory_bonus').on('input change', function () {
+        balanceHraAndBonus('bonus');
+    });
+    $('#edit_ctc_other_allowance').on('input change', function () {
+        balanceHraAndBonus('other');
+    });
+
+    $(document).on('input change', '.js-modal-ctc-input, #edit_ctc_gross_salary', recalcEditModalTotals);
+
+    let editCalcTimer = null;
+    function runModalSalaryCalc(useCustomBasic) {
+        const gross = parseFloat($('#edit_ctc_gross_salary').val()) || 0;
+        const sgId  = $('#edit_ctc_salary_group_id').val() || '';
+        if (gross <= 0) {
+            recalcEditModalTotals();
+            return;
+        }
+        clearCtcFieldErrors();
+        const payload = { gross_salary: gross, salary_group_id: sgId };
+        if (useCustomBasic) {
+            const customBasic = parseFloat($('#edit_ctc_basic_salary').val());
+            if (!isNaN(customBasic) && customBasic > gross) {
+                setCtcFieldError('#edit_ctc_basic_salary', '#err_ctc_basic', 'Basic cannot exceed Gross (' + fmtINR(gross) + ').');
+                return;
+            }
+            if (!isNaN(customBasic) && customBasic >= 0) {
+                payload.basic_salary = customBasic;
+            }
+        }
+        $.ajax({
+            url: '<?= base_url('api/salary-structure/calculate') ?>',
+            type: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token') || ''}` },
+            data: payload,
+            success: function (res) {
+                if (!res || !res.data) return;
+                const d = res.data;
+                if (!useCustomBasic) {
+                    $('#edit_ctc_basic_salary').val(fmt2(d.basic_salary));
+                }
+                $('#edit_ctc_hra').val(fmt2(d.hra));
+                $('#edit_ctc_statutory_bonus').val(fmt2(d.statutory_bonus));
+                $('#edit_ctc_other_allowance').val(fmt2(d.other_allowance));
+                $('#edit_ctc_pf_employee').val(fmt2(d.pf_employee));
+                $('#edit_ctc_esic_employee').val(fmt2(d.esic_employee));
+                $('#edit_ctc_professional_tax').val(fmt2(d.professional_tax));
+                $('#edit_ctc_pf_employer').val(fmt2(d.pf_employer));
+                $('#edit_ctc_esic_employer').val(fmt2(d.esic_employer));
+                recalcEditModalTotals();
+            }
+        });
+    }
+
+    $('#edit_ctc_gross_salary').on('input change', function () {
+        clearTimeout(editCalcTimer);
+        editCalcTimer = setTimeout(function () {
+            runModalSalaryCalc(false);
+        }, 250);
+    });
+
+    $('#edit_ctc_basic_salary').on('input change', function () {
+        clearTimeout(editCalcTimer);
+        editCalcTimer = setTimeout(function () {
+            runModalSalaryCalc(true);
+        }, 250);
+    });
+
+    $('#btnCtcAutoCalc, #edit_ctc_salary_group_id').on('click change', function (e) {
+        if (e.type === 'click' && this.id !== 'btnCtcAutoCalc') return;
+        if (e.type === 'change' && this.id !== 'edit_ctc_salary_group_id') return;
+        runModalSalaryCalc(false);
+    });
+
+    $('#ctcEditForm').on('submit', function (e) {
+        e.preventDefault();
+        if (!validateCtcBreakdown()) return;
+        const userId = $('#edit_ctc_user_id').val();
+        const $btn = $('#btnCtcSaveSalary');
+        const $alert = $('#ctcEditAlert').addClass('d-none').text('');
+
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+
+        $.ajax({
+            url: '<?= base_url('ctc-report/update-salary') ?>/' + userId,
+            type: 'POST',
+            data: $(this).serialize(),
+            dataType: 'json',
+            success: function (res) {
+                if (res && res.status === 'success') {
+                    if (editModal) editModal.hide();
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Saved',
+                            text: res.message || 'Salary breakdown updated successfully.',
+                            timer: 1800,
+                            showConfirmButton: false
+                        });
+                    }
+                    loadCtcReport();
+                } else {
+                    $alert.removeClass('d-none').text((res && res.message) ? res.message : 'Unable to save changes.');
+                }
+            },
+            error: function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to save changes. Please try again.';
+                $alert.removeClass('d-none').text(msg);
+            },
+            complete: function () {
+                $btn.prop('disabled', false).html('<i class="mdi mdi-content-save-outline me-1"></i> Save Changes');
+            }
+        });
+    });
 
     $(document).on('click', '.js-open-breakup', function () {
         const r = ctcRowsCache[Number($(this).data('idx'))];
@@ -439,6 +1018,9 @@ $(function () {
                         <tr><td>Statutory Bonus (part of Gross)</td><td class="text-end">${fmtINR(r.statutory_bonus)}</td><td class="text-end">${fmtINR(r.statutory_bonus * 12)}</td></tr>
                         <tr><td>Other Allowances</td><td class="text-end">${fmtINR(r.other_allowance)}</td><td class="text-end">${fmtINR(r.other_allowance * 12)}</td></tr>
                         <tr class="fw-bold" style="background:#f8fafc;"><td>Gross Salary</td><td class="text-end">${fmtINR(r.gross_salary)}</td><td class="text-end">${fmtINR(r.gross_salary * 12)}</td></tr>
+                        <tr><td>Employee PF <small class="text-muted">(Deduction)</small></td><td class="text-end">${fmtINR(r.pf_employee)}</td><td class="text-end">${fmtINR(r.pf_employee * 12)}</td></tr>
+                        <tr><td>Employee ESI <small class="text-muted">(Deduction)</small></td><td class="text-end">${fmtINR(r.esic_employee)}</td><td class="text-end">${fmtINR(r.esic_employee * 12)}</td></tr>
+                        <tr><td>Professional Tax (PT) <small class="text-muted">(Deduction)</small></td><td class="text-end">${fmtINR(r.professional_tax)}</td><td class="text-end">${fmtINR((r.professional_tax || 0) * 12)}</td></tr>
                         <tr><td>Employer PF</td><td class="text-end">${fmtINR(r.pf_employer)}</td><td class="text-end">${fmtINR(r.pf_employer * 12)}</td></tr>
                         <tr><td>Employer ESI</td><td class="text-end">${fmtINR(r.esic_employer)}</td><td class="text-end">${fmtINR(r.esic_employer * 12)}</td></tr>
                         <tr><td>Gratuity <small class="text-muted">(Not configured in DB)</small></td><td class="text-end">${fmtINR(r.gratuity)}</td><td class="text-end">${fmtINR(r.gratuity * 12)}</td></tr>
