@@ -78,6 +78,180 @@ class CtcReportController extends BaseController
     }
 
     /**
+     * GET /ctcReport/view/(:num)
+     */
+    public function view($userId = null)
+    {
+        if ($denied = $this->authorize(false)) {
+            return $denied;
+        }
+
+        $uid = (int) $userId;
+        if ($uid <= 0) {
+            return redirect()->to('/ctcReport');
+        }
+
+        $result = $this->buildCtcReportData([
+            'branch_id'      => '',
+            'department_id'  => '',
+            'designation_id' => '',
+            'employee_id'    => (string) $uid,
+            'status'         => '',
+            'search'         => '',
+        ]);
+
+        $employee = $result['rows'][0] ?? null;
+        if (!$employee) {
+            return redirect()->to('/ctcReport')->with('error', 'Employee CTC record not found.');
+        }
+
+        return view('report/ctcReportView', [
+            'employee' => $employee,
+        ]);
+    }
+
+    /**
+     * POST /ctc-report/update-salary/(:num)
+     */
+    public function updateSalary($userId = null)
+    {
+        if ($denied = $this->authorize(true)) {
+            return $denied;
+        }
+
+        $employeeId = (int) $userId;
+        if ($employeeId <= 0) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'  => 'error',
+                'message' => 'Invalid employee ID.',
+            ]);
+        }
+
+        $db = \Config\Database::connect();
+        $userRow = $db->table('users')
+            ->select('id')
+            ->where('id', $employeeId)
+            ->where('is_deleted', 0)
+            ->get()
+            ->getRowArray();
+
+        if (!$userRow) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status'  => 'error',
+                'message' => 'Employee not found.',
+            ]);
+        }
+
+        $salaryGroup = $this->request->getPost('salary_group_id');
+        $salaryGroup = ($salaryGroup !== null && $salaryGroup !== '') ? (int) $salaryGroup : null;
+        $gross       = max(0, (float) ($this->request->getPost('gross_salary') ?? 0));
+        $basic       = max(0, (float) ($this->request->getPost('basic_salary') ?? 0));
+        $hra         = max(0, (float) ($this->request->getPost('hra') ?? 0));
+        $statBonus   = max(0, (float) ($this->request->getPost('statutory_bonus') ?? 0));
+        $otherAllow  = max(0, (float) ($this->request->getPost('other_allowance') ?? 0));
+        $pfEmp       = max(0, (float) ($this->request->getPost('pf_employee') ?? 0));
+        $pfEr        = max(0, (float) ($this->request->getPost('pf_employer') ?? 0));
+        $esicEmp     = max(0, (float) ($this->request->getPost('esic_employee') ?? 0));
+        $esicEr      = max(0, (float) ($this->request->getPost('esic_employer') ?? 0));
+        $pt          = max(0, (float) ($this->request->getPost('professional_tax') ?? 0));
+
+        if ($gross <= 0 && ($basic + $hra + $statBonus + $otherAllow) > 0) {
+            $gross = $basic + $hra + $statBonus + $otherAllow;
+        }
+
+        if ($gross > 0 && $basic > $gross + 0.01) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'  => 'error',
+                'message' => 'Basic Salary cannot exceed Gross Salary.',
+            ]);
+        }
+
+        if ($gross > 0 && ($basic + $hra + $statBonus + $otherAllow) > $gross + 0.01) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'  => 'error',
+                'message' => 'Sum of Basic, HRA, Statutory Bonus, and Other Allowance cannot exceed Gross Salary.',
+            ]);
+        }
+
+        $totEmpDed    = $pfEmp + $esicEmp + $pt;
+        $totErContrib = $pfEr + $esicEr;
+        $companyCtc   = $gross + $totErContrib;
+        $annualCtc    = $companyCtc * 12;
+        $netSalary    = max(0, $gross - $totEmpDed);
+
+        try {
+            $actor   = $this->authService->check();
+            $actorId = (int) ($actor->sub ?? session()->get('user_id') ?? 0);
+
+            if ($db->tableExists('employee_salary_structures')) {
+                $essCols = array_flip($db->getFieldNames('employee_salary_structures'));
+                $essData = array_intersect_key([
+                    'employee_id'                  => $employeeId,
+                    'salary_group_id'              => $salaryGroup,
+                    'salary_type'                  => 'fixed_monthly',
+                    'formula_mode'                 => 'korvia_statutory',
+                    'esic_mode'                    => 'basic_all',
+                    'gross_salary'                 => round($gross, 2),
+                    'basic_salary'                 => round($basic, 2),
+                    'hra'                          => round($hra, 2),
+                    'statutory_bonus'              => round($statBonus, 2),
+                    'other_allowance'              => round($otherAllow, 2),
+                    'pf_enabled'                   => ($pfEmp > 0 || $pfEr > 0) ? 1 : 0,
+                    'pf_employee'                  => round($pfEmp, 2),
+                    'pf_employer'                  => round($pfEr, 2),
+                    'esic_enabled'                 => ($esicEmp > 0 || $esicEr > 0) ? 1 : 0,
+                    'esic_employee'                => round($esicEmp, 2),
+                    'esic_employer'                => round($esicEr, 2),
+                    'professional_tax'             => round($pt, 2),
+                    'total_employee_deductions'    => round($totEmpDed, 2),
+                    'net_salary'                   => round($netSalary, 2),
+                    'total_employer_contributions' => round($totErContrib, 2),
+                    'company_ctc'                  => round($companyCtc, 2),
+                    'annual_company_ctc'           => round($annualCtc, 2),
+                    'updated_at'                   => date('Y-m-d H:i:s'),
+                ], $essCols);
+
+                $existing = $db->table('employee_salary_structures')
+                    ->where('employee_id', $employeeId)
+                    ->orderBy('id', 'DESC')
+                    ->get()
+                    ->getRowArray();
+
+                if ($existing) {
+                    $db->table('employee_salary_structures')
+                        ->where('id', (int) $existing['id'])
+                        ->update($essData);
+                } else {
+                    if (isset($essCols['created_by'])) {
+                        $essData['created_by'] = $actorId ?: null;
+                    }
+                    if (isset($essCols['created_at'])) {
+                        $essData['created_at'] = date('Y-m-d H:i:s');
+                    }
+                    $db->table('employee_salary_structures')->insert($essData);
+                }
+            }
+
+            if ($gross > 0 && $db->tableExists('user_info')) {
+                $db->table('user_info')
+                    ->where('user_id', $employeeId)
+                    ->update(['salary' => round($gross, 2)]);
+            }
+
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => 'Salary breakdown updated successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'CTC updateSalary failed for user ' . $employeeId . ': ' . $e->getMessage());
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'  => 'error',
+                'message' => 'Failed to save salary breakdown. Please try again.',
+            ]);
+        }
+    }
+
+    /**
      * GET /ctc-report/data
      */
     public function fetchData()
@@ -392,9 +566,11 @@ class CtcReportController extends BaseController
                 }
             }
 
-            $source         = 'Base Salary (user_info)';
-            $sourcePeriod   = '-';
-            $basic          = 0.0;
+            $source          = 'Base Salary (user_info)';
+            $sourcePeriod    = '-';
+            $salaryGroupId   = null;
+            $professionalTax = 0.0;
+            $basic           = 0.0;
             $hra            = 0.0;
             $pfEmployee     = 0.0;
             $esicEmployee   = 0.0;
@@ -410,9 +586,11 @@ class CtcReportController extends BaseController
             $annualCtc      = 0.0;
 
             if (isset($structuresByEmp[$uid])) {
-                $s              = $structuresByEmp[$uid];
-                $source         = 'Salary Structure';
-                $basic          = (float) ($s['basic_salary'] ?? 0);
+                $s               = $structuresByEmp[$uid];
+                $source          = 'Salary Structure';
+                $salaryGroupId   = !empty($s['salary_group_id']) ? (int) $s['salary_group_id'] : null;
+                $professionalTax = (float) ($s['professional_tax'] ?? 0);
+                $basic           = (float) ($s['basic_salary'] ?? 0);
                 $hra            = (float) ($s['hra'] ?? 0);
                 $pfEmployee     = (float) ($s['pf_employee'] ?? 0);
                 $esicEmployee   = (float) ($s['esic_employee'] ?? 0);
@@ -464,6 +642,8 @@ class CtcReportController extends BaseController
                 'status_label'     => $isActive ? 'Active' : ucfirst($statusRaw),
                 'source'           => $source,
                 'source_period'    => $sourcePeriod,
+                'salary_group_id'  => $salaryGroupId,
+                'professional_tax' => round($professionalTax, 2),
                 'basic_salary'     => round($basic, 2),
                 'hra'              => round($hra, 2),
                 'pf_employee'      => round($pfEmployee, 2),

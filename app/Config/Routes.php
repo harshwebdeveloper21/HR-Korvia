@@ -445,7 +445,9 @@ $routes->post("api/weekly-off/assign", "api\WeeklyOffController::assign");
 
 $routes->get("/performReport", "api\PerformanceReportController::create");
 $routes->get("/ctcReport", "CtcReportController::index");
+$routes->get("/ctcReport/view/(:num)", "CtcReportController::view/$1");
 $routes->get("ctc-report/data", "CtcReportController::fetchData");
+$routes->post("ctc-report/update-salary/(:num)", "CtcReportController::updateSalary/$1");
 $routes->get("ctc-report/export-excel", "CtcReportController::exportExcel");
 $routes->get("ctc-report/export-pdf", "CtcReportController::exportPdf");
 
