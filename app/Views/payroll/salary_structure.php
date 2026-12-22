@@ -48,135 +48,108 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                     <div>
                         <h4 class="card-title mb-1">Korvia Smart – Salary Structure (PF &amp; ESIC)</h4>
-                        <small class="text-muted">Indian Statutory PF, ESIC, Professional Tax &amp; Company CTC Calculator</small>
+                        <small class="text-muted">Indian Statutory PF, ESIC, Professional Tax &amp; Company CTC Reference</small>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button type="button" id="manageGroupsBtn" class="btn btn-sm btn-outline-dark text-nowrap" data-bs-toggle="modal" data-bs-target="#salaryGroupModal">
-                            <i class="mdi mdi-account-group-outline me-1"></i> Manage Salary Groups
-                        </button>
-                        <button type="button" id="exportStructureBtn" class="btn btn-sm hr-btnbg text-nowrap">
-                            <i class="mdi mdi-file-excel me-1"></i> Export
-                        </button>
-                        <button type="button" id="saveStructureBtn" class="btn btn-sm hr-btnbg text-nowrap">
-                            <i class="mdi mdi-content-save me-1"></i> Save to Employee
+                    <div>
+                        <button type="button" id="btnAddFormulaAssumption" class="btn btn-sm hr-btnbg text-nowrap">
+                            <i class="mdi mdi-plus me-1"></i> Add Formula
                         </button>
                     </div>
                 </div>
 
-                <!-- Cascading Filter: Salary Group -> Branch -> Department -->
-                <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <label for="cascade_salary_group" class="form-label fw-semibold">Salary Group <span class="text-danger">*</span></label>
-                        <select id="cascade_salary_group" class="form-select" required>
-                            <option value="">-- Select --</option>
-                        </select>
-                        <div class="invalid-feedback">Salary Group is required.</div>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="cascade_branch" class="form-label fw-semibold">Branch <span class="text-danger">*</span></label>
-                        <select id="cascade_branch" class="form-select" required>
-                            <option value="">-- Select --</option>
-                        </select>
-                        <div class="invalid-feedback">Branch is required.</div>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="cascade_department" class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
-                        <select id="cascade_department" class="form-select" disabled required>
-                            <option value="">-- Select --</option>
-                        </select>
-                        <div class="invalid-feedback">Department is required.</div>
-                    </div>
-                </div>
+                <!-- Formula & Assumptions -->
+                <?php
+                    $rules = $formulaRules ?? [];
+                    $fmtPct = static function ($v): string {
+                        return rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.') . '%';
+                    };
+                    $fmtAmt = static function ($v): string {
+                        return '₹' . number_format((float) $v, 0, '.', ',');
+                    };
+                ?>
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2 text-dark"><i class="mdi mdi-information-outline me-1"></i> Formula &amp; Statutory Assumptions</h6>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-bordered table-hover align-middle mb-0" id="ssAssumptionsTable">
+                            <thead>
+                                <tr class="ss-section-header">
+                                    <th style="width: 50px;" class="text-center">#</th>
+                                    <th style="width: 170px;">COMPONENT</th>
+                                    <th style="width: 165px;">PERCENTAGE (%)</th>
+                                    <th style="width: 175px;">AMOUNT (₹)</th>
+                                    <th>FORMULA / STATUTORY ASSUMPTION</th>
+                                    <th style="width: 105px;" class="text-center">ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ssAssumptionsList">
+                                <?php if (empty($assumptions)): ?>
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">No formula assumptions added yet.</td>
+                                    </tr>
+                                <?php else: ?>
+                                    <?php foreach ($assumptions as $idx => $item): ?>
+                                    <?php
+                                        $pPct = $item['primary_pct'] ?? null;
+                                        $sPct = $item['secondary_pct'] ?? null;
+                                        $pAmt = $item['primary_amount'] ?? null;
+                                        $sAmt = $item['secondary_amount'] ?? null;
+                                        $rk   = (string) ($item['rule_key'] ?? '');
 
-                <!-- Controls -->
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_employee_id" class="form-label fw-semibold">Employee (Optional)</label>
-                        <select id="ss_employee_id" class="form-select">
-                            <option value="">-- Calculator Only --</option>
-                            <?php foreach ($employees as $emp): ?>
-                                <?php
-                                $fullName = trim(($emp['firstname'] ?? '') . ' ' . ($emp['lastname'] ?? '')) ?: ($emp['username'] ?? '');
-                                $empCode  = !empty($emp['emp_code']) ? $emp['emp_code'] : ('K-' . str_pad((string) $emp['id'], 4, '0', STR_PAD_LEFT));
-                                ?>
-                                <option value="<?= (int) $emp['id'] ?>" data-salary="<?= esc($emp['salary'] ?? 0) ?>">
-                                    <?= esc($empCode . ' - ' . $fullName) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                                        $pctDisplay = '—';
+                                        if ($pPct !== null && $pPct !== '' && $sPct !== null && $sPct !== '') {
+                                            if ($rk === 'pf' || $rk === 'esic') {
+                                                $pctDisplay = 'Emp: ' . $fmtPct($pPct) . ' | Er: ' . $fmtPct($sPct);
+                                            } elseif ($rk === 'earnings_bonus') {
+                                                $pctDisplay = 'Bonus: ' . $fmtPct($pPct) . ' | HRA: ' . $fmtPct($sPct);
+                                            } else {
+                                                $pctDisplay = $fmtPct($pPct) . ' / ' . $fmtPct($sPct);
+                                            }
+                                        } elseif ($pPct !== null && $pPct !== '') {
+                                            $pctDisplay = $fmtPct($pPct);
+                                        }
 
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_salary_type" class="form-label fw-semibold">Salary Type</label>
-                        <select id="ss_salary_type" class="form-select">
-                            <option value="fixed_monthly" selected>Fixed Monthly Salary</option>
-                            <option value="monthly_per_day">Monthly Salary per Day (Attendance)</option>
-                            <option value="fixed_daily">Fixed Daily Salary (Attendance)</option>
-                            <option value="fixed_hourly">Fixed Hourly Salary (Attendance)</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_daily_rate" class="form-label fw-semibold">Daily Rate (for Daily Type)</label>
-                        <div class="input-group">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" id="ss_daily_rate" class="form-control" min="0" step="0.01" value="0.00">
-                        </div>
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_gross_salary" class="form-label fw-semibold">Gross Salary (Input) <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" id="ss_gross_salary" class="form-control fw-bold" min="0" step="0.01"
-                                   value="<?= esc(number_format((float) $b['gross_salary'], 2, '.', '')) ?>">
-                        </div>
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_formula_mode" class="form-label fw-semibold">Earnings Formula</label>
-                        <select id="ss_formula_mode" class="form-select">
-                            <option value="korvia_statutory" selected>Korvia Statutory (8.33% Bonus + HRA)</option>
-                            <option value="standard_40_10">Standard (40% HRA + 10% Bonus + Other)</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ss_esic_mode" class="form-label fw-semibold">ESIC Wage Basis</label>
-                        <select id="ss_esic_mode" class="form-select">
-                            <option value="basic_all" selected>Basic Salary (No ₹21,000 Cap)</option>
-                            <option value="basic_21000">Basic/PF Wage &le; ₹21,000 (Korvia)</option>
-                            <option value="gross_21000">Gross Salary &le; ₹21,000 (Standard)</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-4 col-lg-3">
-                        <label for="ss_pt" class="form-label fw-semibold">Professional Tax (₹/Month)</label>
-                        <div class="input-group">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" id="ss_pt" class="form-control" min="0" step="1"
-                                   value="<?= esc(number_format((float) $b['professional_tax'], 2, '.', '')) ?>">
-                        </div>
-                    </div>
-
-                    <div class="col-12 mt-2 d-flex justify-content-start flex-wrap gap-5" style="padding-left: 3.0rem;">
-                        <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" id="ss_pf_enabled" checked>
-                            <label class="form-check-label fw-semibold" for="ss_pf_enabled">Enable PF (12% Emp / 13% Er, Max ₹15,000)</label>
-                        </div>
-                        <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" id="ss_esic_enabled" checked>
-                            <label class="form-check-label fw-semibold" for="ss_esic_enabled">Enable ESIC (0.75% Emp / 3.25% Er)</label>
-                        </div>
-                        <div class="form-check form-switch m-0">
-                            <input class="form-check-input" type="checkbox" id="ss_sync_salary" checked>
-                            <label class="form-check-label fw-semibold" for="ss_sync_salary">Sync Gross to Employee Profile</label>
-                        </div>
+                                        $amtDisplay = '—';
+                                        if ($pAmt !== null && $pAmt !== '' && $sAmt !== null && $sAmt !== '') {
+                                            $amtDisplay = $fmtAmt($pAmt) . ' (≥ ' . $fmtAmt($sAmt) . ')';
+                                        } elseif ($pAmt !== null && $pAmt !== '') {
+                                            $amtDisplay = ($rk === 'basic_salary' ? 'Min ' : ($rk === 'esic' ? 'Limit ' : '')) . $fmtAmt($pAmt);
+                                        }
+                                    ?>
+                                    <tr data-id="<?= (int) $item['id'] ?>">
+                                        <td class="text-center fw-semibold text-muted"><?= $idx + 1 ?></td>
+                                        <td class="fw-semibold text-dark"><?= esc($item['title']) ?></td>
+                                        <td class="text-nowrap fw-semibold text-dark"><?= esc($pctDisplay) ?></td>
+                                        <td class="text-nowrap fw-semibold text-dark"><?= esc($amtDisplay) ?></td>
+                                        <td class="text-wrap"><?= esc($item['description']) ?></td>
+                                        <td class="text-center text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-formula"
+                                                    data-id="<?= (int) $item['id'] ?>"
+                                                    data-rule-key="<?= esc($rk) ?>"
+                                                    data-title="<?= esc($item['title']) ?>"
+                                                    data-primary-pct="<?= $pPct !== null && $pPct !== '' ? esc((string) $pPct) : '' ?>"
+                                                    data-secondary-pct="<?= $sPct !== null && $sPct !== '' ? esc((string) $sPct) : '' ?>"
+                                                    data-primary-amount="<?= $pAmt !== null && $pAmt !== '' ? esc((string) $pAmt) : '' ?>"
+                                                    data-secondary-amount="<?= $sAmt !== null && $sAmt !== '' ? esc((string) $sAmt) : '' ?>"
+                                                    data-desc="<?= esc($item['description']) ?>"
+                                                    data-sort="<?= (int) $item['sort_order'] ?>"
+                                                    title="Edit Formula">
+                                                <i class="mdi mdi-pencil"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger js-del-formula"
+                                                    data-id="<?= (int) $item['id'] ?>" title="Delete Formula">
+                                                <i class="mdi mdi-delete"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- Breakdown Table -->
-                <div class="row g-4 mb-4">
+                <div class="row g-4 mb-0">
                     <div class="col-lg-6">
                         <div class="table-responsive border rounded">
                             <table class="table table-bordered mb-0">
@@ -223,11 +196,11 @@
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td>Employee PF (12%)</td>
+                                        <td id="lbl_pf_emp">Employee PF (<?= $fmtPct($rules['pf_emp_pct'] ?? 12) ?>)</td>
                                         <td class="ss-amount" id="out_pf_emp">₹<?= number_format($b['pf_employee'], 2) ?></td>
                                     </tr>
                                     <tr>
-                                        <td>Employee ESIC (0.75%)</td>
+                                        <td id="lbl_esic_emp">Employee ESIC (<?= $fmtPct($rules['esic_emp_pct'] ?? 0.75) ?>)</td>
                                         <td class="ss-amount" id="out_esic_emp">₹<?= number_format($b['esic_employee'], 2) ?></td>
                                     </tr>
                                     <tr>
@@ -243,11 +216,11 @@
                                         <td class="ss-amount" id="out_net">₹<?= number_format($b['net_salary'], 2) ?></td>
                                     </tr>
                                     <tr>
-                                        <td>Employer PF (13%)</td>
+                                        <td id="lbl_pf_er">Employer PF (<?= $fmtPct($rules['pf_er_pct'] ?? 13) ?>)</td>
                                         <td class="ss-amount" id="out_pf_er">₹<?= number_format($b['pf_employer'], 2) ?></td>
                                     </tr>
                                     <tr>
-                                        <td>Employer ESIC (3.25%)</td>
+                                        <td id="lbl_esic_er">Employer ESIC (<?= $fmtPct($rules['esic_er_pct'] ?? 3.25) ?>)</td>
                                         <td class="ss-amount" id="out_esic_er">₹<?= number_format($b['esic_employer'], 2) ?></td>
                                     </tr>
                                     <tr class="table-light fw-semibold">
@@ -267,43 +240,76 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Formula & Assumptions -->
-                <div class="ss-formula-box mb-4">
-                    <h6 class="fw-bold mb-2 text-dark"><i class="mdi mdi-information-outline me-1"></i> Formula &amp; Statutory Assumptions</h6>
-                    <ol class="mb-0 ps-3">
-                        <li><strong>Basic Salary:</strong> <code>MAX(50% of Gross, ₹15,000)</code>.</li>
-                        <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
-                        <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
-                        <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
-                        <li><strong>Professional Tax:</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
-                        <li><strong>NET Salary:</strong> Gross Salary minus (Employee PF + Employee ESIC + Professional Tax).</li>
-                        <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
-                    </ol>
-                </div>
-
-                <!-- Saved Employee Salary Structures -->
-                <h5 class="mb-3 fw-semibold">Saved Employee Salary Structures</h5>
-                <div class="table-responsive">
-                    <table id="savedStructuresTable" class="table table-hover align-middle w-100">
-                        <thead>
-                            <tr>
-                                <th>Employee</th>
-                                <th>Department</th>
-                                <th>Gross</th>
-                                <th>Basic</th>
-                                <th>Emp PF</th>
-                                <th>Emp ESIC</th>
-                                <th>PT</th>
-                                <th>Net Salary</th>
-                                <th>Company CTC</th>
-                                <th class="text-center">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Formula & Statutory Assumption Modal -->
+<div class="modal fade" id="formulaAssumptionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:#ffffff;">
+            <form id="formulaAssumptionForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold mb-0" id="formulaModalTitle">Add Formula &amp; Assumption</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="fa_id" value="0">
+                    <input type="hidden" id="fa_rule_key" value="custom">
+                    <div id="fa_alert" class="alert alert-danger py-2 px-3 d-none" style="font-size: 12.5px;"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label for="fa_title" class="form-label" style="font-weight: 400; color: #334155;">Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="fa_title" placeholder="e.g. Basic Salary" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fa_sort_order" class="form-label" style="font-weight: 400; color: #334155;">Order</label>
+                            <input type="number" class="form-control" id="fa_sort_order" min="1" value="1">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6" id="fa_primary_pct_wrap">
+                            <label for="fa_primary_pct" id="lbl_fa_primary_pct" class="form-label" style="font-weight: 400; color: #334155;">Percentage (%)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_pct" placeholder="e.g. 50">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="fa_secondary_pct_wrap">
+                            <label for="fa_secondary_pct" id="lbl_fa_secondary_pct" class="form-label" style="font-weight: 400; color: #334155;">Secondary / Employer (%)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_pct" placeholder="e.g. 13">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="fa_primary_amt_wrap">
+                            <label for="fa_primary_amount" id="lbl_fa_primary_amount" class="form-label" style="font-weight: 400; color: #334155;">Amount (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_amount" placeholder="e.g. 15000">
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="fa_secondary_amt_wrap">
+                            <label for="fa_secondary_amount" id="lbl_fa_secondary_amount" class="form-label" style="font-weight: 400; color: #334155;">Threshold / Limit (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_amount" placeholder="e.g. 12000">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label for="fa_description" class="form-label" style="font-weight: 400; color: #334155;">Formula / Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="fa_description" rows="3" placeholder="e.g. MAX(50% of Gross, ₹15,000)." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm hr-btnbg px-4" id="btnSaveFormulaAssumption">
+                        <i class="mdi mdi-content-save-outline me-1"></i> Save
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -326,6 +332,7 @@ $(document).ready(function () {
     }
 
     function computeAndRender() {
+        if (!$('#ss_gross_salary').length) return;
         const gross = Math.max(parseFloat($('#ss_gross_salary').val()) || 0, 0);
         const formulaMode = $('#ss_formula_mode').val();
         const esicMode = $('#ss_esic_mode').val();
@@ -414,6 +421,7 @@ $(document).ready(function () {
     }
 
     function loadSavedStructures() {
+        if (!$('#savedStructuresTable').length) return;
         $.ajax({
             url: '<?= base_url("api/salary-structure/list") ?>',
             type: 'GET',
@@ -815,6 +823,264 @@ $(document).ready(function () {
 
     computeAndRender();
     loadSavedStructures();
+
+    // --- Formula & Statutory Assumptions Add / Edit / Delete ---
+    const faModalEl = document.getElementById('formulaAssumptionModal');
+    const faModal = faModalEl && window.bootstrap ? new bootstrap.Modal(faModalEl) : null;
+
+    function fmtPct(v) {
+        if (v === null || v === undefined || v === '') return '';
+        const n = Number(v);
+        return (Number.isInteger(n) ? n.toString() : n.toFixed(2).replace(/\.?0+$/, '')) + '%';
+    }
+
+    function fmtAmt(v) {
+        if (v === null || v === undefined || v === '') return '';
+        return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function configureFormulaModalFields(ruleKey) {
+        const rk = ruleKey || 'custom';
+        $('#fa_primary_pct_wrap, #fa_secondary_pct_wrap, #fa_primary_amt_wrap, #fa_secondary_amt_wrap').show();
+
+        if (rk === 'basic_salary') {
+            $('#lbl_fa_primary_pct').text('Basic % of Gross');
+            $('#lbl_fa_primary_amount').text('Minimum Basic Amount (₹)');
+            $('#fa_secondary_pct_wrap, #fa_secondary_amt_wrap').hide();
+        } else if (rk === 'earnings_bonus') {
+            $('#lbl_fa_primary_pct').text('Statutory Bonus (%)');
+            $('#lbl_fa_secondary_pct').text('Standard HRA (%)');
+            $('#fa_primary_amt_wrap, #fa_secondary_amt_wrap').hide();
+        } else if (rk === 'pf') {
+            $('#lbl_fa_primary_pct').text('Employee PF (%)');
+            $('#lbl_fa_secondary_pct').text('Employer PF (%)');
+            $('#fa_primary_amt_wrap, #fa_secondary_amt_wrap').hide();
+        } else if (rk === 'esic') {
+            $('#lbl_fa_primary_pct').text('Employee ESIC (%)');
+            $('#lbl_fa_secondary_pct').text('Employer ESIC (%)');
+            $('#lbl_fa_primary_amount').text('ESIC Wage Limit (₹)');
+            $('#fa_secondary_amt_wrap').hide();
+        } else if (rk === 'professional_tax') {
+            $('#lbl_fa_primary_amount').text('PT Amount (₹ / Month)');
+            $('#lbl_fa_secondary_amount').text('Gross Threshold (₹)');
+            $('#fa_primary_pct_wrap, #fa_secondary_pct_wrap').hide();
+        } else if (rk === 'net_salary' || rk === 'company_ctc') {
+            $('#fa_primary_pct_wrap, #fa_secondary_pct_wrap, #fa_primary_amt_wrap, #fa_secondary_amt_wrap').hide();
+        } else {
+            $('#lbl_fa_primary_pct').text('Percentage (%)');
+            $('#lbl_fa_secondary_pct').text('Secondary (%)');
+            $('#lbl_fa_primary_amount').text('Amount (₹)');
+            $('#lbl_fa_secondary_amount').text('Threshold / Limit (₹)');
+        }
+    }
+
+    function syncFormulaDescriptionFromNumbers() {
+        const rk = $('#fa_rule_key').val() || 'custom';
+        const pPct = $('#fa_primary_pct').val();
+        const sPct = $('#fa_secondary_pct').val();
+        const pAmt = $('#fa_primary_amount').val();
+        const sAmt = $('#fa_secondary_amount').val();
+
+        if (rk === 'basic_salary' && pPct !== '' && pAmt !== '') {
+            $('#fa_description').val(`MAX(${fmtPct(pPct)} of Gross, ${fmtAmt(pAmt)}).`);
+        } else if (rk === 'earnings_bonus' && pPct !== '' && sPct !== '') {
+            $('#fa_description').val(`Korvia Statutory uses ${fmtPct(pPct)} Statutory Bonus on PF wage + balancing HRA; Standard mode uses ${fmtPct(sPct)} HRA + 10% Statutory Bonus + balancing Other Allowance.`);
+        } else if (rk === 'pf' && pPct !== '' && sPct !== '') {
+            $('#fa_description').val(`Employee ${fmtPct(pPct)} & Employer ${fmtPct(sPct)} calculated on Basic Salary (no fixed cap).`);
+        } else if (rk === 'esic' && pPct !== '' && sPct !== '') {
+            const lim = pAmt !== '' ? fmtAmt(pAmt) : '₹21,000';
+            $('#fa_description').val(`Employee ${fmtPct(pPct)} & Employer ${fmtPct(sPct)} (rounded up to next ₹1) calculated on Basic Salary (or ≤ ${lim} limit when selected).`);
+        } else if (rk === 'professional_tax' && pAmt !== '' && sAmt !== '') {
+            $('#fa_description').val(`Gujarat PT default ${fmtAmt(pAmt)}/month when Gross ≥ ${fmtAmt(sAmt)}.`);
+        }
+    }
+
+    $(document).on('input change', '.js-fa-num', syncFormulaDescriptionFromNumbers);
+
+    function applyBreakdownFromServer(b, rules) {
+        if (!b) return;
+        $('#out_basic').text(formatINR(b.basic_salary));
+        $('#out_hra').text(formatINR(b.hra));
+        $('#out_bonus').text(formatINR(b.statutory_bonus));
+        $('#out_other').text(formatINR(b.other_allowance));
+        $('#row_other_allowance').toggle(Number(b.other_allowance || 0) > 0);
+        $('#out_gross').text(formatINR(b.gross_salary));
+
+        $('#out_pf_emp').text(formatINR(b.pf_employee));
+        $('#out_esic_emp').text(formatINR(b.esic_employee));
+        $('#out_pt').text(formatINR(b.professional_tax));
+        $('#out_total_ded').text(formatINR(b.total_employee_deductions));
+        $('#out_net').text(formatINR(b.net_salary));
+
+        $('#out_pf_er').text(formatINR(b.pf_employer));
+        $('#out_esic_er').text(formatINR(b.esic_employer));
+        $('#out_total_er').text(formatINR(b.total_employer_contributions));
+        $('#out_ctc').text(formatINR(b.company_ctc));
+        $('#out_annual_ctc').text(formatINR(b.annual_company_ctc));
+
+        if (rules) {
+            $('#lbl_pf_emp').text(`Employee PF (${fmtPct(rules.pf_emp_pct ?? 12)})`);
+            $('#lbl_esic_emp').text(`Employee ESIC (${fmtPct(rules.esic_emp_pct ?? 0.75)})`);
+            $('#lbl_pf_er').text(`Employer PF (${fmtPct(rules.pf_er_pct ?? 13)})`);
+            $('#lbl_esic_er').text(`Employer ESIC (${fmtPct(rules.esic_er_pct ?? 3.25)})`);
+        }
+    }
+
+    function renderAssumptionsList(items) {
+        const $tbody = $('#ssAssumptionsList').empty();
+        const list = items || [];
+        if (!list.length) {
+            $tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No formula assumptions added yet.</td></tr>');
+            return;
+        }
+        list.forEach(function (item, idx) {
+            const pPct = item.primary_pct;
+            const sPct = item.secondary_pct;
+            const pAmt = item.primary_amount;
+            const sAmt = item.secondary_amount;
+            const rk   = item.rule_key || '';
+
+            let pctDisplay = '—';
+            if (pPct !== null && pPct !== '' && sPct !== null && sPct !== '') {
+                if (rk === 'pf' || rk === 'esic') {
+                    pctDisplay = `Emp: ${fmtPct(pPct)} | Er: ${fmtPct(sPct)}`;
+                } else if (rk === 'earnings_bonus') {
+                    pctDisplay = `Bonus: ${fmtPct(pPct)} | HRA: ${fmtPct(sPct)}`;
+                } else {
+                    pctDisplay = `${fmtPct(pPct)} / ${fmtPct(sPct)}`;
+                }
+            } else if (pPct !== null && pPct !== '') {
+                pctDisplay = fmtPct(pPct);
+            }
+
+            let amtDisplay = '—';
+            if (pAmt !== null && pAmt !== '' && sAmt !== null && sAmt !== '') {
+                amtDisplay = `${fmtAmt(pAmt)} (≥ ${fmtAmt(sAmt)})`;
+            } else if (pAmt !== null && pAmt !== '') {
+                amtDisplay = (rk === 'basic_salary' ? 'Min ' : (rk === 'esic' ? 'Limit ' : '')) + fmtAmt(pAmt);
+            }
+
+            $tbody.append(`
+                <tr data-id="${item.id}">
+                    <td class="text-center fw-semibold text-muted">${idx + 1}</td>
+                    <td class="fw-semibold text-dark">${escapeHtml(item.title)}</td>
+                    <td class="text-nowrap fw-semibold text-dark">${escapeHtml(pctDisplay)}</td>
+                    <td class="text-nowrap fw-semibold text-dark">${escapeHtml(amtDisplay)}</td>
+                    <td class="text-wrap">${escapeHtml(item.description)}</td>
+                    <td class="text-center text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-formula"
+                            data-id="${item.id}" data-rule-key="${escapeHtml(rk)}" data-title="${escapeHtml(item.title)}"
+                            data-primary-pct="${pPct ?? ''}" data-secondary-pct="${sPct ?? ''}"
+                            data-primary-amount="${pAmt ?? ''}" data-secondary-amount="${sAmt ?? ''}"
+                            data-desc="${escapeHtml(item.description)}" data-sort="${item.sort_order}" title="Edit Formula">
+                            <i class="mdi mdi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger js-del-formula"
+                            data-id="${item.id}" title="Delete Formula">
+                            <i class="mdi mdi-delete"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+        });
+    }
+
+    $('#btnAddFormulaAssumption').on('click', function () {
+        $('#fa_alert').addClass('d-none').text('');
+        $('#fa_id').val(0);
+        $('#fa_rule_key').val('custom');
+        $('#fa_title').val('');
+        $('#fa_primary_pct, #fa_secondary_pct, #fa_primary_amount, #fa_secondary_amount').val('');
+        $('#fa_description').val('');
+        $('#fa_sort_order').val($('#ssAssumptionsList tr[data-id]').length + 1);
+        configureFormulaModalFields('custom');
+        $('#formulaModalTitle').text('Add Formula & Assumption');
+        if (faModal) faModal.show();
+        setTimeout(() => $('#fa_title').focus(), 200);
+    });
+
+    $(document).on('click', '.js-edit-formula', function () {
+        const $btn = $(this);
+        const rk = $btn.attr('data-rule-key') || 'custom';
+        $('#fa_alert').addClass('d-none').text('');
+        $('#fa_id').val($btn.attr('data-id'));
+        $('#fa_rule_key').val(rk);
+        $('#fa_title').val($btn.attr('data-title'));
+        $('#fa_primary_pct').val($btn.attr('data-primary-pct') || '');
+        $('#fa_secondary_pct').val($btn.attr('data-secondary-pct') || '');
+        $('#fa_primary_amount').val($btn.attr('data-primary-amount') || '');
+        $('#fa_secondary_amount').val($btn.attr('data-secondary-amount') || '');
+        $('#fa_description').val($btn.attr('data-desc'));
+        $('#fa_sort_order').val($btn.attr('data-sort') || 1);
+        configureFormulaModalFields(rk);
+        $('#formulaModalTitle').text('Edit Formula & Assumption');
+        if (faModal) faModal.show();
+        setTimeout(() => $('#fa_title').focus(), 200);
+    });
+
+    $('#formulaAssumptionForm').on('submit', function (e) {
+        e.preventDefault();
+        $('#fa_alert').addClass('d-none').text('');
+        const $btn = $('#btnSaveFormulaAssumption').prop('disabled', true);
+        $.ajax({
+            url: '<?= base_url("api/salary-structure/formula/save") ?>',
+            type: 'POST',
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            contentType: 'application/json',
+            data: JSON.stringify({
+                id: Number($('#fa_id').val() || 0),
+                rule_key: $('#fa_rule_key').val() || 'custom',
+                title: $('#fa_title').val(),
+                primary_pct: $('#fa_primary_pct').val(),
+                secondary_pct: $('#fa_secondary_pct').val(),
+                primary_amount: $('#fa_primary_amount').val(),
+                secondary_amount: $('#fa_secondary_amount').val(),
+                description: $('#fa_description').val(),
+                sort_order: Number($('#fa_sort_order').val() || 1)
+            }),
+            success: function (res) {
+                if (res && res.status) {
+                    if (faModal) faModal.hide();
+                    renderAssumptionsList(res.assumptions || []);
+                    applyBreakdownFromServer(res.breakdown, res.rules);
+                    Swal.fire({ icon: 'success', title: 'Saved', text: res.message, timer: 1400, showConfirmButton: false });
+                } else {
+                    $('#fa_alert').removeClass('d-none').text((res && res.message) || 'Failed to save.');
+                }
+            },
+            error: function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to save.';
+                $('#fa_alert').removeClass('d-none').text(msg);
+            },
+            complete: function () {
+                $btn.prop('disabled', false);
+            }
+        });
+    });
+
+    $(document).on('click', '.js-del-formula', function () {
+        const id = $(this).data('id');
+        Swal.fire({
+            title: 'Delete Formula?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete',
+            confirmButtonColor: '#dc2626'
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            $.ajax({
+                url: `<?= base_url("api/salary-structure/formula/delete") ?>/${id}`,
+                type: 'DELETE',
+                headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+                success: function (res) {
+                    if (res && res.status) {
+                        renderAssumptionsList(res.assumptions || []);
+                        applyBreakdownFromServer(res.breakdown, res.rules);
+                    }
+                }
+            });
+        });
+    });
 });
 </script>
 

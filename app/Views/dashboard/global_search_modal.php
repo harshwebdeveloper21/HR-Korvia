@@ -93,8 +93,7 @@ $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Add Payroll', 'HR • Payroll', '/payrol
 $gsAdd($gsIsAdminOrHr, 'Manage Account Detail', 'HR • Payroll', '/account-detail-view', 'mdi-bank-outline', 'bank account ifsc payment salary');
 $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Manage Incentive', 'HR • Payroll', '/manageIncentive', 'mdi-trophy-outline', 'bonus commission incentive salary');
 $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Incentive Policies', 'HR • Payroll', '/incentive-policies', 'mdi-file-percent-outline', 'incentive slab target policy commission');
-// Salary Structure hidden from sidebar/menu
-// $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Salary Structure (PF & ESIC)', 'HR • Payroll', '/salaryStructure', 'mdi-file-table-outline', 'pf esic pt basic hra ctc salary breakdown');
+$gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Salary Structure (PF & ESIC)', 'HR • Payroll', '/salaryStructure', 'mdi-file-table-outline', 'pf esic pt basic hra ctc salary breakdown');
 $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Direct Daily Payroll', 'HR • Payroll', '/direct-payroll', 'mdi-cash-fast', 'daily wages payroll');
 $gsAdd($gsIsAdminOrHr && $gsCanSalary, 'Salary Groups', 'HR • Payroll', '/salary-groups/manage', 'mdi-account-cash-outline', 'pf pt esic group salary');
 

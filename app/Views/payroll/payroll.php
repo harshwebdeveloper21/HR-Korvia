@@ -299,6 +299,15 @@
                             </div>
                         </div>
 
+                        <?php
+                            $fr = $formulaRules ?? [];
+                            $fmtRulePct = static function ($v): string {
+                                return rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.') . '%';
+                            };
+                            $fmtRuleAmt = static function ($v): string {
+                                return '₹' . number_format((float) $v, 0, '.', ',');
+                            };
+                        ?>
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
                             <label for="formula_mode" class="form-label">Earnings Formula</label>
                             <div class="input-group">
@@ -306,8 +315,8 @@
                                     <span class="input-group-text"><i class="mdi mdi-calculator-variant-outline fs-5"></i></span>
                                 </div>
                                 <select class="form-select" name="formula_mode" id="formula_mode">
-                                    <option value="korvia_statutory" selected>Korvia Statutory (8.33% Bonus + HRA)</option>
-                                    <option value="standard_40_10">Standard (40% HRA + 10% Bonus + Other)</option>
+                                    <option value="korvia_statutory" selected>Korvia Statutory (<?= $fmtRulePct($fr['bonus_pct'] ?? 8.33) ?> Bonus + HRA)</option>
+                                    <option value="standard_40_10">Standard (<?= $fmtRulePct($fr['std_hra_pct'] ?? 40) ?> HRA + 10% Bonus + Other)</option>
                                 </select>
                             </div>
                         </div>
@@ -319,9 +328,9 @@
                                     <span class="input-group-text"><i class="mdi mdi-shield-check-outline fs-5"></i></span>
                                 </div>
                                 <select class="form-select" name="esic_mode" id="esic_mode">
-                                    <option value="basic_all" selected>Basic Salary (All Salaries &ndash; No ₹21,000 Cap)</option>
-                                    <option value="basic_21000">Basic/PF Wage &le; ₹21,000</option>
-                                    <option value="gross_21000">Gross Salary &le; ₹21,000</option>
+                                    <option value="basic_all" selected>Basic Salary (All Salaries &ndash; No <?= $fmtRuleAmt($fr['esic_limit_amount'] ?? 21000) ?> Cap)</option>
+                                    <option value="basic_21000">Basic/PF Wage &le; <?= $fmtRuleAmt($fr['esic_limit_amount'] ?? 21000) ?></option>
+                                    <option value="gross_21000">Gross Salary &le; <?= $fmtRuleAmt($fr['esic_limit_amount'] ?? 21000) ?></option>
                                 </select>
                             </div>
                         </div>
@@ -485,7 +494,7 @@
 
                         <!-- Row 2: Employee Statutory Deductions (4 fields) -->
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
-                            <label class="form-label">Employee PF (12%)</label>
+                            <label class="form-label">Employee PF (<?= $fmtRulePct($fr['pf_emp_pct'] ?? 12) ?>)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -494,7 +503,7 @@
                             </div>
                         </div>
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
-                            <label class="form-label">Employee ESIC (0.75%)</label>
+                            <label class="form-label">Employee ESIC (<?= $fmtRulePct($fr['esic_emp_pct'] ?? 0.75) ?>)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -525,7 +534,7 @@
 
                         <!-- Row 3: Employer Contributions & Unpaid Leaves (4 fields) -->
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
-                            <label class="form-label">Employer PF (13%)</label>
+                            <label class="form-label">Employer PF (<?= $fmtRulePct($fr['pf_er_pct'] ?? 13) ?>)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -534,7 +543,7 @@
                             </div>
                         </div>
                         <div class="col-xl-3 col-lg-3 col-md-6 form-group">
-                            <label class="form-label">Employer ESIC (3.25%)</label>
+                            <label class="form-label">Employer ESIC (<?= $fmtRulePct($fr['esic_er_pct'] ?? 3.25) ?>)</label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="mdi mdi-currency-inr fs-5"></i></span>
@@ -687,13 +696,19 @@
             </div>
             <div class="modal-body p-3">
                 <ul class="payroll-assumptions-list">
-                    <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
-                    <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
-                    <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
-                    <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
-                    <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
-                    <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>
-                    <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
+                    <?php if (!empty($formulaAssumptions)): ?>
+                        <?php foreach ($formulaAssumptions as $fa): ?>
+                            <li><strong><?= esc($fa['title']) ?>:</strong> <?= esc($fa['description']) ?></li>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <li><strong>Basic Salary:</strong> MAX(50% of Gross, ₹15,000) (capped at Gross if below ₹15,000).</li>
+                        <li><strong>Earnings:</strong> Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.</li>
+                        <li><strong>PF:</strong> Employee 12% &amp; Employer 13% calculated on Basic Salary (no fixed cap).</li>
+                        <li><strong>ESIC:</strong> Employee 0.75% &amp; Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or &le; ₹21,000 limit when selected).</li>
+                        <li><strong>Professional Tax (PT):</strong> Gujarat PT default ₹200/month when Gross &ge; ₹12,000.</li>
+                        <li><strong>NET Salary (In-Hand):</strong> Gross Salary &minus; (Employee PF + Employee ESIC + Professional Tax + Leave Deduction) + Incentive.</li>
+                        <li><strong>Company CTC:</strong> Gross Salary + Employer PF + Employer ESIC.</li>
+                    <?php endif; ?>
                 </ul>
             </div>
             <div class="modal-footer py-2">
@@ -1227,27 +1242,41 @@
             };
         }
 
+        const SS_RULES = <?= json_encode($formulaRules ?? []) ?>;
+
         function computeStatutoryBreakdownClient(grossSalary, formulaMode, esicMode, opts) {
+            const basicPct = (parseFloat(SS_RULES.basic_pct ?? 50) || 50) / 100;
+            const basicMinAmt = parseFloat(SS_RULES.basic_min_amount ?? 15000) || 15000;
+            const bonusPct = (parseFloat(SS_RULES.bonus_pct ?? 8.33) || 8.33) / 100;
+            const stdHraPct = (parseFloat(SS_RULES.std_hra_pct ?? 40) || 40) / 100;
+            const pfEmpRate = (parseFloat(SS_RULES.pf_emp_pct ?? 12) || 12) / 100;
+            const pfErRate = (parseFloat(SS_RULES.pf_er_pct ?? 13) || 13) / 100;
+            const esicEmpRate = (parseFloat(SS_RULES.esic_emp_pct ?? 0.75) || 0.75) / 100;
+            const esicErRate = (parseFloat(SS_RULES.esic_er_pct ?? 3.25) || 3.25) / 100;
+            const esicLimitAmt = parseFloat(SS_RULES.esic_limit_amount ?? 21000) || 21000;
+            const ptDefaultAmt = parseFloat(SS_RULES.pt_amount ?? 200) || 200;
+            const ptThreshold = parseFloat(SS_RULES.pt_gross_threshold ?? 12000) || 12000;
+
             const gross = Math.max(round2(parseFloat(grossSalary) || 0), 0);
             const pfEnabled = opts && opts.pfEnabled !== undefined ? !!opts.pfEnabled : true;
             const esicEnabled = opts && opts.esicEnabled !== undefined ? !!opts.esicEnabled : true;
             const ptEnabled = opts && opts.ptEnabled !== undefined ? !!opts.ptEnabled : true;
             const customPt = (opts && opts.ptAmount !== undefined && opts.ptAmount !== null && !isNaN(opts.ptAmount))
                 ? parseFloat(opts.ptAmount)
-                : 200;
+                : ptDefaultAmt;
 
             const hasOverrideBasic = opts && opts.overrideBasic !== undefined && opts.overrideBasic !== null && !isNaN(opts.overrideBasic);
             const basic = gross > 0
                 ? (hasOverrideBasic
                     ? Math.round(Math.min(gross, Math.max(parseFloat(opts.overrideBasic), 0)))
-                    : Math.round(Math.min(gross, Math.max(gross * 0.50, 15000))))
+                    : Math.round(Math.min(gross, Math.max(gross * basicPct, basicMinAmt))))
                 : 0;
             let hra = 0;
             let statutoryBonus = 0;
             let otherAllowance = 0;
 
             if (formulaMode === 'standard_40_10') {
-                hra = Math.round(basic * 0.40);
+                hra = Math.round(basic * stdHraPct);
                 statutoryBonus = Math.round(basic * 0.10);
                 const used = basic + hra + statutoryBonus;
                 if (used > gross && gross > 0) {
@@ -1260,8 +1289,8 @@
                     otherAllowance = Math.round(Math.max(gross - used, 0));
                 }
             } else {
-                const bonusWage = Math.min(basic, 15000);
-                statutoryBonus = Math.round(bonusWage * 0.0833);
+                const bonusWage = Math.min(basic, basicMinAmt);
+                statutoryBonus = Math.round(bonusWage * bonusPct);
                 if (basic + statutoryBonus > gross) {
                     statutoryBonus = Math.round(Math.max(gross - basic, 0));
                 }
@@ -1270,29 +1299,29 @@
             }
 
             const pfWage = pfEnabled ? basic : 0;
-            const pfEmployee = pfEnabled ? Math.round(pfWage * 0.12) : 0;
-            const pfEmployer = pfEnabled ? Math.round(pfWage * 0.13) : 0;
+            const pfEmployee = pfEnabled ? Math.round(pfWage * pfEmpRate) : 0;
+            const pfEmployer = pfEnabled ? Math.round(pfWage * pfErRate) : 0;
 
             let esicEmployee = 0;
             let esicEmployer = 0;
             if (esicEnabled && gross > 0) {
                 if (esicMode === 'gross_21000') {
-                    if (gross <= 21000) {
-                        esicEmployee = Math.ceil(gross * 0.0075);
-                        esicEmployer = Math.ceil(gross * 0.0325);
+                    if (gross <= esicLimitAmt) {
+                        esicEmployee = Math.ceil(gross * esicEmpRate);
+                        esicEmployer = Math.ceil(gross * esicErRate);
                     }
                 } else if (esicMode === 'basic_21000') {
-                    if (basic <= 21000) {
-                        esicEmployee = Math.ceil(basic * 0.0075);
-                        esicEmployer = Math.ceil(basic * 0.0325);
+                    if (basic <= esicLimitAmt) {
+                        esicEmployee = Math.ceil(basic * esicEmpRate);
+                        esicEmployer = Math.ceil(basic * esicErRate);
                     }
                 } else {
-                    esicEmployee = Math.ceil(basic * 0.0075);
-                    esicEmployer = Math.ceil(basic * 0.0325);
+                    esicEmployee = Math.ceil(basic * esicEmpRate);
+                    esicEmployer = Math.ceil(basic * esicErRate);
                 }
             }
 
-            const pt = (ptEnabled && gross >= 12000) ? round2(Math.max(customPt, 0)) : 0;
+            const pt = (ptEnabled && gross >= ptThreshold) ? round2(Math.max(customPt, 0)) : 0;
             const totalEmpDed = round2(pfEmployee + esicEmployee + pt);
             const totalErContrib = round2(pfEmployer + esicEmployer);
             const companyCtc = round2(gross + totalErContrib);

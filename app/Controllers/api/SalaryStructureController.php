@@ -67,13 +67,260 @@ class SalaryStructureController extends ResourceController
             ->get()
             ->getResultArray();
 
-        $defaultBreakdown = self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_all', true, true, null);
+        $assumptions      = $this->getFormulaAssumptions();
+        $formulaRules     = $this->getFormulaRulesArray($assumptions);
+        $defaultBreakdown = self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_all', true, true, null, null, $formulaRules);
         $salaryGroups     = (new \App\Models\SalaryGroupModel())->getActiveGroups();
 
         return view('payroll/salary_structure', [
             'employees'        => $employees,
             'defaultBreakdown' => $defaultBreakdown,
             'salaryGroups'     => $salaryGroups,
+            'assumptions'      => $assumptions,
+            'formulaRules'     => $formulaRules,
+        ]);
+    }
+
+    /**
+     * Ensure salary_formula_assumptions table exists and seed default 7 items if empty.
+     */
+    private function ensureFormulaTable(): \CodeIgniter\Database\BaseConnection
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('salary_formula_assumptions')) {
+            $db->query("CREATE TABLE IF NOT EXISTS `salary_formula_assumptions` (
+                `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+                `rule_key` VARCHAR(60) DEFAULT NULL,
+                `title` VARCHAR(120) NOT NULL DEFAULT '',
+                `primary_pct` DECIMAL(8,2) DEFAULT NULL,
+                `secondary_pct` DECIMAL(8,2) DEFAULT NULL,
+                `primary_amount` DECIMAL(12,2) DEFAULT NULL,
+                `secondary_amount` DECIMAL(12,2) DEFAULT NULL,
+                `description` TEXT NOT NULL,
+                `sort_order` INT(11) NOT NULL DEFAULT 1,
+                `created_at` DATETIME DEFAULT NULL,
+                `updated_at` DATETIME DEFAULT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        } else {
+            $addCols = [
+                'rule_key'         => "ALTER TABLE `salary_formula_assumptions` ADD COLUMN `rule_key` VARCHAR(60) DEFAULT NULL AFTER `id`",
+                'primary_pct'      => "ALTER TABLE `salary_formula_assumptions` ADD COLUMN `primary_pct` DECIMAL(8,2) DEFAULT NULL AFTER `title`",
+                'secondary_pct'    => "ALTER TABLE `salary_formula_assumptions` ADD COLUMN `secondary_pct` DECIMAL(8,2) DEFAULT NULL AFTER `primary_pct`",
+                'primary_amount'   => "ALTER TABLE `salary_formula_assumptions` ADD COLUMN `primary_amount` DECIMAL(12,2) DEFAULT NULL AFTER `secondary_pct`",
+                'secondary_amount' => "ALTER TABLE `salary_formula_assumptions` ADD COLUMN `secondary_amount` DECIMAL(12,2) DEFAULT NULL AFTER `primary_amount`",
+            ];
+            foreach ($addCols as $col => $sql) {
+                if (!$db->fieldExists($col, 'salary_formula_assumptions')) {
+                    $db->query($sql);
+                }
+            }
+        }
+
+        $count = $db->table('salary_formula_assumptions')->countAllResults();
+        if ($count === 0) {
+            $now = date('Y-m-d H:i:s');
+            $defaults = [
+                ['rule_key' => 'basic_salary', 'title' => 'Basic Salary', 'primary_pct' => 50.00, 'secondary_pct' => null, 'primary_amount' => 15000.00, 'secondary_amount' => null, 'description' => 'MAX(50% of Gross, ₹15,000).', 'sort_order' => 1],
+                ['rule_key' => 'earnings_bonus', 'title' => 'Earnings', 'primary_pct' => 8.33, 'secondary_pct' => 40.00, 'primary_amount' => null, 'secondary_amount' => null, 'description' => 'Korvia Statutory uses 8.33% Statutory Bonus on PF wage + balancing HRA; Standard mode uses 40% HRA + 10% Statutory Bonus + balancing Other Allowance.', 'sort_order' => 2],
+                ['rule_key' => 'pf', 'title' => 'PF', 'primary_pct' => 12.00, 'secondary_pct' => 13.00, 'primary_amount' => null, 'secondary_amount' => null, 'description' => 'Employee 12% & Employer 13% calculated on Basic Salary (no fixed cap).', 'sort_order' => 3],
+                ['rule_key' => 'esic', 'title' => 'ESIC', 'primary_pct' => 0.75, 'secondary_pct' => 3.25, 'primary_amount' => 21000.00, 'secondary_amount' => null, 'description' => 'Employee 0.75% & Employer 3.25% (rounded up to next ₹1) calculated on Basic Salary (or ≤ ₹21,000 limit when selected).', 'sort_order' => 4],
+                ['rule_key' => 'professional_tax', 'title' => 'Professional Tax', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => 200.00, 'secondary_amount' => 12000.00, 'description' => 'Gujarat PT default ₹200/month when Gross ≥ ₹12,000.', 'sort_order' => 5],
+                ['rule_key' => 'net_salary', 'title' => 'NET Salary', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => null, 'secondary_amount' => null, 'description' => 'Gross Salary minus (Employee PF + Employee ESIC + Professional Tax).', 'sort_order' => 6],
+                ['rule_key' => 'company_ctc', 'title' => 'Company CTC', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => null, 'secondary_amount' => null, 'description' => 'Gross Salary + Employer PF + Employer ESIC.', 'sort_order' => 7],
+            ];
+            foreach ($defaults as $d) {
+                $d['created_at'] = $now;
+                $d['updated_at'] = $now;
+                $db->table('salary_formula_assumptions')->insert($d);
+            }
+        } else {
+            // Backfill rule_key & numeric values for existing seeded rows if missing
+            $backfillMap = [
+                'basic salary'     => ['rule_key' => 'basic_salary', 'primary_pct' => 50.00, 'secondary_pct' => null, 'primary_amount' => 15000.00, 'secondary_amount' => null],
+                'earnings'         => ['rule_key' => 'earnings_bonus', 'primary_pct' => 8.33, 'secondary_pct' => 40.00, 'primary_amount' => null, 'secondary_amount' => null],
+                'pf'               => ['rule_key' => 'pf', 'primary_pct' => 12.00, 'secondary_pct' => 13.00, 'primary_amount' => null, 'secondary_amount' => null],
+                'esic'             => ['rule_key' => 'esic', 'primary_pct' => 0.75, 'secondary_pct' => 3.25, 'primary_amount' => 21000.00, 'secondary_amount' => null],
+                'professional tax' => ['rule_key' => 'professional_tax', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => 200.00, 'secondary_amount' => 12000.00],
+                'net salary'       => ['rule_key' => 'net_salary', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => null, 'secondary_amount' => null],
+                'company ctc'      => ['rule_key' => 'company_ctc', 'primary_pct' => null, 'secondary_pct' => null, 'primary_amount' => null, 'secondary_amount' => null],
+            ];
+            $existingRows = $db->table('salary_formula_assumptions')->where("(rule_key IS NULL OR rule_key = '')")->get()->getResultArray();
+            foreach ($existingRows as $er) {
+                $key = strtolower(trim((string) ($er['title'] ?? '')));
+                if (isset($backfillMap[$key])) {
+                    $db->table('salary_formula_assumptions')->where('id', (int) $er['id'])->update($backfillMap[$key]);
+                }
+            }
+        }
+        return $db;
+    }
+
+    public static function getActiveAssumptionsList(): array
+    {
+        try {
+            $db = \Config\Database::connect();
+            if (!$db->tableExists('salary_formula_assumptions')) {
+                return [];
+            }
+            return $db->table('salary_formula_assumptions')
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public static function getActiveFormulaRules(): array
+    {
+        return self::getFormulaRulesArray(self::getActiveAssumptionsList());
+    }
+
+    private static function getFormulaRulesArray(array $assumptions): array
+    {
+        $rules = [
+            'basic_pct'          => 50.0,
+            'basic_min_amount'   => 15000.0,
+            'bonus_pct'          => 8.33,
+            'std_hra_pct'        => 40.0,
+            'pf_emp_pct'         => 12.0,
+            'pf_er_pct'          => 13.0,
+            'esic_emp_pct'       => 0.75,
+            'esic_er_pct'        => 3.25,
+            'esic_limit_amount'  => 21000.0,
+            'pt_amount'          => 200.0,
+            'pt_gross_threshold' => 12000.0,
+        ];
+        foreach ($assumptions as $a) {
+            $rk = (string) ($a['rule_key'] ?? '');
+            if ($rk === 'basic_salary') {
+                if ($a['primary_pct'] !== null && $a['primary_pct'] !== '') $rules['basic_pct'] = (float) $a['primary_pct'];
+                if ($a['primary_amount'] !== null && $a['primary_amount'] !== '') $rules['basic_min_amount'] = (float) $a['primary_amount'];
+            } elseif ($rk === 'earnings_bonus') {
+                if ($a['primary_pct'] !== null && $a['primary_pct'] !== '') $rules['bonus_pct'] = (float) $a['primary_pct'];
+                if ($a['secondary_pct'] !== null && $a['secondary_pct'] !== '') $rules['std_hra_pct'] = (float) $a['secondary_pct'];
+            } elseif ($rk === 'pf') {
+                if ($a['primary_pct'] !== null && $a['primary_pct'] !== '') $rules['pf_emp_pct'] = (float) $a['primary_pct'];
+                if ($a['secondary_pct'] !== null && $a['secondary_pct'] !== '') $rules['pf_er_pct'] = (float) $a['secondary_pct'];
+            } elseif ($rk === 'esic') {
+                if ($a['primary_pct'] !== null && $a['primary_pct'] !== '') $rules['esic_emp_pct'] = (float) $a['primary_pct'];
+                if ($a['secondary_pct'] !== null && $a['secondary_pct'] !== '') $rules['esic_er_pct'] = (float) $a['secondary_pct'];
+                if ($a['primary_amount'] !== null && $a['primary_amount'] !== '') $rules['esic_limit_amount'] = (float) $a['primary_amount'];
+            } elseif ($rk === 'professional_tax') {
+                if ($a['primary_amount'] !== null && $a['primary_amount'] !== '') $rules['pt_amount'] = (float) $a['primary_amount'];
+                if ($a['secondary_amount'] !== null && $a['secondary_amount'] !== '') $rules['pt_gross_threshold'] = (float) $a['secondary_amount'];
+            }
+        }
+        return $rules;
+    }
+
+    private function getFormulaAssumptions(): array
+    {
+        try {
+            $db = $this->ensureFormulaTable();
+            return $db->table('salary_formula_assumptions')
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * POST /api/salary-structure/formula/save
+     */
+    public function saveFormula()
+    {
+        [, $error] = $this->checkApiAccess();
+        if ($error) {
+            return $error;
+        }
+
+        $input = $this->request->getJSON(true);
+        if (!is_array($input)) {
+            $input = $this->request->getPost();
+        }
+
+        $id              = (int) ($input['id'] ?? 0);
+        $ruleKey         = trim((string) ($input['rule_key'] ?? ''));
+        $title           = trim((string) ($input['title'] ?? ''));
+        $description     = trim((string) ($input['description'] ?? ''));
+        $sortOrder       = (int) ($input['sort_order'] ?? 0);
+        $primaryPct      = ($input['primary_pct'] ?? null) !== '' && ($input['primary_pct'] ?? null) !== null ? round((float) $input['primary_pct'], 2) : null;
+        $secondaryPct    = ($input['secondary_pct'] ?? null) !== '' && ($input['secondary_pct'] ?? null) !== null ? round((float) $input['secondary_pct'], 2) : null;
+        $primaryAmount   = ($input['primary_amount'] ?? null) !== '' && ($input['primary_amount'] ?? null) !== null ? round((float) $input['primary_amount'], 2) : null;
+        $secondaryAmount = ($input['secondary_amount'] ?? null) !== '' && ($input['secondary_amount'] ?? null) !== null ? round((float) $input['secondary_amount'], 2) : null;
+
+        if ($title === '') {
+            return $this->response->setStatusCode(422)->setJSON(['status' => false, 'message' => 'Formula title is required.']);
+        }
+        if ($description === '') {
+            return $this->response->setStatusCode(422)->setJSON(['status' => false, 'message' => 'Formula description is required.']);
+        }
+
+        $db  = $this->ensureFormulaTable();
+        $now = date('Y-m-d H:i:s');
+        if ($sortOrder <= 0) {
+            $sortOrder = (int) $db->table('salary_formula_assumptions')->countAllResults() + 1;
+        }
+
+        $data = [
+            'rule_key'         => $ruleKey !== '' ? $ruleKey : 'custom',
+            'title'            => $title,
+            'primary_pct'      => $primaryPct,
+            'secondary_pct'    => $secondaryPct,
+            'primary_amount'   => $primaryAmount,
+            'secondary_amount' => $secondaryAmount,
+            'description'      => $description,
+            'sort_order'       => $sortOrder,
+            'updated_at'       => $now,
+        ];
+
+        if ($id > 0) {
+            $db->table('salary_formula_assumptions')->where('id', $id)->update($data);
+        } else {
+            $data['created_at'] = $now;
+            $db->table('salary_formula_assumptions')->insert($data);
+        }
+
+        $assumptions = $this->getFormulaAssumptions();
+        $rules       = $this->getFormulaRulesArray($assumptions);
+
+        return $this->respond([
+            'status'      => true,
+            'message'     => $id > 0 ? 'Formula updated successfully.' : 'Formula added successfully.',
+            'assumptions' => $assumptions,
+            'rules'       => $rules,
+            'breakdown'   => self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_all', true, true, null, null, $rules),
+        ]);
+    }
+
+    /**
+     * DELETE /api/salary-structure/formula/delete/(:num)
+     */
+    public function deleteFormula($id = null)
+    {
+        [, $error] = $this->checkApiAccess();
+        if ($error) {
+            return $error;
+        }
+
+        $db = $this->ensureFormulaTable();
+        $db->table('salary_formula_assumptions')->where('id', (int) $id)->delete();
+
+        $assumptions = $this->getFormulaAssumptions();
+        $rules       = $this->getFormulaRulesArray($assumptions);
+
+        return $this->respond([
+            'status'      => true,
+            'message'     => 'Formula removed.',
+            'assumptions' => $assumptions,
+            'rules'       => $rules,
+            'breakdown'   => self::calculateBreakdown(27562.0, 'korvia_statutory', 'basic_all', true, true, null, null, $rules),
         ]);
     }
 
@@ -87,7 +334,8 @@ class SalaryStructureController extends ResourceController
         bool $pfEnabled = true,
         bool $esicEnabled = true,
         ?float $customPt = null,
-        ?float $overrideBasic = null
+        ?float $overrideBasic = null,
+        ?array $rules = null
     ): array {
         if (!function_exists('roundSalary') && is_file(APPPATH . 'Helpers/payroll_helper.php')) {
             require_once APPPATH . 'Helpers/payroll_helper.php';
@@ -141,16 +389,32 @@ class SalaryStructureController extends ResourceController
             ];
         }
 
-        // 1. Basic = custom override (clamped to [0, Gross]) OR MAX(50% of Gross, 15,000), capped at Gross if Gross < 15,000
+        if ($rules === null) {
+            $rules = self::getActiveFormulaRules();
+        }
+
+        $basicPct     = (float) ($rules['basic_pct'] ?? 50.0) / 100.0;
+        $basicMinAmt  = (float) ($rules['basic_min_amount'] ?? 15000.0);
+        $bonusPct     = (float) ($rules['bonus_pct'] ?? 8.33) / 100.0;
+        $stdHraPct    = (float) ($rules['std_hra_pct'] ?? 40.0) / 100.0;
+        $pfEmpRate    = (float) ($rules['pf_emp_pct'] ?? 12.0) / 100.0;
+        $pfErRate     = (float) ($rules['pf_er_pct'] ?? 13.0) / 100.0;
+        $esicEmpRate  = (float) ($rules['esic_emp_pct'] ?? 0.75) / 100.0;
+        $esicErRate   = (float) ($rules['esic_er_pct'] ?? 3.25) / 100.0;
+        $esicLimitAmt = (float) ($rules['esic_limit_amount'] ?? 21000.0);
+        $ptAmt        = (float) ($rules['pt_amount'] ?? 200.0);
+        $ptThreshold  = (float) ($rules['pt_gross_threshold'] ?? 12000.0);
+
+        // 1. Basic = custom override (clamped to [0, Gross]) OR MAX(Basic% of Gross, Basic Min), capped at Gross
         if ($overrideBasic !== null && $overrideBasic >= 0.0) {
             $basic = $gross > 0 ? (float) round(min($gross, max($overrideBasic, 0.0)), 0) : 0.0;
         } else {
-            $basic = $gross > 0 ? (float) round(min($gross, max($gross * 0.50, 15000.0)), 0) : 0.0;
+            $basic = $gross > 0 ? (float) round(min($gross, max($gross * $basicPct, $basicMinAmt)), 0) : 0.0;
         }
 
         // 2. Earnings breakdown (rounded to whole rupees)
         if ($formulaMode === 'standard_40_10') {
-            $hra            = (float) round($basic * 0.40, 0);
+            $hra            = (float) round($basic * $stdHraPct, 0);
             $statutoryBonus = (float) round($basic * 0.10, 0);
             $used           = $basic + $hra + $statutoryBonus;
             if ($used > $gross && $gross > 0) {
@@ -163,9 +427,9 @@ class SalaryStructureController extends ResourceController
                 $otherAllowance = (float) round(max($gross - $used, 0.0), 0);
             }
         } else {
-            // Korvia Statutory: Basic = 15,000 (or 50%), Statutory Bonus = 8.33% of PF wage, HRA balances Gross
-            $bonusWage      = min($basic, 15000.0);
-            $statutoryBonus = (float) round($bonusWage * 0.0833, 0);
+            // Korvia Statutory: Basic = MinAmt (or Basic%), Statutory Bonus = Bonus% of PF wage, HRA balances Gross
+            $bonusWage      = min($basic, $basicMinAmt);
+            $statutoryBonus = (float) round($bonusWage * $bonusPct, 0);
             if ($basic + $statutoryBonus > $gross) {
                 $statutoryBonus = (float) round(max($gross - $basic, 0.0), 0);
             }
@@ -173,36 +437,36 @@ class SalaryStructureController extends ResourceController
             $otherAllowance = 0.0;
         }
 
-        // 3. PF (12% Employee, 13% Employer on Basic Salary, no fixed ₹15,000 cap)
+        // 3. PF (Employee % & Employer % on Basic Salary, no fixed cap)
         $pfWage     = $pfEnabled ? $basic : 0.0;
-        $pfEmployee = $pfEnabled ? (float) round($pfWage * 0.12, 0) : 0.0;
-        $pfEmployer = $pfEnabled ? (float) round($pfWage * 0.13, 0) : 0.0;
+        $pfEmployee = $pfEnabled ? (float) round($pfWage * $pfEmpRate, 0) : 0.0;
+        $pfEmployer = $pfEnabled ? (float) round($pfWage * $pfErRate, 0) : 0.0;
 
-        // 4. ESIC (Employee 0.75%, Employer 3.25%, rounded up to next rupee per ESIC rules)
+        // 4. ESIC (Employee % & Employer %, rounded up to next rupee per ESIC rules)
         $esicEmployee = 0.0;
         $esicEmployer = 0.0;
         if ($esicEnabled && $gross > 0) {
             if ($esicMode === 'gross_21000') {
-                if ($gross <= 21000.0) {
-                    $esicEmployee = (float) ceil($gross * 0.0075);
-                    $esicEmployer = (float) ceil($gross * 0.0325);
+                if ($gross <= $esicLimitAmt) {
+                    $esicEmployee = (float) ceil($gross * $esicEmpRate);
+                    $esicEmployer = (float) ceil($gross * $esicErRate);
                 }
             } elseif ($esicMode === 'basic_21000') {
-                if ($basic <= 21000.0) {
-                    $esicEmployee = (float) ceil($basic * 0.0075);
-                    $esicEmployer = (float) ceil($basic * 0.0325);
+                if ($basic <= $esicLimitAmt) {
+                    $esicEmployee = (float) ceil($basic * $esicEmpRate);
+                    $esicEmployer = (float) ceil($basic * $esicErRate);
                 }
             } else {
-                // basic_all (default): Always calculate ESIC on Basic Salary with no ₹21,000 ceiling
-                $esicEmployee = (float) ceil($basic * 0.0075);
-                $esicEmployer = (float) ceil($basic * 0.0325);
+                // basic_all (default): Always calculate ESIC on Basic Salary
+                $esicEmployee = (float) ceil($basic * $esicEmpRate);
+                $esicEmployer = (float) ceil($basic * $esicErRate);
             }
         }
 
-        // 5. Professional Tax (Gujarat PT default: 200/month when Gross >= 12,000)
+        // 5. Professional Tax
         $professionalTax = $customPt !== null
             ? max(round($customPt, 2), 0.0)
-            : ($gross >= 12000.0 ? 200.0 : 0.0);
+            : ($gross >= $ptThreshold ? $ptAmt : 0.0);
 
         // 6. Totals & CTC (round payable Net Salary up to next whole rupee)
         $totalEmployeeDeductions    = round($pfEmployee + $esicEmployee + $professionalTax, 2);
