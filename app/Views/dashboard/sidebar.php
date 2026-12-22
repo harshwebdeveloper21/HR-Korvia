@@ -268,9 +268,113 @@ $isEmployee = ($role === 'employee');
 }
 @media (min-width: 992px) {
   body.sidebar-icon-only #sidebar.erp-sidebar .erp-search-wrap,
-  body.sidebar-icon-only #sidebar.erp-sidebar .erp-chevron,
-  body.sidebar-icon-only #sidebar.erp-sidebar .menu-title {
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item > .nav-link .erp-chevron,
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item:not(.hover-open) > .nav-link .menu-title {
     display: none !important;
+  }
+
+  /* Flyout panel for top-level module on hover in icon-only mode */
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .nav-link .menu-title {
+    display: flex !important;
+    align-items: center !important;
+    width: 240px !important;
+    left: 70px !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse,
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapsing {
+    display: block !important;
+    position: absolute !important;
+    left: 70px !important;
+    top: 100% !important;
+    width: 240px !important;
+    max-height: 72vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 0 0 8px 8px !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
+    z-index: 1050 !important;
+    padding: 6px 0 !important;
+  }
+
+  /* Inside the flyout, show item labels & chevrons normally and keep nested submenus inline (never stacked at left:70px) */
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .nav-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 8px 14px !important;
+    margin: 2px 8px !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .nav-link .menu-title {
+    display: inline-block !important;
+    position: static !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .nav-link i.menu-icon {
+    margin-right: 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .erp-chevron {
+    display: inline-block !important;
+    margin-left: auto !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .collapse,
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .collapsing {
+    position: static !important;
+    left: auto !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    display: none !important;
+    padding-left: 10px !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .collapse.show {
+    display: block !important;
+  }
+
+  body.sidebar-icon-only #sidebar.erp-sidebar > .nav > .nav-item.hover-open > .collapse .nav.sub-menu {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 2px 0 !important;
+    background: transparent !important;
+  }
+
+  /* Position Chat unread badge neatly at the top-right corner of the Chat icon in icon-only mode */
+  body.sidebar-icon-only #sidebar.erp-sidebar .erp-chat-wrap,
+  body.sidebar-icon-only #sidebar.erp-sidebar .erp-chat-link {
+    position: relative !important;
+  }
+  body.sidebar-icon-only #sidebar.erp-sidebar #sidebar-chat-badge {
+    position: absolute !important;
+    top: -4px !important;
+    right: -4px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    padding: 0 5px !important;
+    line-height: 14px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18) !important;
+    z-index: 5 !important;
   }
 }
 </style>
