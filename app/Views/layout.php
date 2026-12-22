@@ -759,6 +759,7 @@
         <!-- page-body-wrapper ends -->
     </div>
     <?= $this->include('dashboard/mobile_bottom_nav.php'); ?>
+    <?= $this->include('dashboard/global_search_modal.php'); ?>
     <?= $this->include('dashboard/footer_link.php'); ?>
     <script>
     (function () {

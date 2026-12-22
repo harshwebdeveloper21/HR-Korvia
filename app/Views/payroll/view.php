@@ -514,7 +514,7 @@
 
                         $('#payroll-table tbody').html(tableRows); // Update the table body
                         // $('#payroll-table').DataTable(); // Initialize DataTable for the updated rows
-                        $('#payroll-table').DataTable({
+                        const payrollDt = $('#payroll-table').DataTable({
                             order: [
                                 [1, 'asc']
                             ],
@@ -538,6 +538,12 @@
                                 searchPlaceholder: "Search"
                             }
                         });
+
+                        // Apply pre-filter from Global Search (?q=...)
+                        const gsPayrollQ = new URLSearchParams(window.location.search).get('q');
+                        if (gsPayrollQ && gsPayrollQ.trim() !== '') {
+                            payrollDt.search(gsPayrollQ.trim()).draw();
+                        }
 
                         // Initialize checkbox functionality after DataTable
                         initCheckboxFunctionality();

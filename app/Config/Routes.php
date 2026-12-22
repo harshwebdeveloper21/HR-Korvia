@@ -33,6 +33,7 @@ $routes->post('api/branches/toggle-transfer-permission', 'api\BranchController::
 $routes->post('api/branches/set-active',   'api\BranchController::setActiveBranch');
 $routes->get('branches/(:num)/departments', 'api\BranchController::departmentsByBranch/$1');
 $routes->get('employees',                   'api\EmployeeController::filterEmployees');
+$routes->get('api/global-search',           'api\GlobalSearchController::search');
 
 // ── ATS & Employee Onboarding ──────────────────────────────────────────────
 $routes->get('ats',                              'api\AtsController::index');

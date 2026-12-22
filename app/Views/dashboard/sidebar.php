@@ -285,7 +285,7 @@ $isEmployee = ($role === 'employee');
 
   <div class="erp-search-wrap">
     <i class="mdi mdi-magnify"></i>
-    <input type="text" id="erpSidebarSearch" placeholder="SEARCH..." autocomplete="off" aria-label="Search menu">
+    <input type="text" id="erpSidebarSearch" placeholder="SEARCH... (Ctrl+K)" autocomplete="off" readonly style="cursor:pointer;" aria-label="Open global search">
   </div>
 
   <ul class="nav">
@@ -1033,12 +1033,14 @@ $isEmployee = ($role === 'employee');
       </li>
     <?php endif; ?>
 
+    <?php /* Geofence Test hidden from sidebar
     <li class="nav-item erp-module erp-geofence">
       <a class="nav-link" href="<?= base_url('/geofence/test') ?>">
         <i class="menu-icon mdi mdi-crosshairs-gps"></i>
         <span class="menu-title">Geofence Test</span>
       </a>
     </li>
+    */ ?>
   </ul>
 </nav>
 

@@ -1064,6 +1064,11 @@ $(function () {
         window.location.href = buildExportUrl('<?= base_url('ctc-report/export-pdf') ?>');
     });
 
+    const gsCtcEmpId = new URLSearchParams(window.location.search).get('employee_id');
+    if (gsCtcEmpId) {
+        $('#ctc_employee_id').val(String(gsCtcEmpId));
+    }
+
     loadCtcReport();
 });
 </script>

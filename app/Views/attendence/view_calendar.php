@@ -1468,6 +1468,15 @@
                 option.textContent = empStatus !== 'active' ? `${user.employee_name} (${user.status})` : user.employee_name;
                 userFilter.appendChild(option);
             });
+
+            // Apply pre-filter from Global Search (?user_id=...)
+            if (!window.__gsCalendarUserApplied) {
+                const gsUserId = new URLSearchParams(window.location.search).get('user_id');
+                if (gsUserId && [...userFilter.options].some(opt => opt.value === String(gsUserId))) {
+                    userFilter.value = String(gsUserId);
+                    window.__gsCalendarUserApplied = true;
+                }
+            }
         };
 
         const loadAttendance = async (month, year) => {
