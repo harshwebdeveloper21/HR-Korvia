@@ -1,5 +1,6 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
     .is-invalid {
         border-color: #dc3545;
@@ -82,7 +83,8 @@
         min-width: 0;
     }
     .payroll-form-4col .select2-container--default .select2-selection--single {
-        height: 38px !important;
+        height: 100% !important;
+        min-height: 38px;
         border-top-left-radius: 0 !important;
         border-bottom-left-radius: 0 !important;
         border-color: #ced4da !important;
@@ -92,9 +94,52 @@
     .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__rendered {
         line-height: 36px !important;
         font-size: 13px;
+        padding-left: 12px !important;
+        padding-right: 48px !important;
+    }
+    .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-right: 0 !important;
+        font-size: 16px;
+        line-height: 1;
+        color: #6c757d;
+        z-index: 2;
+    }
+    .payroll-form-4col .form-select {
+        background-position: right 1rem center !important;
+        padding-right: 2.5rem !important;
     }
     .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 36px !important;
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 1rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 14px 10px;
+    }
+    .payroll-form-4col .select2-container--default .select2-selection--single .select2-selection__arrow b {
+        display: none !important;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        outline: none;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+        border-color: var(--hr-primary-text, #0b3d2e);
+    }
+    .select2-container--default .select2-results__option--highlighted[aria-selected],
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: var(--hr-primary-text, #0b3d2e) !important;
+        color: #ffffff !important;
     }
     #btnFormulaDetails {
         border: 1px solid var(--hr-primary-text, #0b3d2e);
@@ -2020,12 +2065,38 @@
         })();
 
         if ($.fn.select2) {
+            $('#payroll_cascade_branch').select2({
+                placeholder: '-- Select --',
+                allowClear: true,
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return 'No branches found';
+                    }
+                }
+            });
+            $('#payroll_cascade_dept').select2({
+                placeholder: '-- Select --',
+                allowClear: true,
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return 'No departments found';
+                    }
+                }
+            });
             $('#user_id').select2({
                 placeholder: 'Select Employee',
                 allowClear: true,
-                width: '100%'
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return 'No employees found';
+                    }
+                }
             });
         }
     });
 </script>
+<script src="<?= base_url('assets/vendors/select2/select2.min.js') ?>"></script>
 <?= $this->endSection() ?>
