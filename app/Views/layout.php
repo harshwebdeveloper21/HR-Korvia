@@ -915,6 +915,7 @@
         });
     })();
     </script>
+    <script src="<?= base_url('assets/vendors/select2/select2.min.js') ?>"></script>
     <?= $this->renderSection('scripts'); ?>
 <?php
     $appBasePath = rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/');
