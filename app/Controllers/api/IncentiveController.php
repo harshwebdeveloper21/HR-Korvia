@@ -130,9 +130,12 @@ class IncentiveController extends ResourceController
 
         $departmentModel = new DepartmentModel();
         $departments     = $departmentModel->orderBy('department_name', 'ASC')->findAll();
+        $branches        = (new \App\Models\BranchModel())->where('status', 'active')->orderBy('name', 'ASC')->findAll();
 
         return view('payroll/manage_incentive', [
-            'departments' => $departments,
+            'departments'    => $departments,
+            'branches'       => $branches,
+            'incentiveTypes' => self::ALLOWED_TYPES,
         ]);
     }
 
@@ -213,16 +216,20 @@ class IncentiveController extends ResourceController
         }
 
         $departmentId = $this->request->getGet('department_id');
+        $branchId     = $this->request->getGet('branch_id');
 
         $db      = \Config\Database::connect();
         $builder = $db->table('users')
-            ->select('users.id, users.role, user_info.firstname, user_info.lastname, user_info.employee_id as emp_code, user_info.department_id, department.department_name')
+            ->select('users.id, users.role, users.branch_id, user_info.firstname, user_info.lastname, user_info.employee_id as emp_code, user_info.department_id, department.department_name')
             ->join('user_info', 'user_info.user_id = users.id', 'inner')
             ->join('department', 'department.id = user_info.department_id', 'left')
             ->where('users.is_deleted', 0)
             ->where('users.role !=', 'admin')
             ->where("(LOWER(user_info.status) NOT IN ('inactive', 'resigned', 'fired', 'removed') OR user_info.status IS NULL)");
 
+        if (!empty($branchId) && $branchId !== 'all' && ctype_digit((string) $branchId)) {
+            $builder->where('users.branch_id', (int) $branchId);
+        }
         if (!empty($departmentId) && $departmentId !== 'all') {
             $builder->where('user_info.department_id', (int) $departmentId);
         }
@@ -244,6 +251,89 @@ class IncentiveController extends ResourceController
         return $this->respond([
             'status'    => true,
             'employees' => $employees,
+        ]);
+    }
+
+    /**
+     * GET /api/incentives/policy-calc?branch_id=...&department_id=...
+     * Returns matching active incentive policy, department individual target, and slabs.
+     */
+    public function getPolicyCalculation()
+    {
+        [, $error] = $this->checkApiAccess();
+        if ($error) {
+            return $error;
+        }
+
+        $branchRaw = $this->request->getGet('branch_id');
+        $deptRaw   = $this->request->getGet('department_id');
+        $branchId  = ($branchRaw !== null && $branchRaw !== '' && $branchRaw !== 'all' && ctype_digit((string) $branchRaw)) ? (int) $branchRaw : null;
+        $deptId    = ($deptRaw !== null && $deptRaw !== '' && $deptRaw !== 'all' && ctype_digit((string) $deptRaw)) ? (int) $deptRaw : null;
+
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('incentive_policies')) {
+            return $this->respond(['status' => true, 'policy' => null, 'slabs' => []]);
+        }
+
+        $policy = null;
+        if ($branchId !== null) {
+            $policy = $db->table('incentive_policies')
+                ->where('branch_id', $branchId)
+                ->where('is_active', 1)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getRowArray();
+        }
+        if (!$policy) {
+            $policy = $db->table('incentive_policies')
+                ->where('is_active', 1)
+                ->orderBy('branch_id IS NULL', 'DESC', false)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getRowArray();
+        }
+
+        if (!$policy) {
+            return $this->respond(['status' => true, 'policy' => null, 'slabs' => []]);
+        }
+
+        $policyId = (int) $policy['id'];
+        $deptTarget = null;
+        if ($deptId !== null && $db->tableExists('incentive_policy_departments')) {
+            $deptTarget = $db->table('incentive_policy_departments')
+                ->where('policy_id', $policyId)
+                ->where('department_id', $deptId)
+                ->get()
+                ->getRowArray();
+        }
+
+        $slabs = [];
+        if ($db->tableExists('incentive_policy_slabs')) {
+            $slabs = $db->table('incentive_policy_slabs')
+                ->where('policy_id', $policyId)
+                ->orderBy('min_achievement_pct', 'ASC')
+                ->orderBy('sort_order', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+
+        $effectiveTarget = ($deptTarget && (float) ($deptTarget['individual_target'] ?? 0) > 0)
+            ? (float) $deptTarget['individual_target']
+            : (float) ($policy['monthly_target_amount'] ?? 0);
+
+        return $this->respond([
+            'status'           => true,
+            'policy'           => [
+                'id'                    => $policyId,
+                'policy_name'           => (string) ($policy['policy_name'] ?? ''),
+                'branch_id'             => $policy['branch_id'] !== null ? (int) $policy['branch_id'] : null,
+                'monthly_target_amount' => (float) ($policy['monthly_target_amount'] ?? 0),
+                'max_cap_percent'       => $policy['max_cap_percent'] !== null ? (float) $policy['max_cap_percent'] : null,
+                'min_achievement_pct'   => (float) ($policy['min_achievement_pct'] ?? 0),
+            ],
+            'department_target' => $deptTarget,
+            'effective_target'  => round($effectiveTarget, 2),
+            'slabs'             => $slabs,
         ]);
     }
 
@@ -340,7 +430,44 @@ class IncentiveController extends ResourceController
         $departmentId    = !empty($input['department_id']) ? (int) $input['department_id'] : (!empty($userInfo['department_id']) ? (int) $userInfo['department_id'] : null);
         $percentage      = round((float) $rawPercentage, 2);
         $baseSalary      = $this->resolveBaseSalary($employeeId, $month, $year);
-        $incentiveAmount = round(($baseSalary * $percentage) / 100, 2);
+        $salesAmount     = isset($input['sales_amount']) && is_numeric($input['sales_amount']) ? (float) $input['sales_amount'] : 0.0;
+        $submittedAmt    = isset($input['incentive_amount']) && is_numeric($input['incentive_amount']) ? (float) $input['incentive_amount'] : -1.0;
+
+        if ($salesAmount > 0) {
+            $policyTarget = 0.0;
+            $db = \Config\Database::connect();
+            if ($db->tableExists('incentive_policies')) {
+                $polQuery = $db->table('incentive_policies')->where('is_active', 1);
+                if (!empty($input['branch_id']) && ctype_digit((string) $input['branch_id'])) {
+                    $polQuery->where('branch_id', (int) $input['branch_id']);
+                }
+                $pol = $polQuery->orderBy('id', 'DESC')->get()->getRowArray();
+                if ($pol) {
+                    $policyTarget = (float) ($pol['monthly_target_amount'] ?? 0);
+                    if ($departmentId && $db->tableExists('incentive_policy_departments')) {
+                        $dt = $db->table('incentive_policy_departments')
+                            ->where('policy_id', (int) $pol['id'])
+                            ->where('department_id', $departmentId)
+                            ->get()
+                            ->getRowArray();
+                        if ($dt && (float) ($dt['individual_target'] ?? 0) > 0) {
+                            $policyTarget = (float) $dt['individual_target'];
+                        }
+                    }
+                }
+            }
+            if ($policyTarget > 0 && $salesAmount > ($policyTarget * 3)) {
+                return [null, [
+                    'sales_amount' => 'Actual Sales Amount exceeds 300% of Target (₹' . number_format($policyTarget * 3, 0) . '). Cannot enter above 300%.',
+                ]];
+            }
+        }
+
+        if (($salesAmount > 0 || $excludeId !== null) && $submittedAmt >= 0) {
+            $incentiveAmount = round($submittedAmt, 2);
+        } else {
+            $incentiveAmount = round(($baseSalary * $percentage) / 100, 2);
+        }
 
         return [[
             'employee_id'      => $employeeId,
@@ -478,7 +605,8 @@ class IncentiveController extends ResourceController
 
         $db      = \Config\Database::connect();
         $builder = $db->table('employee_incentives ei')
-            ->select('ei.*, user_info.firstname, user_info.lastname, user_info.employee_id as emp_code, department.department_name')
+            ->select('ei.*, users.branch_id, user_info.firstname, user_info.lastname, user_info.employee_id as emp_code, department.department_name')
+            ->join('users', 'users.id = ei.employee_id', 'left')
             ->join('user_info', 'user_info.user_id = ei.employee_id', 'left')
             ->join('department', 'department.id = ei.department_id', 'left');
 
@@ -523,6 +651,7 @@ class IncentiveController extends ResourceController
                 'employee_id'      => (int) $row['employee_id'],
                 'emp_code'         => $empCode,
                 'employee_name'    => $fullName ?: 'N/A',
+                'branch_id'        => !empty($row['branch_id']) ? (int) $row['branch_id'] : null,
                 'department_id'    => $row['department_id'] ? (int) $row['department_id'] : null,
                 'department_name'  => $row['department_name'] ?? 'N/A',
                 'incentive_type'   => $row['incentive_type'],
