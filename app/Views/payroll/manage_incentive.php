@@ -727,6 +727,26 @@
                             <div class="inc-modal-err" id="err_inc_year"></div>
                         </div>
 
+                        <!-- Fetch Sales Amount from POS Live API -->
+                        <div class="col-12" id="incPosFetchBar">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 rounded-2" style="background: #f1f5f9; border: 1px solid #cbd5e1;">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span style="font-size: 12px; color: #334155;">
+                                        <i class="mdi mdi-store-outline me-1"></i>POS Live API:
+                                    </span>
+                                    <select id="inc_pos_branch_id" class="form-select form-select-sm" style="width: auto; min-width: 145px; height: 32px;">
+                                        <option value="1" selected>Branch 1 (Main)</option>
+                                        <option value="2">Branch 2</option>
+                                        <option value="3">Branch 3</option>
+                                    </select>
+                                    <button type="button" id="btnFetchModalPosSales" class="btn btn-sm hr-btnbg text-nowrap" style="height: 32px; padding: 0 12px;">
+                                        <i class="mdi mdi-sync me-1"></i> Fetch Sales Amount
+                                    </button>
+                                </div>
+                                <small id="incPosFetchStatus" class="text-muted" style="font-size: 11.5px;"></small>
+                            </div>
+                        </div>
+
                         <!-- Branch / Department Sales Target Auto-Calculation Panel -->
                         <div class="col-12 d-none" id="incSalesCalcBox">
                             <div class="p-3 rounded-2" style="background: #f8fafc; border: 1px solid #cbd5e1;">
@@ -1718,8 +1738,78 @@ $(document).ready(function () {
     });
     $('#inc_sales_amount').on('input change', calcIncentiveFromSales);
     $('#inc_employee_id, #inc_month, #inc_year').on('change', function () {
+        $('#incPosFetchStatus').text('').removeClass('text-success text-danger text-warning');
         const hasSales = ($('#inc_sales_amount').val() || '').trim() !== '';
         fetchIncModalBaseSalary(hasSales);
+    });
+
+    $('#btnFetchModalPosSales').on('click', function () {
+        const empId = $('#inc_employee_id').val();
+        const empText = ($('#inc_employee_id option:selected').text() || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+        const mon = parseInt($('#inc_month').val(), 10);
+        const yr = parseInt($('#inc_year').val(), 10);
+        const posBranchId = $('#inc_pos_branch_id').val() || '1';
+        const $status = $('#incPosFetchStatus');
+
+        if (!empId) {
+            $status.removeClass('text-success text-warning').addClass('text-danger').text('Please select an Employee first.');
+            return;
+        }
+        if (!mon || !yr) {
+            $status.removeClass('text-success text-warning').addClass('text-danger').text('Please select Month and Year first.');
+            return;
+        }
+
+        const mm = String(mon).padStart(2, '0');
+        const lastDay = new Date(yr, mon, 0).getDate();
+        const fromDate = `${yr}-${mm}-01`;
+        const toDate = `${yr}-${mm}-${String(lastDay).padStart(2, '0')}`;
+
+        const $btn = $(this).prop('disabled', true).html('<i class="mdi mdi-loading mdi-spin me-1"></i> Fetching...');
+        $status.removeClass('text-success text-danger text-warning').text('Fetching from POS Live API...');
+
+        $.ajax({
+            url: '<?= base_url("api/incentives/staff-product-sales") ?>',
+            type: 'GET',
+            data: { from_date: fromDate, to_date: toDate, branch_id: posBranchId },
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                $btn.prop('disabled', false).html('<i class="mdi mdi-sync me-1"></i> Fetch Sales Amount');
+                if (!res || !res.status || !Array.isArray(res.staff_summary)) {
+                    $status.removeClass('text-success').addClass('text-danger').text((res && res.message) || 'Unable to fetch POS sales data.');
+                    return;
+                }
+
+                const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+                const empNorm = norm(empText);
+
+                let match = res.staff_summary.find(st => Number(st.matched_employee_id) === Number(empId));
+                if (!match && empNorm) {
+                    match = res.staff_summary.find(st => {
+                        const sName = norm(st.staff_name);
+                        const mName = norm(st.matched_employee_name);
+                        return sName === empNorm || mName === empNorm || sName.includes(empNorm) || empNorm.includes(sName);
+                    });
+                }
+
+                if (!match) {
+                    $status.removeClass('text-success text-danger').addClass('text-warning')
+                        .text(`No POS sales found for ${empText || 'employee'} (${fromDate} to ${toDate}, Branch #${posBranchId}).`);
+                    return;
+                }
+
+                const totalSales = Number(match.total_amount || 0);
+                $('#inc_sales_amount').val(totalSales.toFixed(2)).trigger('input');
+                $status.removeClass('text-danger text-warning').addClass('text-success')
+                    .text(`Fetched ${formatINR(totalSales)} for ${match.staff_name} (${match.total_bills || 0} bills, ${match.total_qty || 0} units).`);
+            },
+            error: function (xhr) {
+                $btn.prop('disabled', false).html('<i class="mdi mdi-sync me-1"></i> Fetch Sales Amount');
+                const resp = xhr.responseJSON || {};
+                $status.removeClass('text-success text-warning').addClass('text-danger')
+                    .text(resp.message || 'POS Live API request failed.');
+            }
+        });
     });
     $('#inc_percentage').on('input change', function () {
         $('#incAmtHint').text('(Base Salary × %) / 100');
