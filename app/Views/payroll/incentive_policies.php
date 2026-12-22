@@ -563,6 +563,14 @@
 
 <!-- Add / Edit Incentive Policy Modal -->
 <div class="modal fade" id="policyFormModal" tabindex="-1" aria-hidden="true">
+    <style>
+        #policyFormModal .form-label,
+        #policyFormModal .ip-check-inline,
+        #policyFormModal .ip-check-inline span {
+            font-weight: 400 !important;
+            color: #334155 !important;
+        }
+    </style>
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
@@ -575,12 +583,12 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Policy Name <span class="text-danger">*</span></label>
+                            <label class="form-label">Policy Name <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="policy_name" placeholder="e.g. Store Manager - Varachha" required>
                             <div class="invalid-feedback" id="err_policy_name"></div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Role / Position <span class="text-danger">*</span></label>
+                            <label class="form-label">Role / Position <span class="text-danger">*</span></label>
                             <select class="form-select" id="role_key" required>
                                 <?php foreach ($roleLabels as $rk => $rl): ?>
                                     <option value="<?= esc($rk) ?>"><?= esc($rl) ?></option>
@@ -590,7 +598,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Store / Branch</label>
+                            <label class="form-label">Store / Branch</label>
                             <select class="form-select" id="branch_id">
                                 <option value="">All Branches</option>
                                 <?php foreach ($branches as $br): ?>
@@ -599,7 +607,7 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Department (Optional)</label>
+                            <label class="form-label">Department (Optional)</label>
                             <select class="form-select" id="department_id">
                                 <option value="">All / Store-Wide</option>
                                 <?php foreach ($departments as $d): ?>
@@ -609,7 +617,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Target Basis <span class="text-danger">*</span></label>
+                            <label class="form-label">Target Basis <span class="text-danger">*</span></label>
                             <select class="form-select" id="target_basis" required>
                                 <?php foreach ($basisLabels as $bk => $bl): ?>
                                     <option value="<?= esc($bk) ?>"><?= esc($bl) ?></option>
@@ -618,34 +626,34 @@
                             <div class="invalid-feedback" id="err_target_basis"></div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Monthly Target (&#8377;) <span class="text-danger">*</span></label>
+                            <label class="form-label">Monthly Target (&#8377;) <span class="text-danger">*</span></label>
                             <input type="number" step="0.01" min="1" class="form-control" id="monthly_target_amount" placeholder="e.g. 10000000" required>
                             <div class="invalid-feedback" id="err_monthly_target_amount"></div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">Max Cap (% Net Sales)</label>
+                            <label class="form-label">Max Cap (% Net Sales)</label>
                             <input type="number" step="0.01" min="0" class="form-control" id="max_cap_percent" placeholder="Optional e.g. 0.50">
                             <div class="invalid-feedback" id="err_max_cap_percent"></div>
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Min Achievement (%)</label>
+                            <label class="form-label">Min Achievement (%)</label>
                             <input type="number" step="0.01" min="0" class="form-control" id="min_achievement_pct" value="80">
                             <div class="invalid-feedback" id="err_min_achievement_pct"></div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Min Gross Margin (%)</label>
+                            <label class="form-label">Min Gross Margin (%)</label>
                             <input type="number" step="0.01" min="0" class="form-control" id="min_gross_margin_pct" value="12">
                             <div class="invalid-feedback" id="err_min_gross_margin_pct"></div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold">Min Google Reviews / Mo</label>
+                            <label class="form-label">Min Google Reviews / Mo</label>
                             <input type="number" min="0" class="form-control" id="min_google_reviews" value="50">
                             <div class="invalid-feedback" id="err_min_google_reviews"></div>
                         </div>
 
                         <div class="col-md-8">
-                            <label class="form-label fw-semibold">Policy Notes / Conditions</label>
+                            <label class="form-label">Policy Notes / Conditions</label>
                             <input type="text" class="form-control" id="policy_notes" placeholder="Optional eligibility or payout notes...">
                         </div>
                         <div class="col-md-4 d-flex align-items-end gap-4 pb-2">
