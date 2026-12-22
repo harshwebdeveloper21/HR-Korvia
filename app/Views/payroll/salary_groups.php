@@ -1,52 +1,51 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
 
+<style>
+    #salaryGroupModal .modal-content,
+    #salaryGroupModal .modal-header,
+    #salaryGroupModal .modal-body,
+    #salaryGroupModal .modal-footer {
+        background-color: #ffffff !important;
+    }
+    #salaryGroupModal .modal-dialog {
+        max-width: 520px !important;
+        width: calc(100% - 24px) !important;
+        margin: 1rem auto !important;
+    }
+    .sg-btn-primary {
+        background: var(--hr-primary-text, #0b3d2e) !important;
+        border: 1px solid var(--hr-primary-text, #0b3d2e) !important;
+        color: #ffffff !important;
+        border-radius: 6px !important;
+        height: 36px;
+        padding: 0 14px;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .sg-btn-primary:hover {
+        background: #082e23 !important;
+        border-color: #082e23 !important;
+        color: #ffffff !important;
+    }
+</style>
+
 <div class="container-fluid py-3 hr-compact-mobile-page">
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h4 class="fw-bold mb-1 text-dark">
-                        <i class="mdi mdi-account-group-outline text-primary me-2"></i>Salary Groups
+                        <i class="mdi mdi-account-group-outline me-2" style="color: var(--hr-primary-text, #0b3d2e);"></i>Salary Groups
                     </h4>
                     <small class="text-muted">Manage dynamic salary groups and their PF / PT applicability.</small>
                 </div>
-            </div>
-
-            <input type="hidden" id="sg_page_edit_id" value="">
-            <div class="row g-3 mb-4 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">Group Name <span class="text-danger">*</span></label>
-                    <input type="text" id="sg_page_name" class="form-control" placeholder="e.g. With PF &amp; PT">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold d-block">Deductions</label>
-                    <div class="d-flex align-items-center gap-4 form-control bg-light" style="height: 44px;">
-                        <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
-                            <input type="checkbox" id="sg_page_pf" checked style="width: 16px; height: 16px;">
-                            <span>PF</span>
-                        </label>
-                        <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
-                            <input type="checkbox" id="sg_page_pt" checked style="width: 16px; height: 16px;">
-                            <span>PT</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold">PT Amount (₹)</label>
-                    <input type="number" id="sg_page_pt_amount" class="form-control" value="200">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Status</label>
-                    <div class="d-flex gap-2">
-                        <select id="sg_page_status" class="form-select">
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                        </select>
-                        <button type="button" id="sg_page_save_btn" class="btn hr-btnbg px-3">Save</button>
-                        <button type="button" id="sg_page_reset_btn" class="btn btn-secondary px-3">Reset</button>
-                    </div>
-                </div>
+                <button type="button" id="sg_open_add_modal_btn" class="btn sg-btn-primary">
+                    <i class="mdi mdi-plus"></i> Add Group
+                </button>
             </div>
 
             <div class="table-responsive">
@@ -70,10 +69,75 @@
     </div>
 </div>
 
+<!-- Add / Edit Salary Group Modal -->
+<div class="modal fade" id="salaryGroupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold mb-0" id="salaryGroupModalTitle">Add Salary Group</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="sg_page_edit_id" value="">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold mb-1">Group Name <span class="text-danger">*</span></label>
+                        <input type="text" id="sg_page_name" class="form-control" placeholder="e.g. With PF &amp; PT">
+                        <div class="text-danger mt-1 d-none" id="sg_name_error" style="font-size: 12px;">Group name is required.</div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label fw-semibold d-block mb-1">Deductions</label>
+                        <div class="d-flex align-items-center gap-4 form-control bg-light" style="height: 40px;">
+                            <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
+                                <input type="checkbox" id="sg_page_pf" checked style="width: 16px; height: 16px;">
+                                <span>PF</span>
+                            </label>
+                            <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
+                                <input type="checkbox" id="sg_page_pt" checked style="width: 16px; height: 16px;">
+                                <span>PT</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label fw-semibold mb-1">PT Amount (₹)</label>
+                        <input type="number" id="sg_page_pt_amount" class="form-control" value="200" min="0" step="1" style="height: 40px;">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold mb-1">Status</label>
+                        <select id="sg_page_status" class="form-select" style="height: 40px;">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="sg_page_save_btn" class="btn sg-btn-primary px-4">
+                    <i class="mdi mdi-content-save-outline"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('salaryGroupModal');
+    const sgModal = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+
     function escHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function resetGroupForm() {
+        $('#sg_page_edit_id').val('');
+        $('#sg_page_name').val('').removeClass('is-invalid');
+        $('#sg_name_error').addClass('d-none');
+        $('#sg_page_pf').prop('checked', true);
+        $('#sg_page_pt').prop('checked', true);
+        $('#sg_page_pt_amount').val('200');
+        $('#sg_page_status').val('active');
     }
 
     function loadGroups() {
@@ -114,13 +178,29 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    $('#sg_open_add_modal_btn').on('click', function () {
+        resetGroupForm();
+        $('#salaryGroupModalTitle').text('Add Salary Group');
+        if (sgModal) sgModal.show();
+        setTimeout(() => $('#sg_page_name').focus(), 200);
+    });
+
+    $('#sg_page_name').on('input', function () {
+        if ($(this).val().trim()) {
+            $(this).removeClass('is-invalid');
+            $('#sg_name_error').addClass('d-none');
+        }
+    });
+
     $('#sg_page_save_btn').on('click', function () {
         const id = $('#sg_page_edit_id').val();
         const name = $('#sg_page_name').val().trim();
         if (!name) {
-            Swal.fire('Validation', 'Group name is required.', 'warning');
+            $('#sg_page_name').addClass('is-invalid').focus();
+            $('#sg_name_error').removeClass('d-none');
             return;
         }
+        const $btn = $(this).prop('disabled', true);
         $.ajax({
             url: id ? `<?= base_url('salary-groups') ?>/${id}` : '<?= base_url('salary-groups') ?>',
             type: 'POST',
@@ -134,36 +214,40 @@ document.addEventListener('DOMContentLoaded', function () {
                 status: $('#sg_page_status').val()
             }),
             success: function () {
-                Swal.fire('Success!', id ? 'Salary group updated.' : 'Salary group created.', 'success')
-                    .then(() => location.reload());
+                if (sgModal) sgModal.hide();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: id ? 'Salary group updated.' : 'Salary group created.',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+                loadGroups();
             },
             error: function (xhr) {
                 const msg = (xhr.responseJSON && xhr.responseJSON.messages) ? Object.values(xhr.responseJSON.messages).join(' ') : 'Failed to save.';
                 Swal.fire('Error', msg, 'error');
+            },
+            complete: function () {
+                $btn.prop('disabled', false);
             }
         });
-    });
-
-    $('#sg_page_reset_btn').on('click', function () {
-        $('#sg_page_edit_id').val('');
-        $('#sg_page_name').val('');
-        $('#sg_page_pf').prop('checked', true);
-        $('#sg_page_pt').prop('checked', true);
-        $('#sg_page_pt_amount').val('200');
-        $('#sg_page_status').val('active');
     });
 
     window.editSalaryGroup = function (id) {
         const g = (window._sgList || []).find(item => Number(item.id) === Number(id));
         if (!g) return;
         const active = (g.status ? g.status === 'active' : Number(g.is_active) === 1);
+        resetGroupForm();
         $('#sg_page_edit_id').val(g.id);
         $('#sg_page_name').val(g.group_name);
         $('#sg_page_pf').prop('checked', Number(g.pf_enabled) === 1);
         $('#sg_page_pt').prop('checked', Number(g.pt_enabled) === 1);
         $('#sg_page_pt_amount').val(g.pt_amount || 200);
         $('#sg_page_status').val(active ? 'active' : 'inactive');
-        $('#sg_page_name').focus();
+        $('#salaryGroupModalTitle').text('Edit Salary Group');
+        if (sgModal) sgModal.show();
+        setTimeout(() => $('#sg_page_name').focus(), 200);
     };
 
     window.toggleSalaryGroupStatus = function (id, newStatus) {
@@ -175,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function () {
             data: JSON.stringify({ status: newStatus }),
             success: function () {
                 Swal.fire('Success!', `Status changed to ${newStatus}.`, 'success')
-                    .then(() => location.reload());
+                    .then(() => loadGroups());
             },
             error: function () {
                 Swal.fire('Error', 'Failed to update status.', 'error');
@@ -190,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function () {
             headers: { '<?= csrf_header() ?>': '<?= csrf_hash() ?>' },
             success: function (res) {
                 Swal.fire('Success!', res.message || 'Salary group deleted.', 'success')
-                    .then(() => location.reload());
+                    .then(() => loadGroups());
             },
             error: function (xhr) {
                 const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete.';

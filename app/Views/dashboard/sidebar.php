@@ -604,7 +604,9 @@ $isEmployee = ($role === 'employee');
                   <?php if (can_view_salary()): ?>
                     <li class="nav-item"> <a class="nav-link" href="/manageIncentive">Manage Incentive</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/incentive-policies">Incentive Policies</a></li>
+                    <?php /* Salary Structure hidden from sidebar
                     <li class="nav-item"> <a class="nav-link" href="/salaryStructure">Salary Structure (PF &amp; ESIC)</a></li>
+                    */ ?>
                     <li class="nav-item"> <a class="nav-link" href="/direct-payroll">Direct Daily Payroll</a></li>
                     <li class="nav-item"> <a class="nav-link" href="/salary-groups/manage">Salary Groups</a></li>
                   <?php endif; ?>
