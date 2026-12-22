@@ -78,9 +78,21 @@ class PayrollController extends ResourceController
         $leaveTypeModel = new LeaveTypeModel();
 
         $leaveTypes = $leaveTypeModel->findAll();
+
+        if (!class_exists(\App\Controllers\Api\SalaryStructureController::class, false)) {
+            $sscFile = APPPATH . 'Controllers/api/SalaryStructureController.php';
+            if (is_file($sscFile)) {
+                require_once $sscFile;
+            }
+        }
+        $formulaRules       = \App\Controllers\Api\SalaryStructureController::getActiveFormulaRules();
+        $formulaAssumptions = \App\Controllers\Api\SalaryStructureController::getActiveAssumptionsList();
+
         return view("payroll/payroll", [
-            "employees" => $reviewers,
-            "leaveTypes" => $leaveTypes,
+            "employees"          => $reviewers,
+            "leaveTypes"         => $leaveTypes,
+            "formulaRules"       => $formulaRules,
+            "formulaAssumptions" => $formulaAssumptions,
         ]);
     }
 

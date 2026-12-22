@@ -1304,6 +1304,8 @@ $routes->group(
         $routes->get("salary-structure/employee/(:num)", 'SalaryStructureController::getEmployeeStructure/$1');
         $routes->post("salary-structure/save", "SalaryStructureController::save");
         $routes->get("salary-structure/list", "SalaryStructureController::list");
+        $routes->post("salary-structure/formula/save", "SalaryStructureController::saveFormula");
+        $routes->delete("salary-structure/formula/delete/(:num)", 'SalaryStructureController::deleteFormula/$1');
         $routes->delete("salary-structure/delete/(:num)", 'SalaryStructureController::delete/$1');
 
         // Salary View Permissions API (Super Admin only)
