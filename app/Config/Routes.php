@@ -1292,6 +1292,7 @@ $routes->group(
         // Employee Incentives (API)
         $routes->get("incentives/employees", "IncentiveController::getEmployees");
         $routes->get("incentives/base-salary", "IncentiveController::getBaseSalary");
+        $routes->get("incentives/policy-calc", "IncentiveController::getPolicyCalculation");
         $routes->get("incentives/list", "IncentiveController::list");
         $routes->get("incentives/staff-product-sales", "IncentiveController::fetchStaffProductSales");
         $routes->post("incentives/create", "IncentiveController::create");

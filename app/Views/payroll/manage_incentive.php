@@ -299,7 +299,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="incentive-header-bar">
-                    <h4 class="card-title mb-0">Manage Incentive</h4>
+                    <h4 class="card-title mb-0" style="font-weight: 500 !important; color: #334155 !important;">Manage Incentive</h4>
                     <div class="d-flex flex-wrap gap-2 incentive-header-actions">
                         <a href="#posSalesCard" class="btn btn-light border btn-incentive-secondary">
                             <i class="mdi mdi-chart-line me-1"></i> Staff Sales (API)
@@ -307,16 +307,16 @@
                         <button type="button" id="exportIncentivesBtn" class="btn hr-btnbg">
                             <i class="mdi mdi-file-excel me-1"></i> Export
                         </button>
-                        <a href="/addIncentive" class="btn hr-btnbg">
+                        <button type="button" id="btnOpenAddIncentiveModal" class="btn hr-btnbg">
                             <i class="mdi mdi-plus-circle-outline me-1"></i> Add Incentive
-                        </a>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Filters -->
                 <div class="row g-2 g-md-3 mb-4">
                     <div class="col-6 col-md-3">
-                        <label for="filter_department" class="form-label fw-semibold">Department</label>
+                        <label for="filter_department" class="form-label" style="font-weight:400 !important; color:#334155 !important;">Department</label>
                         <select id="filter_department" class="form-select">
                             <option value="all">All Departments</option>
                             <?php foreach ($departments as $dept): ?>
@@ -325,13 +325,13 @@
                         </select>
                     </div>
                     <div class="col-6 col-md-3">
-                        <label for="filter_employee" class="form-label fw-semibold">Employee</label>
+                        <label for="filter_employee" class="form-label" style="font-weight:400 !important; color:#334155 !important;">Employee</label>
                         <select id="filter_employee" class="form-select">
                             <option value="all">All Employees</option>
                         </select>
                     </div>
                     <div class="col-6 col-md-2">
-                        <label for="filter_year" class="form-label fw-semibold">Year</label>
+                        <label for="filter_year" class="form-label" style="font-weight:400 !important; color:#334155 !important;">Year</label>
                         <select id="filter_year" class="form-select">
                             <option value="all">All Years</option>
                             <?php for ($y = $currentYear - 2; $y <= $currentYear + 2; $y++): ?>
@@ -340,7 +340,7 @@
                         </select>
                     </div>
                     <div class="col-6 col-md-2">
-                        <label for="filter_month" class="form-label fw-semibold">Month</label>
+                        <label for="filter_month" class="form-label" style="font-weight:400 !important; color:#334155 !important;">Month</label>
                         <select id="filter_month" class="form-select">
                             <option value="all">All Months</option>
                             <?php for ($m = 1; $m <= 12; $m++): ?>
@@ -387,7 +387,7 @@
             <div class="card-body">
                 <div class="incentive-header-bar">
                     <div>
-                        <h4 class="card-title mb-1">Staff Product Sales Report (POS Live API)</h4>
+                        <h4 class="card-title mb-1" style="font-weight: 500 !important; color: #334155 !important;">Staff Product Sales Report (POS Live API)</h4>
                         <small class="text-muted" id="posSalesRangeSubtitle">Employee total sales, units sold, bills &amp; product breakdown</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2 incentive-header-actions">
@@ -592,6 +592,239 @@
     </div>
 </div>
 
+<!-- Add / Edit Incentive Modal -->
+<style>
+    #incentiveModal .modal-dialog {
+        max-width: 780px !important;
+        width: calc(100% - 20px) !important;
+        margin: 1rem auto !important;
+    }
+    #incentiveModal .modal-content,
+    #incentiveModal .modal-header,
+    #incentiveModal .modal-body,
+    #incentiveModal .modal-footer {
+        background-color: #ffffff !important;
+    }
+    #incentiveModal .form-label {
+        font-weight: 400 !important;
+        color: #334155 !important;
+        font-size: 13px;
+    }
+    #incentiveModalForm {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - 2rem);
+        min-height: 0;
+        overflow: hidden;
+    }
+    #incentiveModal .modal-header,
+    #incentiveModal .modal-footer {
+        flex: 0 0 auto;
+    }
+    #incentiveModal .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .inc-modal-readonly {
+        background-color: #f3f6f4 !important;
+        font-weight: 600;
+        color: #0f4a33;
+    }
+    .inc-modal-highlight {
+        background-color: #eaf5ef !important;
+        border-color: #0f4a33;
+        font-weight: 700;
+        color: #0f4a33;
+    }
+    .inc-modal-err {
+        color: #dc3545;
+        font-size: 11.5px;
+        margin-top: 3px;
+    }
+    #btnSaveIncentiveModal {
+        background: var(--hr-primary-text, #0b3d2e) !important;
+        border: 1px solid var(--hr-primary-text, #0b3d2e) !important;
+        color: #ffffff !important;
+    }
+    #btnSaveIncentiveModal:hover {
+        background: #082e23 !important;
+        border-color: #082e23 !important;
+        color: #ffffff !important;
+    }
+</style>
+<?php $incTypesList = $incentiveTypes ?? ['Sales Target', 'Performance Bonus', 'Attendance Bonus', 'Festival Bonus', 'Other']; ?>
+<div class="modal fade" id="incentiveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="incentiveModalForm" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold mb-0" id="incentiveModalTitle">Add Incentive</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="inc_modal_id" value="">
+                    <div id="incModalAlert" class="alert alert-danger py-2 px-3 d-none" style="font-size: 13px;"></div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label for="inc_branch_id" class="form-label mb-1">Branch</label>
+                            <select class="form-select form-select-sm" id="inc_branch_id" style="height: 38px;">
+                                <option value="all">All Branches</option>
+                                <?php foreach (($branches ?? []) as $br): ?>
+                                    <option value="<?= (int) $br['id'] ?>"><?= esc($br['name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="inc_department_id" class="form-label mb-1">Department</label>
+                            <select class="form-select form-select-sm" id="inc_department_id" style="height: 38px;">
+                                <option value="all">All Departments</option>
+                                <?php foreach ($departments as $dept): ?>
+                                    <option value="<?= (int) $dept['id'] ?>" data-branch="<?= (int) ($dept['branch_id'] ?? 0) ?>"><?= esc($dept['department_name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="inc_employee_id" class="form-label mb-1">Employee <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="inc_employee_id" style="height: 38px;" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                            <div class="inc-modal-err" id="err_inc_employee_id"></div>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="inc_type" class="form-label mb-1">Incentive Type <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="inc_type" style="height: 38px;" required>
+                                <option value="">Select Incentive Type</option>
+                                <?php foreach ($incTypesList as $t): ?>
+                                    <option value="<?= esc($t) ?>"><?= esc($t) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="inc-modal-err" id="err_inc_incentive_type"></div>
+                        </div>
+
+                        <div class="col-6 col-md-4">
+                            <label for="inc_month" class="form-label mb-1">Month <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="inc_month" style="height: 38px;" required>
+                                <?php for ($m = 1; $m <= 12; $m++): ?>
+                                    <option value="<?= $m ?>" <?= ((int) date('n') === $m) ? 'selected' : '' ?>><?= date('F', mktime(0, 0, 0, $m, 1)) ?></option>
+                                <?php endfor; ?>
+                            </select>
+                            <div class="inc-modal-err" id="err_inc_month"></div>
+                        </div>
+
+                        <div class="col-6 col-md-4">
+                            <label for="inc_year" class="form-label mb-1">Year <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="inc_year" style="height: 38px;" required>
+                                <?php for ($y = $currentYear - 2; $y <= $currentYear + 2; $y++): ?>
+                                    <option value="<?= $y ?>" <?= ($currentYear === $y) ? 'selected' : '' ?>><?= $y ?></option>
+                                <?php endfor; ?>
+                            </select>
+                            <div class="inc-modal-err" id="err_inc_year"></div>
+                        </div>
+
+                        <!-- Branch / Department Sales Target Auto-Calculation Panel -->
+                        <div class="col-12 d-none" id="incSalesCalcBox">
+                            <div class="p-3 rounded-2" style="background: #f8fafc; border: 1px solid #cbd5e1;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div style="font-size: 12.5px; color: #0f172a;">
+                                        <i class="mdi mdi-calculator-variant-outline me-1" style="color: var(--hr-primary-text, #0b3d2e);"></i>
+                                        <span id="incPolicyNameText">Policy Auto-Calculation</span>
+                                    </div>
+                                    <span class="badge rounded-pill" id="incPolicySlabBadge" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.12); color: var(--hr-primary-text, #0b3d2e); font-size: 11px;"></span>
+                                </div>
+                                <div class="row g-2 align-items-start">
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label mb-1" style="font-size: 11.5px;">Target (&#8377;)</label>
+                                        <input type="text" class="form-control form-control-sm inc-modal-readonly" id="inc_policy_target_display" value="0.00" readonly style="height: 34px;">
+                                        <input type="hidden" id="inc_policy_target" value="0">
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label for="inc_sales_amount" class="form-label mb-1" style="font-size: 11.5px;">Actual Sales Amount (&#8377;)</label>
+                                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="inc_sales_amount" placeholder="e.g. 1400000" style="height: 34px;">
+                                        <div class="inc-modal-err" id="err_inc_sales_amount"></div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label mb-1" style="font-size: 11.5px;">Achievement %</label>
+                                        <input type="text" class="form-control form-control-sm bg-white" id="inc_achievement_pct_display" value="0.00%" readonly style="height: 34px;">
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label mb-1" style="font-size: 11.5px;">Calculated Incentive (&#8377;)</label>
+                                        <input type="text" class="form-control form-control-sm inc-modal-highlight" id="inc_policy_amt_display" value="0.00" readonly style="height: 34px;">
+                                    </div>
+                                </div>
+
+                                <!-- Fetched Individual Target Slabs Table -->
+                                <div class="mt-2 d-none" id="incPolicySlabsWrap">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <small class="text-muted" style="font-size: 11px;">Policy Slabs (matched row highlighted)</small>
+                                    </div>
+                                    <div class="table-responsive" style="max-height: 210px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+                                        <table class="table table-sm table-bordered mb-0" style="font-size: 11.5px; background: #fff;">
+                                            <thead style="position: sticky; top: 0; background: var(--hr-primary-text, #0b3d2e); color: #fff;">
+                                                <tr>
+                                                    <th style="padding: 5px 8px;">Achievement</th>
+                                                    <th style="padding: 5px 8px;">Actual Net Sales</th>
+                                                    <th style="padding: 5px 8px;">Incentive Amount</th>
+                                                    <th style="padding: 5px 8px; text-align: right;">% / Fixed</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="incPolicySlabsBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-md-4">
+                            <label for="inc_percentage" class="form-label mb-1">Percentage (%) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control" id="inc_percentage" min="0.01" max="100" step="0.01" placeholder="e.g. 5" style="height: 38px;" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <div class="inc-modal-err" id="err_inc_percentage"></div>
+                        </div>
+
+                        <div class="col-6 col-md-4">
+                            <label for="inc_base_salary_display" class="form-label mb-1">Base Salary</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="text" class="form-control inc-modal-readonly" id="inc_base_salary_display" value="0.00" readonly style="height: 38px;">
+                                <input type="hidden" id="inc_base_salary" value="0.00">
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="inc_amount_display" class="form-label mb-1">Incentive Amount</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">&#8377;</span>
+                                <input type="text" class="form-control inc-modal-highlight" id="inc_amount_display" value="0.00" readonly style="height: 38px;">
+                                <input type="hidden" id="inc_amount" value="0.00">
+                            </div>
+                            <small class="text-muted" style="font-size: 11px;" id="incAmtHint">(Base Salary &times; %) / 100</small>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="inc_remarks" class="form-label mb-1">Remarks (Optional)</label>
+                            <textarea class="form-control form-control-sm" id="inc_remarks" rows="2" placeholder="Optional notes or reason..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm px-4" id="btnSaveIncentiveModal">
+                        <i class="mdi mdi-content-save-outline me-1"></i> Save Incentive
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 $(document).ready(function () {
     const token = localStorage.getItem('token') || '';
@@ -652,7 +885,9 @@ $(document).ready(function () {
                 $tbody.empty();
 
                 const rows = (res.status && Array.isArray(res.data)) ? res.data : [];
+                window._incentiveRowsMap = {};
                 rows.forEach(function (item) {
+                    window._incentiveRowsMap[item.id] = item;
                     const tr = `
                         <tr>
                             <td>
@@ -666,9 +901,9 @@ $(document).ready(function () {
                             <td>${formatINR(item.base_salary)}</td>
                             <td><span class="incentive-badge-amt">${formatINR(item.incentive_amount)}</span></td>
                             <td class="text-center text-nowrap">
-                                <a href="/editIncentive/${item.id}" class="btn btn-sm btn-outline-primary me-1" title="Edit">
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1 btn-edit-incentive-modal" data-id="${item.id}" title="Edit">
                                     <i class="mdi mdi-pencil"></i>
-                                </a>
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-danger btn-delete-incentive" data-id="${item.id}" title="Delete">
                                     <i class="mdi mdi-delete"></i>
                                 </button>
@@ -894,7 +1129,7 @@ $(document).ready(function () {
                     remarks: remarks
                 });
                 incentiveBtnHtml = `
-                    <a href="/addIncentive?${qs}" class="pos-act-btn pos-act-btn-primary" title="Incentive" aria-label="Incentive" data-tooltip="Incentive">
+                    <a href="/addIncentive?${qs}" class="pos-act-btn pos-act-btn-primary js-open-pos-incentive" data-qs="${escapeHtml(qs)}" title="Incentive" aria-label="Incentive" data-tooltip="Incentive">
                         <i class="mdi mdi-plus-circle-outline"></i>
                     </a>
                 `;
@@ -1129,6 +1364,440 @@ $(document).ready(function () {
     });
 
     loadPosStaffProductSales();
+    // --- Add / Edit Incentive Modal Logic ---
+    const incModalEl = document.getElementById('incentiveModal');
+    const incModal = incModalEl && window.bootstrap ? new bootstrap.Modal(incModalEl) : null;
+
+    function fmtPlainINR(n) {
+        return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function recalcIncModal() {
+        const base = parseFloat($('#inc_base_salary').val()) || 0;
+        const pct = parseFloat($('#inc_percentage').val()) || 0;
+        const amt = (base * pct) / 100;
+        $('#inc_base_salary_display').val(fmtPlainINR(base));
+        $('#inc_amount').val(amt.toFixed(2));
+        $('#inc_amount_display').val(fmtPlainINR(amt));
+    }
+
+    function clearIncModalErrors() {
+        $('#incModalAlert').addClass('d-none').text('');
+        $('#incentiveModalForm .inc-modal-err').text('');
+        $('#incentiveModalForm .is-invalid').removeClass('is-invalid');
+    }
+
+    let activeIncPolicy = null;
+    let activeIncSlabs = [];
+    const allIncModalDepts = <?= json_encode(array_map(static fn ($d) => ['id' => (int) $d['id'], 'name' => (string) $d['department_name'], 'branch_id' => !empty($d['branch_id']) ? (int) $d['branch_id'] : 0], $departments), JSON_UNESCAPED_UNICODE) ?>;
+
+    function filterIncModalDepartments(branchId, selectedDeptId) {
+        const bid = (branchId && branchId !== 'all') ? parseInt(branchId, 10) : 0;
+        let list = bid > 0 ? allIncModalDepts.filter(d => d.branch_id === bid || d.branch_id === 0) : allIncModalDepts;
+        if (!list.length) list = allIncModalDepts;
+        const $sel = $('#inc_department_id').empty().append('<option value="all">All Departments</option>');
+        list.forEach(d => {
+            const sel = (selectedDeptId && String(selectedDeptId) === String(d.id)) ? 'selected' : '';
+            $sel.append(`<option value="${d.id}" data-branch="${d.branch_id}" ${sel}>${escapeHtml(d.name)}</option>`);
+        });
+    }
+
+    function fmtCompactLakhs(n) {
+        if (n >= 100000) {
+            const t = Math.floor((n / 100000) * 100 + 1e-6) / 100;
+            return '₹' + ((Math.abs(t - Math.round(t)) < 0.005) ? Math.round(t) : t.toFixed(2).replace(/0$/, '')) + 'L';
+        }
+        return formatINR(n);
+    }
+
+    function renderIncPolicySlabsTable(matchedSlabId) {
+        const target = parseFloat($('#inc_policy_target').val()) || 0;
+        const $wrap = $('#incPolicySlabsWrap');
+        const $body = $('#incPolicySlabsBody');
+        if (!activeIncSlabs.length || target <= 0) {
+            $wrap.addClass('d-none');
+            $body.empty();
+            return;
+        }
+        const rowsHtml = activeIncSlabs.map(s => {
+            const mn = parseFloat(s.min_achievement_pct || 0);
+            const mx = (s.max_achievement_pct !== null && s.max_achievement_pct !== '') ? parseFloat(s.max_achievement_pct) : null;
+            const mnS = Math.round(target * (mn / 100) * 100) / 100;
+            const mxS = mx !== null ? Math.round(target * (mx / 100) * 100) / 100 : null;
+            const salesRange = (mn === 0 && mxS !== null)
+                ? `Below ${formatINR(target * (Math.ceil(mx) / 100))}`
+                : (mxS !== null ? `${fmtCompactLakhs(mnS)}–${fmtCompactLakhs(mxS)}` : `${fmtCompactLakhs(mnS)} & Above`);
+            const pType = s.payout_type || 'percent';
+            const pVal = parseFloat(s.payout_value || 0);
+            let incRange = '';
+            if (pType === 'percent') {
+                if (pVal === 0) {
+                    incRange = '₹0';
+                } else {
+                    const mnI = Math.floor(mnS * (pVal / 100) + 1e-6);
+                    const mxI = mxS !== null ? Math.floor(mxS * (pVal / 100) + 1e-6) : null;
+                    incRange = `${formatINR(mnI)}${mxI !== null ? '–' + formatINR(mxI) : ' & Above'}`;
+                }
+            } else {
+                incRange = formatINR(pVal);
+            }
+            const isMatched = (matchedSlabId !== null && String(s.id) === String(matchedSlabId));
+            const tdBg = isMatched ? 'background:#dcfce7 !important; font-weight:700; color:#14532d;' : '';
+            const rateTxt = pType === 'percent' ? (pVal.toFixed(2) + '%') : formatINR(pVal);
+            return `<tr>
+                <td style="padding:5px 8px; ${tdBg}">${escapeHtml(s.slab_label || (mx === null ? mn + '% & Above' : mn + '%–' + mx + '%'))}</td>
+                <td style="padding:5px 8px; ${tdBg}">${salesRange}</td>
+                <td style="padding:5px 8px; ${tdBg}">${incRange}</td>
+                <td style="padding:5px 8px; text-align:right; white-space:nowrap; ${tdBg}">${rateTxt}</td>
+            </tr>`;
+        }).join('');
+        $body.html(rowsHtml);
+        $wrap.removeClass('d-none');
+    }
+
+    function getMaxPolicyAchPct() {
+        if (!activeIncSlabs.length) return 300;
+        const last = activeIncSlabs[activeIncSlabs.length - 1];
+        const mx = (last.max_achievement_pct !== null && last.max_achievement_pct !== '') ? parseFloat(last.max_achievement_pct) : null;
+        if (mx !== null && mx > 0) return mx;
+        const mn = parseFloat(last.min_achievement_pct || 300);
+        return Math.max(300, mn);
+    }
+
+    function calcIncentiveFromSales() {
+        const target = parseFloat($('#inc_policy_target').val()) || 0;
+        const salesRaw = $('#inc_sales_amount').val();
+        let sales = parseFloat(salesRaw) || 0;
+        const $salesEl = $('#inc_sales_amount');
+        const $salesErr = $('#err_inc_sales_amount');
+        const $saveBtn = $('#btnSaveIncentiveModal');
+
+        $salesEl.removeClass('is-invalid');
+        $salesErr.text('');
+        $saveBtn.prop('disabled', false);
+
+        if (!activeIncPolicy || target <= 0 || salesRaw === '' || sales <= 0) {
+            $('#inc_achievement_pct_display').val('0.00%');
+            $('#inc_policy_amt_display').val('0.00');
+            $('#incPolicySlabBadge').text(activeIncPolicy ? 'Enter Sales Amount' : '');
+            if (activeIncPolicy && target > 0) renderIncPolicySlabsTable(null);
+            return;
+        }
+
+        // Prevent entering above last slab / 300% of Target (e.g. 301% is blocked and clamped to 300%)
+        const maxPct = getMaxPolicyAchPct();
+        const maxAllowedSales = Math.round(target * (maxPct / 100) * 100) / 100;
+        $salesEl.attr('max', maxAllowedSales);
+        if (sales > maxAllowedSales) {
+            sales = maxAllowedSales;
+            $salesEl.val(maxAllowedSales);
+            $salesErr.text(`Max ${maxPct}% (${formatINR(maxAllowedSales)}) allowed. Above ${maxPct}% cannot be entered.`);
+        }
+
+        const achPct = (sales / target) * 100;
+        $('#inc_achievement_pct_display').val(achPct.toFixed(2) + '%');
+
+        // Match slab
+        let matched = null;
+        for (const s of activeIncSlabs) {
+            const mn = parseFloat(s.min_achievement_pct || 0);
+            const mx = (s.max_achievement_pct !== null && s.max_achievement_pct !== '') ? parseFloat(s.max_achievement_pct) : null;
+            if (achPct >= mn && (mx === null || achPct <= mx + 0.009)) {
+                matched = s;
+                break;
+            }
+        }
+        if (!matched && activeIncSlabs.length) {
+            const last = activeIncSlabs[activeIncSlabs.length - 1];
+            if (achPct >= parseFloat(last.min_achievement_pct || 0)) matched = last;
+        }
+
+        renderIncPolicySlabsTable(matched ? matched.id : null);
+
+        let incAmt = 0;
+        let slabLabel = 'Below min threshold';
+        let appliedPct = 0;
+        if (matched) {
+            const pType = matched.payout_type || 'percent';
+            const pVal = parseFloat(matched.payout_value || 0);
+            incAmt = pType === 'percent' ? (sales * (pVal / 100)) : pVal;
+            appliedPct = pType === 'percent' ? pVal : (sales > 0 ? Math.min(100, (pVal / sales) * 100) : 0);
+            slabLabel = `${matched.slab_label || (matched.min_achievement_pct + '%')} (${pType === 'percent' ? pVal.toFixed(2) + '%' : fmtPlainINR(pVal)})`;
+        }
+
+        incAmt = Math.round(incAmt * 100) / 100;
+        $('#incPolicySlabBadge').text(slabLabel);
+        $('#inc_policy_amt_display').val(fmtPlainINR(incAmt));
+
+        // Validation when below minimum achievement % (0 incentive)
+        const minAch = parseFloat(activeIncPolicy.min_achievement_pct || 0);
+        if (minAch > 0 && achPct < minAch) {
+            $salesErr.text(`Below minimum achievement (${minAch}%) — incentive is ₹0.`);
+        }
+
+        // Show the actual matched slab percentage (e.g. 1.00% for 300% & Above)
+        $('#inc_percentage').val(appliedPct > 0 ? appliedPct.toFixed(2) : '0.00');
+        $('#inc_amount').val(incAmt.toFixed(2));
+        $('#inc_amount_display').val(fmtPlainINR(incAmt));
+        $('#incAmtHint').text(`Auto-calculated: ${appliedPct.toFixed(2)}% of Actual Sales`);
+    }
+
+    function fetchIncPolicyCalc() {
+        const branchId = $('#inc_branch_id').val() || 'all';
+        const deptId = $('#inc_department_id').val() || 'all';
+        const $box = $('#incSalesCalcBox');
+
+        if (branchId === 'all' && deptId === 'all') {
+            activeIncPolicy = null;
+            activeIncSlabs = [];
+            $box.addClass('d-none');
+            $('#incAmtHint').text('(Base Salary × %) / 100');
+            return;
+        }
+
+        $.ajax({
+            url: '<?= base_url("api/incentives/policy-calc") ?>',
+            type: 'GET',
+            data: { branch_id: branchId, department_id: deptId },
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                if (!res || !res.status || !res.policy) {
+                    activeIncPolicy = null;
+                    activeIncSlabs = [];
+                    $box.addClass('d-none');
+                    return;
+                }
+                activeIncPolicy = res.policy;
+                activeIncSlabs = Array.isArray(res.slabs) ? res.slabs : [];
+                const effTarget = parseFloat(res.effective_target || 0) || 0;
+                $('#incPolicyNameText').text(res.policy.policy_name || 'Policy Auto-Calculation');
+                $('#inc_policy_target').val(effTarget);
+                $('#inc_policy_target_display').val(fmtPlainINR(effTarget));
+                $box.removeClass('d-none');
+                if (($('#inc_sales_amount').val() || '').trim() !== '') {
+                    calcIncentiveFromSales();
+                }
+            }
+        });
+    }
+
+    function loadIncModalEmployees(deptId, selectedEmpId, callback) {
+        $.ajax({
+            url: '<?= base_url("api/incentives/employees") ?>',
+            type: 'GET',
+            data: { branch_id: $('#inc_branch_id').val() || 'all', department_id: deptId || 'all' },
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                const $emp = $('#inc_employee_id').empty().append('<option value="">Select Employee</option>');
+                if (res && res.status && Array.isArray(res.employees)) {
+                    res.employees.forEach(function (emp) {
+                        const sel = (selectedEmpId && Number(selectedEmpId) === Number(emp.id)) ? 'selected' : '';
+                        $emp.append(`<option value="${emp.id}" data-dept="${emp.department_id || ''}" ${sel}>${escapeHtml(emp.name)} (${escapeHtml(emp.emp_code)})</option>`);
+                    });
+                }
+                if (typeof callback === 'function') callback();
+            }
+        });
+    }
+
+    function fetchIncModalBaseSalary(preserveAmount) {
+        const empId = $('#inc_employee_id').val();
+        if (!empId) {
+            $('#inc_base_salary').val('0.00');
+            if (!preserveAmount) recalcIncModal();
+            else $('#inc_base_salary_display').val('0.00');
+            return;
+        }
+        $.ajax({
+            url: '<?= base_url("api/incentives/base-salary") ?>',
+            type: 'GET',
+            data: { employee_id: empId, month: $('#inc_month').val(), year: $('#inc_year').val() },
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                if (res && res.status) {
+                    const b = parseFloat(res.base_salary) || 0;
+                    $('#inc_base_salary').val(b.toFixed(2));
+                    if (preserveAmount) {
+                        $('#inc_base_salary_display').val(fmtPlainINR(b));
+                    } else {
+                        recalcIncModal();
+                    }
+                }
+            }
+        });
+    }
+
+    function openIncentiveModal(mode, data) {
+        clearIncModalErrors();
+        const isEdit = (mode === 'edit' && data && data.id);
+        $('#incentiveModalTitle').text(isEdit ? 'Edit Incentive' : 'Add Incentive');
+        $('#btnSaveIncentiveModal').html(`<i class="mdi mdi-content-save-outline me-1"></i> ${isEdit ? 'Update Incentive' : 'Save Incentive'}`);
+        $('#inc_modal_id').val(isEdit ? data.id : '');
+
+        const deptVal = (data && data.department_id) ? String(data.department_id) : 'all';
+        const branchVal = (data && data.branch_id) ? String(data.branch_id) : 'all';
+        const empVal = (data && data.employee_id) ? Number(data.employee_id) : 0;
+        const monVal = (data && data.month) ? Number(data.month) : <?= (int) date('n') ?>;
+        const yrVal = (data && data.year) ? Number(data.year) : <?= (int) date('Y') ?>;
+        const typeVal = (data && data.incentive_type) ? data.incentive_type : '';
+        const pctVal = (data && data.percentage !== undefined && data.percentage !== null) ? Number(data.percentage).toFixed(2) : '';
+        const baseVal = (data && data.base_salary !== undefined) ? (parseFloat(data.base_salary) || 0).toFixed(2) : '0.00';
+        const remarksVal = (data && data.remarks) ? data.remarks : '';
+
+        $('#inc_branch_id').val(branchVal);
+        filterIncModalDepartments(branchVal, deptVal);
+        $('#inc_sales_amount').val('');
+        $('#inc_achievement_pct_display').val('0.00%');
+        $('#inc_policy_amt_display').val('0.00');
+        $('#incSalesCalcBox').addClass('d-none');
+        $('#incAmtHint').text('(Base Salary × %) / 100');
+        $('#inc_month').val(monVal);
+        $('#inc_year').val(yrVal);
+        $('#inc_type').val(typeVal);
+        $('#inc_percentage').val(pctVal);
+        $('#inc_base_salary').val(baseVal);
+        $('#inc_remarks').val(remarksVal);
+        if (isEdit && data.incentive_amount !== undefined && data.incentive_amount !== null) {
+            const savedAmt = parseFloat(data.incentive_amount) || 0;
+            $('#inc_base_salary_display').val(fmtPlainINR(parseFloat(baseVal) || 0));
+            $('#inc_amount').val(savedAmt.toFixed(2));
+            $('#inc_amount_display').val(fmtPlainINR(savedAmt));
+        } else {
+            recalcIncModal();
+        }
+
+        loadIncModalEmployees(deptVal, empVal, function () {
+            if (empVal && (!isEdit || parseFloat(baseVal) <= 0)) {
+                fetchIncModalBaseSalary(isEdit);
+            }
+        });
+        if (branchVal !== 'all' || deptVal !== 'all') {
+            fetchIncPolicyCalc();
+        }
+
+        if (incModal) incModal.show();
+    }
+
+    $('#btnOpenAddIncentiveModal').on('click', function () {
+        openIncentiveModal('add', null);
+    });
+
+    $(document).on('click', '.btn-edit-incentive-modal', function () {
+        const item = (window._incentiveRowsMap || {})[$(this).data('id')];
+        if (!item) return;
+        openIncentiveModal('edit', item);
+    });
+
+    $(document).on('click', '.js-open-pos-incentive', function (e) {
+        e.preventDefault();
+        const qs = new URLSearchParams($(this).attr('data-qs') || '');
+        openIncentiveModal('add', {
+            department_id: qs.get('department_id') || 'all',
+            employee_id: Number(qs.get('employee_id') || 0),
+            month: Number(qs.get('month') || <?= (int) date('n') ?>),
+            year: Number(qs.get('year') || <?= (int) date('Y') ?>),
+            incentive_type: qs.get('incentive_type') || '',
+            remarks: qs.get('remarks') || ''
+        });
+    });
+
+    $('#inc_branch_id').on('change', function () {
+        const bid = $(this).val();
+        filterIncModalDepartments(bid, 'all');
+        $('#inc_base_salary').val('0.00');
+        recalcIncModal();
+        loadIncModalEmployees('all', 0);
+        fetchIncPolicyCalc();
+    });
+
+    $('#inc_department_id').on('change', function () {
+        $('#inc_base_salary').val('0.00');
+        recalcIncModal();
+        loadIncModalEmployees($(this).val(), 0);
+        fetchIncPolicyCalc();
+    });
+    $('#inc_sales_amount').on('input change', calcIncentiveFromSales);
+    $('#inc_employee_id, #inc_month, #inc_year').on('change', function () {
+        const hasSales = ($('#inc_sales_amount').val() || '').trim() !== '';
+        fetchIncModalBaseSalary(hasSales);
+    });
+    $('#inc_percentage').on('input change', function () {
+        $('#incAmtHint').text('(Base Salary × %) / 100');
+        recalcIncModal();
+    });
+
+    $('#incentiveModalForm').on('submit', function (e) {
+        e.preventDefault();
+        clearIncModalErrors();
+
+        let valid = true;
+        const empId = $('#inc_employee_id').val();
+        const incType = $('#inc_type').val();
+        const mon = $('#inc_month').val();
+        const yr = $('#inc_year').val();
+        const pctRaw = $('#inc_percentage').val();
+        const pct = parseFloat(pctRaw);
+
+        if (!empId) { $('#inc_employee_id').addClass('is-invalid'); $('#err_inc_employee_id').text('Please select an employee.'); valid = false; }
+        if (!incType) { $('#inc_type').addClass('is-invalid'); $('#err_inc_incentive_type').text('Please select an incentive type.'); valid = false; }
+        if (!mon) { $('#inc_month').addClass('is-invalid'); $('#err_inc_month').text('Month is required.'); valid = false; }
+        if (!yr) { $('#inc_year').addClass('is-invalid'); $('#err_inc_year').text('Year is required.'); valid = false; }
+        if (pctRaw === '' || isNaN(pct) || pct <= 0 || pct > 100) {
+            $('#inc_percentage').addClass('is-invalid');
+            $('#err_inc_percentage').text('Percentage must be between 0.01 and 100.');
+            valid = false;
+        }
+        if (!valid) return;
+
+        const id = $('#inc_modal_id').val();
+        const selDept = $('#inc_employee_id option:selected').data('dept');
+        const payload = {
+            branch_id: $('#inc_branch_id').val() !== 'all' ? $('#inc_branch_id').val() : '',
+            department_id: $('#inc_department_id').val() !== 'all' ? $('#inc_department_id').val() : (selDept || ''),
+            employee_id: empId,
+            month: mon,
+            year: yr,
+            incentive_type: incType,
+            percentage: pctRaw,
+            sales_amount: $('#inc_sales_amount').val() || '',
+            incentive_amount: $('#inc_amount').val() || '',
+            remarks: $('#inc_remarks').val()
+        };
+
+        const url = id
+            ? `<?= base_url("api/incentives/update") ?>/${id}`
+            : '<?= base_url("api/incentives/create") ?>';
+
+        const $btn = $('#btnSaveIncentiveModal').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+        $.ajax({
+            url: url,
+            type: 'POST',
+            data: payload,
+            headers: token ? { 'Authorization': 'Bearer ' + token } : {},
+            success: function (res) {
+                if (res && res.status) {
+                    if (incModal) incModal.hide();
+                    Swal.fire({ icon: 'success', title: 'Success', text: res.message || 'Incentive saved successfully.', timer: 1500, showConfirmButton: false });
+                    loadIncentives();
+                } else {
+                    $('#incModalAlert').removeClass('d-none').text((res && res.message) || 'Failed to save incentive.');
+                }
+            },
+            error: function (xhr) {
+                const resp = xhr.responseJSON || {};
+                $('#incModalAlert').removeClass('d-none').text(resp.message || 'Validation failed. Please check your inputs.');
+                if (resp.errors && typeof resp.errors === 'object') {
+                    Object.keys(resp.errors).forEach(function (k) {
+                        const $err = $('#err_inc_' + k);
+                        if ($err.length) $err.text(resp.errors[k]);
+                    });
+                }
+            },
+            complete: function () {
+                $btn.prop('disabled', false).html(`<i class="mdi mdi-content-save-outline me-1"></i> ${id ? 'Update Incentive' : 'Save Incentive'}`);
+            }
+        });
+    });
 });
 </script>
 <?= $this->endSection() ?>
