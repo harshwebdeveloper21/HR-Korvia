@@ -1,8 +1,49 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 
 <style>
     .ad-kpi-card { border-radius: 12px; border: 1px solid #eef0f4; background: #fff; padding: 14px 16px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 32px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 10px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 14px 10px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        outline: none;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: #0b3d2e; }
+    .select2-container--default .select2-results__option--highlighted[aria-selected],
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #0b3d2e !important;
+        color: #ffffff !important;
+    }
     a.ad-kpi-card, a.ad-card-link {
         text-decoration: none !important;
         color: inherit !important;
@@ -628,6 +669,23 @@
     syncAdFilterCascade(false);
     loadDashboard();
 })();
+</script>
+<script src="<?= base_url('assets/vendors/select2/select2.min.js') ?>"></script>
+<script>
+    if (window.jQuery && $.fn.select2) {
+        [
+            { id: '#adBranchFilter', msg: 'No branches found' },
+            { id: '#adDeptFilter',   msg: 'No departments found' },
+            { id: '#adEmpFilter',    msg: 'No employees found' }
+        ].forEach(function (cfg) {
+            $(cfg.id).select2({
+                width: '100%',
+                language: { noResults: function () { return cfg.msg; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 </script>
 
 <?= $this->endSection() ?>

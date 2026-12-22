@@ -1,6 +1,47 @@
 <?= $this->extend('layout'); ?>
 <?= $this->section('content'); ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
+    .filtermenu .select2-container { min-width: 145px; width: auto !important; }
+    .filtermenu .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .filtermenu .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 13px;
+        outline: none;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: #0b3d2e; }
+    .select2-container--default .select2-results__option--highlighted[aria-selected],
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #0b3d2e !important;
+        color: #ffffff !important;
+    }
     .main-dec-div {
         display: flex;
         justify-content: space-between;
@@ -1759,6 +1800,23 @@
         const modal = new bootstrap.Modal(document.getElementById('incrementModal'));
         modal.show();
     });
+</script>
+<script src="<?= base_url('assets/vendors/select2/select2.min.js') ?>"></script>
+<script>
+    if (window.jQuery && $.fn.select2) {
+        [
+            { id: '#departmentFilter', msg: 'No departments found' },
+            { id: '#roleFilter',       msg: 'No roles found' },
+            { id: '#monthFilter',      msg: 'No months found' },
+            { id: '#yearFilter',       msg: 'No years found' }
+        ].forEach(function (cfg) {
+            $(cfg.id).select2({
+                language: { noResults: function () { return cfg.msg; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 </script>
 
 <?= $this->endSection(); ?>
