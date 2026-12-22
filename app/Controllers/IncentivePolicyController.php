@@ -98,6 +98,221 @@ class IncentivePolicyController extends BaseController
     }
 
     /**
+     * GET /incentive-policies/create
+     */
+    public function create()
+    {
+        if ($denied = $this->authorizePage()) {
+            return $denied;
+        }
+
+        return $this->renderPolicyForm(null, [], [], false);
+    }
+
+    /**
+     * GET /incentive-policies/edit/(:num)
+     */
+    public function edit($id = null)
+    {
+        if ($denied = $this->authorizePage()) {
+            return $denied;
+        }
+
+        $policy = $this->policyModel->find((int) $id);
+        if (!$policy) {
+            return redirect()->to('/incentive-policies')->with('error', 'Policy not found.');
+        }
+
+        $slabs = $this->slabModel->getByPolicy((int) $id);
+        $deptTargets = [];
+        $db = \Config\Database::connect();
+        if ($db->tableExists('incentive_policy_departments')) {
+            $deptTargets = $db->table('incentive_policy_departments')
+                ->where('policy_id', (int) $id)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+
+        return $this->renderPolicyForm($policy, $slabs, $deptTargets, false);
+    }
+
+    /**
+     * GET /incentive-policies/clone/(:num)
+     */
+    public function clone($id = null)
+    {
+        if ($denied = $this->authorizePage()) {
+            return $denied;
+        }
+
+        $policy = $this->policyModel->find((int) $id);
+        if (!$policy) {
+            return redirect()->to('/incentive-policies')->with('error', 'Policy not found.');
+        }
+
+        $slabs = $this->slabModel->getByPolicy((int) $id);
+        $deptTargets = [];
+        $db = \Config\Database::connect();
+        if ($db->tableExists('incentive_policy_departments')) {
+            $deptTargets = $db->table('incentive_policy_departments')
+                ->where('policy_id', (int) $id)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+
+        return $this->renderPolicyForm($policy, $slabs, $deptTargets, true);
+    }
+
+    private function renderPolicyForm(?array $policy, array $slabs, array $deptTargets, bool $isClone)
+    {
+        $branches    = (new BranchModel())->where('status', 'active')->orderBy('name', 'ASC')->findAll();
+        $departments = (new DepartmentModel())->orderBy('department_name', 'ASC')->findAll();
+
+        return view('payroll/incentive_policy_form', [
+            'policy'            => $policy,
+            'slabs'             => $slabs,
+            'departmentTargets' => $deptTargets,
+            'isClone'           => $isClone,
+            'branches'          => $branches,
+            'departments'       => $departments,
+            'roleLabels'        => self::ROLE_LABELS,
+            'basisLabels'       => self::BASIS_LABELS,
+        ]);
+    }
+
+    /**
+     * GET /api/incentive-policies/defaults?branch_id=...&role_key=...
+     * Auto-fetches branch departments (with active staff counts) and matching
+     * policy slabs / targets for the Create Incentive Policy page.
+     */
+    public function defaults()
+    {
+        [, $err] = $this->authorizeApi();
+        if ($err) {
+            return $err;
+        }
+
+        $branchRaw = $this->request->getGet('branch_id');
+        $branchId  = ($branchRaw !== null && $branchRaw !== '' && ctype_digit((string) $branchRaw)) ? (int) $branchRaw : null;
+        $roleKey   = trim((string) ($this->request->getGet('role_key') ?? ''));
+
+        $db = \Config\Database::connect();
+
+        // 1. Find best matching template policy for slabs & default thresholds
+        $matchedPolicy = null;
+        if ($branchId !== null && $roleKey !== '') {
+            $matchedPolicy = $this->policyModel
+                ->where('branch_id', $branchId)
+                ->where('role_key', $roleKey)
+                ->orderBy('is_active', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->first();
+        }
+        if (!$matchedPolicy && $branchId !== null) {
+            $matchedPolicy = $this->policyModel
+                ->where('branch_id', $branchId)
+                ->orderBy('is_active', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->first();
+        }
+        if (!$matchedPolicy && $roleKey !== '') {
+            $matchedPolicy = $this->policyModel
+                ->where('role_key', $roleKey)
+                ->orderBy('branch_id IS NULL', 'DESC', false)
+                ->orderBy('is_active', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->first();
+        }
+
+        $slabs       = [];
+        $deptTargets = [];
+
+        if ($matchedPolicy) {
+            $mpId  = (int) $matchedPolicy['id'];
+            $slabs = $this->slabModel->getByPolicy($mpId);
+
+            // Reuse saved department_targets only if branch matches exactly
+            if ($branchId !== null && (int) ($matchedPolicy['branch_id'] ?? 0) === $branchId && $db->tableExists('incentive_policy_departments')) {
+                $deptTargets = $db->table('incentive_policy_departments')
+                    ->where('policy_id', $mpId)
+                    ->orderBy('sort_order', 'ASC')
+                    ->orderBy('id', 'ASC')
+                    ->get()
+                    ->getResultArray();
+            }
+        }
+
+        // 2. If no saved department targets for this branch, auto-populate branch departments + active staff counts
+        if (empty($deptTargets)) {
+            $deptBuilder = $db->table('department d')
+                ->select('d.id, d.department_name, d.branch_id')
+                ->orderBy('d.department_name', 'ASC');
+
+            if ($branchId !== null) {
+                $deptBuilder->where('d.branch_id', $branchId);
+            }
+            $deptRows = $deptBuilder->get()->getResultArray();
+
+            // Count active employees per department for this branch
+            $staffCounts = [];
+            if ($db->tableExists('users') && $db->tableExists('user_info')) {
+                $cntBuilder = $db->table('users u')
+                    ->select('COALESCE(ui.department_id, u.department_id) AS dept_id, COUNT(DISTINCT u.id) AS cnt', false)
+                    ->join('user_info ui', 'ui.user_id = u.id', 'left')
+                    ->where('u.is_deleted', 0)
+                    ->whereIn('u.role', ['hr', 'branch_admin', 'department_manager', 'employee'])
+                    ->groupStart()
+                        ->where('LOWER(COALESCE(ui.status, "active"))', 'active')
+                        ->orWhere('ui.status', '')
+                        ->orWhere('ui.status IS NULL', null, false)
+                    ->groupEnd();
+
+                if ($branchId !== null) {
+                    $cntBuilder->where('u.branch_id', $branchId);
+                }
+
+                $cntRows = $cntBuilder->groupBy('COALESCE(ui.department_id, u.department_id)', false)->get()->getResultArray();
+                foreach ($cntRows as $cr) {
+                    $did = (int) ($cr['dept_id'] ?? 0);
+                    if ($did > 0) {
+                        $staffCounts[$did] = (int) ($cr['cnt'] ?? 0);
+                    }
+                }
+            }
+
+            foreach ($deptRows as $dr) {
+                $did = (int) $dr['id'];
+                $deptTargets[] = [
+                    'department_id'     => $did,
+                    'department_name'   => (string) $dr['department_name'],
+                    'staff_count'       => $staffCounts[$did] ?? 0,
+                    'individual_target' => '',
+                    'department_target' => '',
+                ];
+            }
+        }
+
+        return $this->response->setJSON([
+            'status'             => 'success',
+            'source_policy_name' => $matchedPolicy['policy_name'] ?? null,
+            'department_targets' => $deptTargets,
+            'slabs'              => $slabs,
+            'policy_defaults'    => $matchedPolicy ? [
+                'target_basis'          => $matchedPolicy['target_basis'],
+                'monthly_target_amount' => $matchedPolicy['monthly_target_amount'],
+                'max_cap_percent'       => $matchedPolicy['max_cap_percent'],
+                'min_achievement_pct'   => $matchedPolicy['min_achievement_pct'],
+                'min_gross_margin_pct'  => $matchedPolicy['min_gross_margin_pct'],
+                'min_google_reviews'    => $matchedPolicy['min_google_reviews'],
+            ] : null,
+        ]);
+    }
+
+    /**
      * GET /api/incentive-policies/(:num)
      */
     public function get($id = null)
@@ -113,12 +328,23 @@ class IncentivePolicyController extends BaseController
         }
 
         $slabs = $this->slabModel->getByPolicy((int) $id);
+        $deptTargets = [];
+        $db = \Config\Database::connect();
+        if ($db->tableExists('incentive_policy_departments')) {
+            $deptTargets = $db->table('incentive_policy_departments')
+                ->where('policy_id', (int) $id)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
 
         return $this->response->setJSON([
             'status' => 'success',
             'data'   => [
-                'policy' => $policy,
-                'slabs'  => $slabs,
+                'policy'             => $policy,
+                'slabs'              => $slabs,
+                'department_targets' => $deptTargets,
             ],
         ]);
     }
@@ -159,6 +385,44 @@ class IncentivePolicyController extends BaseController
         $isActive            = isset($payload['is_active']) ? (int) ((bool) $payload['is_active']) : 1;
         $notes               = trim((string) ($payload['notes'] ?? ''));
         $slabsInput          = $payload['slabs'] ?? [];
+        $deptTargetsInput    = $payload['department_targets'] ?? [];
+
+        $cleanDeptTargets = [];
+        $deptTargetsTotal = 0.0;
+        if (is_array($deptTargetsInput)) {
+            $sortIdx = 1;
+            foreach ($deptTargetsInput as $dt) {
+                $dtDeptId   = !empty($dt['department_id']) ? (int) $dt['department_id'] : null;
+                $dtDeptName = trim((string) ($dt['department_name'] ?? ''));
+                $dtStaff    = max(0, (int) ($dt['staff_count'] ?? 0));
+                $dtInd      = is_numeric($dt['individual_target'] ?? '') ? max(0.0, (float) $dt['individual_target']) : 0.0;
+                $dtTotRaw   = $dt['department_target'] ?? '';
+                $dtTot      = ($dtTotRaw !== '' && is_numeric($dtTotRaw)) ? max(0.0, (float) $dtTotRaw) : ($dtStaff * $dtInd);
+
+                if ($dtDeptId === null && $dtDeptName === '' && $dtStaff === 0 && $dtInd <= 0 && $dtTot <= 0) {
+                    continue;
+                }
+                if ($dtDeptName === '' && $dtDeptId !== null) {
+                    $deptRow = (new DepartmentModel())->find($dtDeptId);
+                    $dtDeptName = (string) ($deptRow['department_name'] ?? '');
+                }
+
+                $cleanDeptTargets[] = [
+                    'department_id'     => $dtDeptId,
+                    'department_name'   => $dtDeptName,
+                    'staff_count'       => $dtStaff,
+                    'individual_target' => round($dtInd, 2),
+                    'department_target' => round($dtTot, 2),
+                    'sort_order'        => $sortIdx++,
+                ];
+                $deptTargetsTotal += $dtTot;
+            }
+        }
+
+        if (($monthlyTargetRaw === '' || $monthlyTargetAmount <= 0) && $deptTargetsTotal > 0) {
+            $monthlyTargetRaw    = (string) round($deptTargetsTotal, 2);
+            $monthlyTargetAmount = round($deptTargetsTotal, 2);
+        }
 
         $errors = [];
 
@@ -288,6 +552,17 @@ class IncentivePolicyController extends BaseController
         foreach ($cleanSlabs as $slab) {
             $slab['policy_id'] = $policyId;
             $this->slabModel->insert($slab);
+        }
+
+        if ($db->tableExists('incentive_policy_departments')) {
+            $db->table('incentive_policy_departments')->where('policy_id', $policyId)->delete();
+            $now = date('Y-m-d H:i:s');
+            foreach ($cleanDeptTargets as $dt) {
+                $dt['policy_id']  = $policyId;
+                $dt['created_at'] = $now;
+                $dt['updated_at'] = $now;
+                $db->table('incentive_policy_departments')->insert($dt);
+            }
         }
 
         $db->transComplete();
