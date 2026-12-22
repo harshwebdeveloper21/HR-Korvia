@@ -164,7 +164,14 @@
                                 <td>
                                     <div class="mpo-emp-cell">
                                         <?php if (!empty($row['profile_image'])) : ?>
-                                            <img src="<?= base_url('upload/profile/' . $row['profile_image']) ?>" alt="" class="mpo-avatar">
+                                            <?php
+                                                $avatarUrl = function_exists('getUserProfileImage')
+                                                    ? getUserProfileImage($row['profile_image'])
+                                                    : base_url('upload/' . $row['profile_image']);
+                                            ?>
+                                            <img src="<?= esc($avatarUrl) ?>" alt="" class="mpo-avatar"
+                                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                            <div class="mpo-avatar" style="display:none;"><?= esc($initials) ?></div>
                                         <?php else : ?>
                                             <div class="mpo-avatar"><?= esc($initials) ?></div>
                                         <?php endif; ?>
