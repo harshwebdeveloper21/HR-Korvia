@@ -419,9 +419,9 @@
                         <a href="<?= base_url('/manageIncentive') ?>" class="btn ip-btn-secondary">
                             <i class="mdi mdi-arrow-left"></i> Manage Incentive
                         </a>
-                        <button type="button" class="btn hr-btnbg ip-btn-primary" id="btnAddPolicy">
+                        <a href="<?= base_url('/incentive-policies/create') ?>" class="btn hr-btnbg ip-btn-primary">
                             <i class="mdi mdi-plus"></i> Add Policy
-                        </button>
+                        </a>
                     </div>
                 </div>
 
@@ -672,6 +672,47 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
+                            <h6 class="fw-bold mb-0">Department-wise Monthly Sales Targets</h6>
+                            <small class="text-muted">Add multiple departments with staff count &amp; targets (optional).</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn ip-btn-secondary" id="btnUseDeptTotalTarget" title="Copy total department target into Monthly Target">
+                                <i class="mdi mdi-check-circle-outline"></i> Use Total as Target
+                            </button>
+                            <button type="button" class="btn ip-btn-secondary" id="btnAddDeptTargetRow">
+                                <i class="mdi mdi-plus"></i> Add Department
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered ip-slab-table mb-0" id="deptTargetsTable">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th style="width: 100px;">Staff</th>
+                                    <th style="width: 165px;">Individual Target (&#8377;)</th>
+                                    <th style="width: 175px;">Department Target (&#8377;)</th>
+                                    <th style="width: 50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="deptTargetsBody"></tbody>
+                            <tfoot>
+                                <tr style="background:#f8fafc; font-weight:700;">
+                                    <td>Total</td>
+                                    <td id="deptTotalStaff">0</td>
+                                    <td></td>
+                                    <td id="deptTotalTarget">&#8377;0.00</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
                             <h6 class="fw-bold mb-0">Achievement Slabs (Dynamic &#8377; or %)</h6>
                             <small class="text-muted">Leave "Max %" empty on the top slab for open-ended tiers (e.g. 300% &amp; Above).</small>
                         </div>
@@ -777,6 +818,92 @@ $(function () {
         updateSlabPreviews();
     }
 
+    const ipDepartmentsList = <?= json_encode(array_map(static fn ($d) => ['id' => (int) $d['id'], 'name' => (string) $d['department_name'], 'branch_id' => (int) ($d['branch_id'] ?? 0)], $departments), JSON_UNESCAPED_UNICODE) ?>;
+
+    function buildDeptOptionsHtml(selectedId, selectedName) {
+        let html = '<option value="">-- Select Department --</option>';
+        let matched = false;
+        ipDepartmentsList.forEach(d => {
+            const isSel = (selectedId && Number(selectedId) === Number(d.id)) || (!selectedId && selectedName && selectedName.toLowerCase() === d.name.toLowerCase());
+            if (isSel) matched = true;
+            html += `<option value="${d.id}" data-name="${$('<div>').text(d.name).html()}" ${isSel ? 'selected' : ''}>${$('<div>').text(d.name).html()}</option>`;
+        });
+        if (!matched && selectedName) {
+            html += `<option value="" data-name="${$('<div>').text(selectedName).html()}" selected>${$('<div>').text(selectedName).html()}</option>`;
+        }
+        return html;
+    }
+
+    function updateDeptTargetsTotals() {
+        let totalStaff = 0;
+        let totalTarget = 0;
+        $('#deptTargetsBody tr').each(function () {
+            const staff = parseInt($(this).find('.js-dt-staff').val() || 0, 10) || 0;
+            const dTarget = parseFloat($(this).find('.js-dt-dept-target').val() || 0) || 0;
+            totalStaff += staff;
+            totalTarget += dTarget;
+        });
+        $('#deptTotalStaff').text(totalStaff);
+        $('#deptTotalTarget').text(formatINR(totalTarget));
+        return totalTarget;
+    }
+
+    function addDeptTargetRow(row) {
+        const dt = row || {};
+        const deptId = dt.department_id || '';
+        const deptName = dt.department_name || '';
+        const staff = dt.staff_count !== undefined && dt.staff_count !== null ? dt.staff_count : 1;
+        const indTarget = dt.individual_target !== undefined && dt.individual_target !== null ? dt.individual_target : '';
+        const deptTarget = dt.department_target !== undefined && dt.department_target !== null ? dt.department_target : ((Number(staff) || 0) * (Number(indTarget) || 0) || '');
+
+        $('#deptTargetsBody').append(`
+            <tr>
+                <td>
+                    <select class="form-select form-select-sm js-dt-dept">
+                        ${buildDeptOptionsHtml(deptId, deptName)}
+                    </select>
+                </td>
+                <td>
+                    <input type="number" min="0" step="1" class="form-control form-control-sm js-dt-staff" value="${staff}">
+                </td>
+                <td>
+                    <input type="number" min="0" step="0.01" class="form-control form-control-sm js-dt-ind-target" placeholder="e.g. 1400000" value="${indTarget}">
+                </td>
+                <td>
+                    <input type="number" min="0" step="0.01" class="form-control form-control-sm js-dt-dept-target" placeholder="Auto calculated" value="${deptTarget}">
+                </td>
+                <td class="text-center">
+                    <button type="button" class="ip-slab-del-btn js-remove-dt" title="Delete Department Row">
+                        <i class="mdi mdi-delete-outline"></i>
+                    </button>
+                </td>
+            </tr>
+        `);
+        updateDeptTargetsTotals();
+    }
+
+    $('#btnAddDeptTargetRow').on('click', () => addDeptTargetRow());
+    $(document).on('click', '.js-remove-dt', function () {
+        $(this).closest('tr').remove();
+        updateDeptTargetsTotals();
+    });
+    $(document).on('input change', '.js-dt-staff, .js-dt-ind-target', function () {
+        const $tr = $(this).closest('tr');
+        const staff = parseInt($tr.find('.js-dt-staff').val() || 0, 10) || 0;
+        const ind = parseFloat($tr.find('.js-dt-ind-target').val() || 0) || 0;
+        if (ind > 0 || staff >= 0) {
+            $tr.find('.js-dt-dept-target').val((staff * ind).toFixed(2));
+        }
+        updateDeptTargetsTotals();
+    });
+    $(document).on('input change', '.js-dt-dept-target', updateDeptTargetsTotals);
+    $('#btnUseDeptTotalTarget').on('click', function () {
+        const total = updateDeptTargetsTotals();
+        if (total > 0) {
+            $('#monthly_target_amount').val(total.toFixed(2)).trigger('input');
+        }
+    });
+
     function resetPolicyModal() {
         $('#policy_id').val(0);
         $('#policyModalTitle').text('Add Incentive Policy');
@@ -784,6 +911,8 @@ $(function () {
         $('#role_key').val('store_manager');
         $('#branch_id').val('');
         $('#department_id').val('');
+        $('#deptTargetsBody').empty();
+        updateDeptTargetsTotals();
         $('#target_basis').val('store_net_sales');
         $('#monthly_target_amount').val('10000000');
         $('#max_cap_percent').val('');
@@ -855,9 +984,7 @@ $(function () {
 
     $('#btnAddSlabRow').on('click', () => addSlabRow());
     $(document).on('click', '.js-remove-slab', function () {
-        if ($('#slabBuilderBody tr').length > 1) {
-            $(this).closest('tr').remove();
-        }
+        $(this).closest('tr').remove();
     });
     $(document).on('input change', '#monthly_target_amount, .js-slab-min, .js-slab-max, .js-slab-type, .js-slab-val', updateSlabPreviews);
 
@@ -867,6 +994,7 @@ $(function () {
             if (!res || res.status !== 'success') return;
             const p = res.data.policy;
             const slabs = res.data.slabs || [];
+            const deptTargets = res.data.department_targets || [];
             $('#policy_id').val(isClone ? 0 : p.id);
             $('#policyModalTitle').text(isClone ? 'Clone Incentive Policy' : 'Edit Incentive Policy');
             $('#policy_name').val(isClone ? (p.policy_name + ' (Copy)') : p.policy_name);
@@ -882,6 +1010,12 @@ $(function () {
             $('#exclude_gst').prop('checked', Number(p.exclude_gst) === 1);
             $('#is_active').prop('checked', Number(p.is_active) === 1);
             $('#policy_notes').val(p.notes || '');
+
+            $('#deptTargetsBody').empty();
+            if (deptTargets.length) {
+                deptTargets.forEach(addDeptTargetRow);
+            }
+            updateDeptTargetsTotals();
 
             $('#slabBuilderBody').empty();
             if (slabs.length) {
@@ -1014,6 +1148,89 @@ $(function () {
                     </div>
                 </div>
                 ${p.notes ? `<div class="ip-detail-box mb-3" style="font-size:12.5px;"><strong>Notes:</strong> ${$('<div>').text(p.notes).html()}</div>` : ''}
+                ${(() => {
+                    const dts = res.data.department_targets || [];
+                    if (!dts.length) return '';
+                    let ts = 0, tt = 0;
+                    const dtRows = dts.map(d => {
+                        const s = parseInt(d.staff_count || 0, 10) || 0;
+                        const t = parseFloat(d.department_target || 0) || 0;
+                        ts += s; tt += t;
+                        return `<tr>
+                            <td class="fw-semibold">${$('<div>').text(d.department_name || '-').html()}</td>
+                            <td>${s}</td>
+                            <td class="text-end">${formatINR(d.individual_target || 0)}</td>
+                            <td class="text-end fw-bold">${formatINR(t)}</td>
+                        </tr>`;
+                    }).join('');
+                    return `
+                        <h6 class="fw-bold mb-2">Department-wise Monthly Sales Targets</h6>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Staff</th>
+                                        <th class="text-end">Individual Target</th>
+                                        <th class="text-end">Department Target</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${dtRows}</tbody>
+                                <tfoot>
+                                    <tr style="background:#f8fafc; font-weight:700;">
+                                        <td>Total</td>
+                                        <td>${ts}</td>
+                                        <td></td>
+                                        <td class="text-end">${formatINR(tt)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        ${slabs.length ? dts.filter(d => (parseFloat(d.individual_target || 0) || 0) > 0).map((d, dIdx) => {
+                            const indT = parseFloat(d.individual_target || 0) || 0;
+                            const fmtCompact = (n) => {
+                                if (n >= 100000) {
+                                    const l = n / 100000;
+                                    return '₹' + ((Math.abs(l - Math.round(l)) < 0.005) ? Math.round(l) : l.toFixed(2).replace(/\.?0+$/, '')) + 'L';
+                                }
+                                return formatINR(n);
+                            };
+                            const pRows = slabs.map(s => {
+                                const mn = Number(s.min_achievement_pct || 0);
+                                const mx = s.max_achievement_pct !== null && s.max_achievement_pct !== '' ? Number(s.max_achievement_pct) : null;
+                                const mnSales = indT * (mn / 100);
+                                const mxSales = mx !== null ? indT * ((mx + (mx % 1 === 0 ? 0.99 : 0)) / 100) : null;
+                                const sRange = (mn === 0 && mx !== null)
+                                    ? `Below ${formatINR(indT * (Math.ceil(mx) / 100))}`
+                                    : (mxSales !== null ? `${fmtCompact(mnSales)} – ${fmtCompact(mxSales)}` : `${fmtCompact(mnSales)} & Above`);
+                                const v = Number(s.payout_value || 0);
+                                const incTxt = s.payout_type === 'percent'
+                                    ? (v === 0 ? '₹0' : (mxSales !== null ? `${formatINR(mnSales * (v / 100))} – ${formatINR(mxSales * (v / 100))}` : `${formatINR(mnSales * (v / 100))} & Above`))
+                                    : formatINR(v);
+                                return `<tr>
+                                    <td class="fw-semibold">${$('<div>').text(s.slab_label || (mx === null ? mn + '% & Above' : mn + '%–' + mx + '%')).html()}</td>
+                                    <td>${sRange}</td>
+                                    <td class="fw-semibold text-dark">${incTxt}</td>
+                                </tr>`;
+                            }).join('');
+                            return `
+                                <div class="mb-3">
+                                    <div class="fw-bold text-dark mb-1" style="font-size:13px;">${dIdx + 1}. ${$('<div>').text(d.department_name || '-').html()} &ndash; Individual Target ${formatINR(indT)}</div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Achievement</th>
+                                                    <th>Actual Net Sales</th>
+                                                    <th>Incentive Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>${pRows}</tbody>
+                                        </table>
+                                    </div>
+                                </div>`;
+                        }).join('') : ''}`;
+                })()}
                 <h6 class="fw-bold mb-2">Achievement Slabs (${slabs.length})</h6>
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered mb-0">
@@ -1033,10 +1250,10 @@ $(function () {
     });
 
     $(document).on('click', '.js-edit-policy', function () {
-        openPolicyForEdit($(this).data('id'), false);
+        window.location.href = `<?= base_url('incentive-policies/edit') ?>/${$(this).data('id')}`;
     });
     $(document).on('click', '.js-clone-policy', function () {
-        openPolicyForEdit($(this).data('id'), true);
+        window.location.href = `<?= base_url('incentive-policies/clone') ?>/${$(this).data('id')}`;
     });
 
     $('#btnSavePolicy').on('click', function () {
@@ -1048,6 +1265,18 @@ $(function () {
                 max_achievement_pct: $(this).find('.js-slab-max').val(),
                 payout_type: $(this).find('.js-slab-type').val(),
                 payout_value: $(this).find('.js-slab-val').val()
+            });
+        });
+
+        const departmentTargets = [];
+        $('#deptTargetsBody tr').each(function () {
+            const $opt = $(this).find('.js-dt-dept option:selected');
+            departmentTargets.push({
+                department_id: $(this).find('.js-dt-dept').val() || null,
+                department_name: $opt.data('name') || ($opt.val() ? $opt.text().trim() : ''),
+                staff_count: $(this).find('.js-dt-staff').val(),
+                individual_target: $(this).find('.js-dt-ind-target').val(),
+                department_target: $(this).find('.js-dt-dept-target').val()
             });
         });
 
@@ -1071,7 +1300,8 @@ $(function () {
             exclude_gst: $('#exclude_gst').is(':checked') ? 1 : 0,
             is_active: $('#is_active').is(':checked') ? 1 : 0,
             notes: $('#policy_notes').val(),
-            slabs: slabs
+            slabs: slabs,
+            department_targets: departmentTargets
         };
 
         clearPolicyFormErrors();
