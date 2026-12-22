@@ -1,5 +1,72 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
+<style>
+    .input-group > .select2-container { flex: 1 1 auto !important; width: 1% !important; min-width: 0; }
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 100% !important;
+        min-height: 38px;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .input-group > .select2-container--default .select2-selection--single {
+        border-top-left-radius: 0 !important;
+        border-bottom-left-radius: 0 !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 36px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 1rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+    .select2-dropdown {
+        border-radius: 12px !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+        padding: 6px !important;
+        margin-top: 4px !important;
+        overflow: hidden;
+    }
+    .select2-container--default .select2-search--dropdown {
+        padding: 4px 4px 8px !important;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 13px;
+        outline: none;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: #0b3d2e; }
+    .select2-container--default .select2-results__option {
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        color: #1e293b;
+    }
+    .select2-container--default .select2-results__option--highlighted[aria-selected],
+    .select2-container--default .select2-results__option--highlighted,
+    .select2-container--default .select2-results__option[aria-selected="true"] {
+        background-color: #ecfdf5 !important;
+        color: #0b3d2e !important;
+        font-weight: 600;
+    }
+</style>
 <link rel="stylesheet" href="<?= base_url(
     env("ImagePath") . "assets/css/multistepform.css",
 ) ?>">
@@ -2236,6 +2303,28 @@
         $sg.on('change', fetchCalculatedBreakdown);
         $(document).on('input change', '.js-emp-ctc-input', recalcTotalsLocal);
     })();
+
+    document.addEventListener('DOMContentLoaded', function () {
+        function initEmpSelect2() {
+            if (window.jQuery && $.fn.select2) {
+                $('form select').select2({
+                    width: '100%',
+                    language: {
+                        noResults: function () {
+                            return 'No results found';
+                        }
+                    }
+                }).on('select2:select select2:clear', function () {
+                    this.dispatchEvent(new Event('change'));
+                });
+            }
+        }
+        if (window.jQuery && $.fn.select2) {
+            initEmpSelect2();
+        } else if (window.jQuery) {
+            $.getScript('<?= base_url('assets/vendors/select2/select2.min.js') ?>', initEmpSelect2);
+        }
+    });
 </script>
 
 <?= $this->endSection() ?>
