@@ -26,23 +26,34 @@ class SalaryStructureController extends ResourceController
 
     private function checkPageAccess()
     {
-        $role = strtolower((string) (session()->get('role') ?? ''));
-        if (!in_array($role, ['admin', 'hr'], true) || !can_view_salary()) {
-            return $this->response->setStatusCode(403)->setBody('Access denied. You do not have permission to view salary structures.');
+        $user = $this->authService->check();
+        if (!$user && function_exists('salary_resolve_acting_user')) {
+            $user = salary_resolve_acting_user();
         }
-        return null;
+        if (!$user) {
+            return redirect()->to('/login');
+        }
+        $role = strtolower(trim((string) ($user->role ?? session()->get('role') ?? '')));
+        if ($role === 'admin' || $role === 'super_admin' || can_view_salary(null, $user)) {
+            return null;
+        }
+        return $this->response->setStatusCode(403)->setBody('Access denied. You do not have permission to view salary structures.');
     }
 
     private function checkApiAccess()
     {
         $user = $this->authService->check();
+        if (!$user && function_exists('salary_resolve_acting_user')) {
+            $user = salary_resolve_acting_user();
+        }
         if (!$user) {
             return [null, $this->failUnauthorized('Unauthorized: Token missing or invalid')];
         }
-        if (!in_array(strtolower((string) ($user->role ?? '')), ['admin', 'hr'], true) || !can_view_salary(null, $user)) {
-            return [null, $this->failForbidden('Forbidden: You do not have permission to view or manage Salary Structure.')];
+        $role = strtolower(trim((string) ($user->role ?? '')));
+        if ($role === 'admin' || $role === 'super_admin' || can_view_salary(null, $user)) {
+            return [$user, null];
         }
-        return [$user, null];
+        return [null, $this->failForbidden('Forbidden: You do not have permission to view or manage Salary Structure.')];
     }
 
     /**
