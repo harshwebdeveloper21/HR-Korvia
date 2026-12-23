@@ -292,6 +292,90 @@
             font-size: 11.5px !important;
         }
     }
+    .ip-mobile-expand-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1.5px solid var(--hr-primary, #0b3d2e);
+        background: #ffffff;
+        color: var(--hr-primary-text, #0b3d2e);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .ip-mobile-expand-btn.is-open {
+        background: var(--hr-primary, #0b3d2e);
+        color: #ffffff;
+    }
+    .ip-mobile-detail-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid var(--hr-primary, #0b3d2e);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .ip-mobile-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 5px 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .ip-mobile-detail-row > span:first-child {
+        flex-shrink: 0;
+        color: #64748b;
+    }
+    .ip-mobile-detail-row > span:last-child {
+        text-align: right;
+        word-break: break-word;
+        color: #0f172a;
+        font-weight: 600;
+    }
+    .ip-mobile-detail-row:last-of-type {
+        border-bottom: none;
+    }
+    .ip-mob-actions-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+    }
+    @media (max-width: 767.98px) {
+        #incentiveTable thead th:not(:first-child):not(.mi-mob-details-col),
+        #incentiveTable tbody tr:not(.child) td:not(:first-child):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #posStaffSummaryTable thead th:not(:nth-child(2)):not(.mi-mob-details-col),
+        #posStaffSummaryTable tbody tr:not(.child) td:not(:nth-child(2)):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #posProductTable thead th:not(:nth-child(3)):not(.mi-mob-details-col),
+        #posProductTable tbody tr:not(.child) td:not(:nth-child(3)):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #incentiveTable tbody tr.child td,
+        #posStaffSummaryTable tbody tr.child td,
+        #posProductTable tbody tr.child td {
+            display: table-cell !important;
+            padding: 8px 6px !important;
+            background: #ffffff !important;
+        }
+    }
 </style>
 
 <div class="row hr-compact-mobile-page">
@@ -368,6 +452,7 @@
                                 <th>Base Salary</th>
                                 <th>Incentive Amount</th>
                                 <th class="text-center">Actions</th>
+                                <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
@@ -513,6 +598,7 @@
                                         <th class="text-end">Units Sold</th>
                                         <th class="text-end">Total Sale Amount</th>
                                         <th class="text-center">Actions</th>
+                                        <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -534,6 +620,7 @@
                                         <th class="text-end">Qty Sold</th>
                                         <th class="text-end">Bills / Lines</th>
                                         <th class="text-end">Sale Amount</th>
+                                        <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -652,6 +739,90 @@
         background: #082e23 !important;
         border-color: #082e23 !important;
         color: #ffffff !important;
+    }
+    .ip-mobile-expand-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1.5px solid var(--hr-primary, #0b3d2e);
+        background: #ffffff;
+        color: var(--hr-primary-text, #0b3d2e);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .ip-mobile-expand-btn.is-open {
+        background: var(--hr-primary, #0b3d2e);
+        color: #ffffff;
+    }
+    .ip-mobile-detail-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid var(--hr-primary, #0b3d2e);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .ip-mobile-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 5px 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .ip-mobile-detail-row > span:first-child {
+        flex-shrink: 0;
+        color: #64748b;
+    }
+    .ip-mobile-detail-row > span:last-child {
+        text-align: right;
+        word-break: break-word;
+        color: #0f172a;
+        font-weight: 600;
+    }
+    .ip-mobile-detail-row:last-of-type {
+        border-bottom: none;
+    }
+    .ip-mob-actions-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+    }
+    @media (max-width: 767.98px) {
+        #incentiveTable thead th:not(:first-child):not(.mi-mob-details-col),
+        #incentiveTable tbody tr:not(.child) td:not(:first-child):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #posStaffSummaryTable thead th:not(:nth-child(2)):not(.mi-mob-details-col),
+        #posStaffSummaryTable tbody tr:not(.child) td:not(:nth-child(2)):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #posProductTable thead th:not(:nth-child(3)):not(.mi-mob-details-col),
+        #posProductTable tbody tr:not(.child) td:not(:nth-child(3)):not(.mi-mob-details-col) {
+            display: none !important;
+        }
+        #incentiveTable tbody tr.child td,
+        #posStaffSummaryTable tbody tr.child td,
+        #posProductTable tbody tr.child td {
+            display: table-cell !important;
+            padding: 8px 6px !important;
+            background: #ffffff !important;
+        }
     }
 </style>
 <?php $incTypesList = $incentiveTypes ?? ['Sales Target', 'Performance Bonus', 'Attendance Bonus', 'Festival Bonus', 'Other']; ?>
@@ -928,6 +1099,9 @@ $(document).ready(function () {
                                     <i class="mdi mdi-delete"></i>
                                 </button>
                             </td>
+                            <td class="d-md-none text-end mi-mob-details-col">
+                                <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="incentive" data-id="${item.id}" aria-expanded="false">+</button>
+                            </td>
                         </tr>
                     `;
                     $tbody.append(tr);
@@ -1180,6 +1354,9 @@ $(document).ready(function () {
                             ${incentiveBtnHtml}
                         </div>
                     </td>
+                    <td class="d-md-none text-end mi-mob-details-col">
+                        <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="staff" data-id="${st.staff_id}" aria-expanded="false">+</button>
+                    </td>
                 </tr>
             `);
         });
@@ -1198,7 +1375,11 @@ $(document).ready(function () {
         const $prodTbody = $('#posProductTable tbody');
         $prodTbody.empty();
 
-        filteredProducts.forEach(function (row) {
+        window._posFilteredStaffMap = {};
+        filteredStaff.forEach(s => { window._posFilteredStaffMap[s.staff_id] = s; });
+        window._posFilteredProductsList = filteredProducts;
+
+        filteredProducts.forEach(function (row, idx) {
             const matchSub = row.matched_employee_name
                 ? `<br><small class="text-success text-capitalize">${escapeHtml(row.matched_employee_name)}</small>`
                 : '';
@@ -1215,6 +1396,9 @@ $(document).ready(function () {
                     <td class="text-end fw-bold">${Number(row.total_qty || 0).toLocaleString('en-IN')}</td>
                     <td class="text-end">${row.bill_count} / ${row.line_count}</td>
                     <td class="text-end"><span class="incentive-badge-amt">${formatINR(row.total_amount)}</span></td>
+                    <td class="d-md-none text-end mi-mob-details-col">
+                        <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="product" data-idx="${idx}" aria-expanded="false">+</button>
+                    </td>
                 </tr>
             `);
         });
@@ -1887,6 +2071,86 @@ $(document).ready(function () {
                 $btn.prop('disabled', false).html(`<i class="mdi mdi-content-save-outline me-1"></i> ${id ? 'Update Incentive' : 'Save Incentive'}`);
             }
         });
+    });
+    $(document).on('click', '.js-mi-mob-toggle', function () {
+        const $btn = $(this);
+        const tblType = $btn.data('table');
+        const $tr = $btn.closest('tr');
+        const dt = tblType === 'incentive' ? incentiveDataTable : (tblType === 'staff' ? posStaffSummaryTable : posProductTable);
+        if (!dt) return;
+
+        const row = dt.row($tr);
+        if (row.child.isShown()) {
+            row.child.hide();
+            $tr.removeClass('shown');
+            $btn.removeClass('is-open').attr('aria-expanded', 'false').text('+');
+            return;
+        }
+
+        let html = '';
+        if (tblType === 'incentive') {
+            const item = (window._incentiveRowsMap || {})[$btn.data('id')];
+            if (!item) return;
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Department</span><span>${escapeHtml(item.department_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Month / Year</span><span>${escapeHtml(item.month_year_label)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Type</span><span>${escapeHtml(item.incentive_type)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Percentage</span><span>${Number(item.percentage).toFixed(2)}%</span></div>
+                    <div class="ip-mobile-detail-row"><span>Base Salary</span><span>${formatINR(item.base_salary)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Incentive Amount</span><span class="text-success">${formatINR(item.incentive_amount)}</span></div>
+                    <div class="ip-mob-actions-grid">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-incentive-modal" data-id="${item.id}"><i class="mdi mdi-pencil me-1"></i>Edit</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-incentive" data-id="${item.id}"><i class="mdi mdi-delete me-1"></i>Delete</button>
+                    </div>
+                </div>
+            `;
+        } else if (tblType === 'staff') {
+            const st = (window._posFilteredStaffMap || {})[$btn.data('id')];
+            if (!st) return;
+            const addBtn = st.matched_employee_id
+                ? `<button type="button" class="btn btn-sm hr-btnbg js-mob-open-pos-inc" data-staff-id="${st.staff_id}"><i class="mdi mdi-plus-circle-outline me-1"></i>Incentive</button>`
+                : '';
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${st.rank || '-'}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Products Sold</span><span>${st.product_count} Product(s)</span></div>
+                    <div class="ip-mobile-detail-row"><span>Top Product</span><span>${escapeHtml(st.top_product_name || '-')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Bills</span><span>${Number(st.total_bills || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Units Sold</span><span>${Number(st.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Total Sale</span><span class="text-success">${formatINR(st.total_amount)}</span></div>
+                    <div class="ip-mob-actions-grid">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-view-staff-products" data-staff-id="${st.staff_id}"><i class="mdi mdi-eye-outline me-1"></i>Products</button>
+                        ${addBtn}
+                    </div>
+                </div>
+            `;
+        } else {
+            const r = (window._posFilteredProductsList || [])[Number($btn.data('idx'))];
+            if (!r) return;
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${r.rank || '-'}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Employee</span><span>${escapeHtml(r.staff_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Category</span><span>${escapeHtml(r.category_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>SKU</span><span>${escapeHtml(r.sku)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Qty Sold</span><span>${Number(r.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Bills / Lines</span><span>${r.bill_count} / ${r.line_count}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Sale Amount</span><span class="text-success">${formatINR(r.total_amount)}</span></div>
+                </div>
+            `;
+        }
+
+        row.child(html, 'child').show();
+        $tr.addClass('shown');
+        $btn.addClass('is-open').attr('aria-expanded', 'true').html('&minus;');
+    });
+
+    $(document).on('click', '.js-mob-open-pos-inc', function () {
+        const sid = $(this).data('staff-id');
+        $(`#posStaffSummaryTable .js-open-pos-incentive`).filter(function () {
+            return $(this).closest('tr').find(`.btn-view-staff-products[data-staff-id="${sid}"]`).length > 0;
+        }).first().trigger('click');
     });
 });
 </script>
