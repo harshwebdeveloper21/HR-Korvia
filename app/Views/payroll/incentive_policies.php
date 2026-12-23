@@ -2,6 +2,33 @@
 
 <?= $this->section('content') ?>
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 36px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 34px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .ip-stat-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -588,6 +615,33 @@
 <!-- Add / Edit Incentive Policy Modal -->
 <div class="modal fade" id="policyFormModal" tabindex="-1" aria-hidden="true">
     <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 36px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 34px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
         #policyFormModal .form-label,
         #policyFormModal .ip-check-inline,
         #policyFormModal .ip-check-inline span {
@@ -1384,6 +1438,19 @@ $(function () {
             });
         });
     });
+    if (window.jQuery && $.fn.select2) {
+        $('select[name="branch_id"], select[name="role_key"], select[name="is_active"], #role_key, #branch_id, #department_id, #target_basis').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 });
 </script>
 <?= $this->endSection() ?>

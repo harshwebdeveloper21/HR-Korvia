@@ -2124,6 +2124,15 @@
                     }
                 }
             });
+            $('.payroll-form-4col select:not(#payroll_cascade_branch):not(#payroll_cascade_dept):not(#user_id)').each(function () {
+                $(this).select2({
+                    width: '100%',
+                    minimumResultsForSearch: 8,
+                    language: { noResults: function () { return 'No results found'; } }
+                }).on('select2:select', function () {
+                    this.dispatchEvent(new Event('change'));
+                });
+            });
         }
     });
 </script>

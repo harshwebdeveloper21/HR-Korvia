@@ -2,6 +2,33 @@
 <?= $this->section("content") ?>
 <?php $currentYear = (int) date('Y'); ?>
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .incentive-header-bar {
         display: flex;
         flex-wrap: wrap;
@@ -662,6 +689,33 @@
 
 <!-- Add / Edit Incentive Modal -->
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     #incentiveModal .modal-dialog {
         max-width: 780px !important;
         width: calc(100% - 20px) !important;
@@ -2141,6 +2195,99 @@ $(document).ready(function () {
             }
         });
     });
+    $(document).on('click', '.js-mi-mob-toggle', function () {
+        const $btn = $(this);
+        const tblType = $btn.data('table');
+        const $tr = $btn.closest('tr');
+        const dt = tblType === 'incentive' ? incentiveDataTable : (tblType === 'staff' ? posStaffSummaryTable : posProductTable);
+        if (!dt) return;
+
+        const row = dt.row($tr);
+        if (row.child.isShown()) {
+            row.child.hide();
+            $tr.removeClass('shown');
+            $btn.removeClass('is-open').attr('aria-expanded', 'false').text('+');
+            return;
+        }
+
+        let html = '';
+        if (tblType === 'incentive') {
+            const item = (window._incentiveRowsMap || {})[$btn.data('id')];
+            if (!item) return;
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Department</span><span>${escapeHtml(item.department_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Month / Year</span><span>${escapeHtml(item.month_year_label)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Type</span><span>${escapeHtml(item.incentive_type)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Percentage</span><span>${Number(item.percentage).toFixed(2)}%</span></div>
+                    <div class="ip-mobile-detail-row"><span>Base Salary</span><span>${formatINR(item.base_salary)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Incentive Amount</span><span class="text-success">${formatINR(item.incentive_amount)}</span></div>
+                    <div class="ip-mob-actions-grid">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-incentive-modal" data-id="${item.id}"><i class="mdi mdi-pencil me-1"></i>Edit</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-incentive" data-id="${item.id}"><i class="mdi mdi-delete me-1"></i>Delete</button>
+                    </div>
+                </div>
+            `;
+        } else if (tblType === 'staff') {
+            const st = (window._posFilteredStaffMap || {})[$btn.data('id')];
+            if (!st) return;
+            const addBtn = st.matched_employee_id
+                ? `<button type="button" class="btn btn-sm hr-btnbg js-mob-open-pos-inc" data-staff-id="${st.staff_id}"><i class="mdi mdi-plus-circle-outline me-1"></i>Incentive</button>`
+                : '';
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${st.rank || '-'}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Products Sold</span><span>${st.product_count} Product(s)</span></div>
+                    <div class="ip-mobile-detail-row"><span>Top Product</span><span>${escapeHtml(st.top_product_name || '-')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Bills</span><span>${Number(st.total_bills || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Units Sold</span><span>${Number(st.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Total Sale</span><span class="text-success">${formatINR(st.total_amount)}</span></div>
+                    <div class="ip-mob-actions-grid">
+                        <button type="button" class="btn btn-sm btn-outline-primary btn-view-staff-products" data-staff-id="${st.staff_id}"><i class="mdi mdi-eye-outline me-1"></i>Products</button>
+                        ${addBtn}
+                    </div>
+                </div>
+            `;
+        } else {
+            const r = (window._posFilteredProductsList || [])[Number($btn.data('idx'))];
+            if (!r) return;
+            html = `
+                <div class="ip-mobile-detail-box">
+                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${r.rank || '-'}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Employee</span><span>${escapeHtml(r.staff_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Category</span><span>${escapeHtml(r.category_name)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>SKU</span><span>${escapeHtml(r.sku)}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Qty Sold</span><span>${Number(r.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Bills / Lines</span><span>${r.bill_count} / ${r.line_count}</span></div>
+                    <div class="ip-mobile-detail-row"><span>Sale Amount</span><span class="text-success">${formatINR(r.total_amount)}</span></div>
+                </div>
+            `;
+        }
+
+        row.child(html, 'child').show();
+        $tr.addClass('shown');
+        $btn.addClass('is-open').attr('aria-expanded', 'true').html('&minus;');
+    });
+
+    $(document).on('click', '.js-mob-open-pos-inc', function () {
+        const sid = $(this).data('staff-id');
+        $(`#posStaffSummaryTable .js-open-pos-incentive`).filter(function () {
+            return $(this).closest('tr').find(`.btn-view-staff-products[data-staff-id="${sid}"]`).length > 0;
+        }).first().trigger('click');
+    });
+    if (window.jQuery && $.fn.select2) {
+        $('#filter_department, #filter_employee, #filter_year, #filter_month, #pos_branch_id, #pos_staff_filter, #inc_branch_id, #inc_department_id, #inc_employee_id, #inc_type, #inc_month, #inc_year, #inc_pos_branch_id').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 });
 </script>
 <?= $this->endSection() ?>
