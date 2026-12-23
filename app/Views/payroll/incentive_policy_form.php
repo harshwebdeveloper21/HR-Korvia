@@ -28,6 +28,11 @@
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
         margin-bottom: 16px;
     }
+    .ipf-card .form-control:not(textarea),
+    .ipf-card .form-select {
+        height: 38px;
+        font-size: 13.5px;
+    }
     .ipf-card .form-label,
     .ipf-check-inline,
     .ipf-check-inline span {
@@ -222,22 +227,12 @@
 
             <!-- Basic Policy Fields -->
             <div class="row g-3">
-                <div class="col-12 col-md-6">
+                <div class="col-12 col-md-4">
                     <label class="form-label">Policy Name <span class="text-danger">*</span></label>
                     <input type="text" class="form-control" id="policy_name" placeholder="e.g. Sales Executive Incentive Policy - Varachha" value="<?= esc($policyName) ?>" required>
                     <div class="invalid-feedback" id="err_policy_name"></div>
                 </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label">Role / Position <span class="text-danger">*</span></label>
-                    <select class="form-select" id="role_key" required>
-                        <?php foreach ($roleLabels as $rk => $rl): ?>
-                            <option value="<?= esc($rk) ?>" <?= $roleKey === $rk ? 'selected' : '' ?>><?= esc($rl) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <div class="invalid-feedback" id="err_role_key"></div>
-                </div>
-
-                <div class="col-12 col-md-6">
+                <div class="col-12 col-md-4">
                     <label class="form-label">Store / Branch</label>
                     <select class="form-select" id="branch_id">
                         <option value="">All Branches</option>
@@ -248,8 +243,39 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Role / Position <span class="text-danger">*</span></label>
+                    <select class="form-select" id="role_key" required>
+                        <?php
+                            $optsList = $roleOptions ?? [];
+                            if (empty($optsList)) {
+                                foreach ($roleLabels as $rk => $rl) {
+                                    $optsList[] = ['key' => $rk, 'label' => $rl, 'staff_count' => 0];
+                                }
+                            }
+                            $foundSelRole = false;
+                            foreach ($optsList as $ro):
+                                if ((string) $roleKey === (string) $ro['key']) $foundSelRole = true;
+                                $cntTxt = ((int) ($ro['staff_count'] ?? 0)) > 0 ? ' (' . (int) $ro['staff_count'] . ' staff)' : '';
+                        ?>
+                            <option value="<?= esc($ro['key']) ?>" <?= (string) $roleKey === (string) $ro['key'] ? 'selected' : '' ?>>
+                                <?= esc($ro['label'] . $cntTxt) ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <?php if (!$foundSelRole && $roleKey !== ''): ?>
+                            <option value="<?= esc($roleKey) ?>" selected><?= esc($roleLabels[$roleKey] ?? ucwords(str_replace('_', ' ', $roleKey))) ?></option>
+                        <?php endif; ?>
+                    </select>
+                    <div class="invalid-feedback" id="err_role_key"></div>
+                </div>
+
                 <div class="col-12 col-md-6">
-                    <label class="form-label">Target Basis <span class="text-danger">*</span></label>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0">Target Basis <span class="text-danger">*</span></label>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btnManageTargetBasis" style="color: var(--hr-primary-text, #0b3d2e); font-size: 12px; font-weight: 600;">
+                            <i class="mdi mdi-pencil-box-outline me-1"></i>Add / Edit
+                        </button>
+                    </div>
                     <select class="form-select" id="target_basis" required>
                         <?php foreach ($basisLabels as $bk => $bl): ?>
                             <option value="<?= esc($bk) ?>" <?= $basisKey === $bk ? 'selected' : '' ?>><?= esc($bl) ?></option>
@@ -268,18 +294,18 @@
                     <input type="number" step="0.01" min="0" class="form-control" id="max_cap_percent" placeholder="Optional e.g. 0.50" value="<?= esc($maxCap) ?>">
                     <div class="invalid-feedback" id="err_max_cap_percent"></div>
                 </div>
-                <div class="col-12 col-sm-4 col-md-2">
+                <div class="col-12 col-sm-4 col-md-4">
                     <label class="form-label">Min Achievement (%)</label>
                     <input type="number" step="0.01" min="0" class="form-control" id="min_achievement_pct" value="<?= esc($minAch) ?>">
                     <div class="invalid-feedback" id="err_min_achievement_pct"></div>
                 </div>
-                <div class="col-12 col-sm-4 col-md-2">
+                <div class="col-12 col-sm-4 col-md-4">
                     <label class="form-label">Min Gross Margin (%)</label>
                     <input type="number" step="0.01" min="0" class="form-control" id="min_gross_margin_pct" value="<?= esc($minMargin) ?>">
                     <div class="invalid-feedback" id="err_min_gross_margin_pct"></div>
                 </div>
-                <div class="col-12 col-sm-4 col-md-2">
-                    <label class="form-label">Min Google Reviews / Mo</label>
+                <div class="col-12 col-sm-4 col-md-4">
+                    <label class="form-label">Min Google Reviews / Month</label>
                     <input type="number" min="0" class="form-control" id="min_google_reviews" value="<?= esc($minRev) ?>">
                     <div class="invalid-feedback" id="err_min_google_reviews"></div>
                 </div>
@@ -400,12 +426,158 @@
         </div>
     </form>
 </div>
+
+<!-- Add / Edit Target Basis Modal -->
+<div class="modal fade" id="targetBasisModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #ffffff;">
+            <div class="modal-header" style="background: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                <h5 class="modal-title fw-bold text-dark mb-0">Manage Target Basis</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="background: #ffffff;">
+                <input type="hidden" id="tb_id" value="0">
+                <div id="tb_alert" class="alert alert-danger py-2 px-3 d-none" style="font-size: 12.5px;"></div>
+                <div class="d-flex gap-2 mb-3">
+                    <input type="text" class="form-control" id="tb_label" placeholder="Enter Target Basis name (e.g. Store Monthly Net Sales)">
+                    <button type="button" class="btn ipf-btn-primary text-nowrap" id="btnSaveTargetBasis">Save</button>
+                    <button type="button" class="btn ipf-btn-secondary d-none" id="btnCancelTargetBasisEdit">Cancel</button>
+                </div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead style="background: var(--hr-primary-text, #0b3d2e); color: #ffffff;">
+                            <tr>
+                                <th class="text-center" style="width: 45px;">#</th>
+                                <th>Target Basis Name</th>
+                                <th class="text-center" style="width: 95px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="targetBasisTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script>
 $(function () {
     const allDepartments = <?= json_encode(array_map(static fn ($d) => ['id' => (int) $d['id'], 'name' => (string) $d['department_name'], 'branch_id' => !empty($d['branch_id']) ? (int) $d['branch_id'] : 0], $departments), JSON_UNESCAPED_UNICODE) ?>;
+    let targetBasisRows = <?= json_encode($targetBasisRows ?? [], JSON_UNESCAPED_UNICODE) ?>;
+
+    // --- Target Basis Add / Edit / Delete ---
+    const tbModalEl = document.getElementById('targetBasisModal');
+    const tbModal = tbModalEl && window.bootstrap ? new bootstrap.Modal(tbModalEl) : null;
+
+    function renderTargetBasisUI(selectedKey) {
+        const $sel = $('#target_basis');
+        const keepKey = selectedKey || $sel.val() || '';
+        $sel.empty();
+        const $tbody = $('#targetBasisTableBody').empty();
+
+        (targetBasisRows || []).forEach(function (r, idx) {
+            $sel.append($('<option>').val(r.basis_key).text(r.basis_label));
+            $tbody.append(`
+                <tr>
+                    <td class="text-center text-muted">${idx + 1}</td>
+                    <td class="text-dark">${esc(r.basis_label)}</td>
+                    <td class="text-center text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-tb" data-id="${r.id}" data-label="${esc(r.basis_label)}" title="Edit">
+                            <i class="mdi mdi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger js-del-tb" data-id="${r.id}" title="Delete">
+                            <i class="mdi mdi-delete"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+        });
+        if (keepKey && $sel.find(`option[value="${keepKey}"]`).length) {
+            $sel.val(keepKey);
+        }
+    }
+
+    function resetTargetBasisForm() {
+        $('#tb_id').val(0);
+        $('#tb_label').val('');
+        $('#tb_alert').addClass('d-none').text('');
+        $('#btnSaveTargetBasis').text('Save');
+        $('#btnCancelTargetBasisEdit').addClass('d-none');
+    }
+
+    $('#btnManageTargetBasis').on('click', function () {
+        resetTargetBasisForm();
+        renderTargetBasisUI();
+        if (tbModal) tbModal.show();
+        setTimeout(() => $('#tb_label').focus(), 200);
+    });
+
+    $('#btnCancelTargetBasisEdit').on('click', resetTargetBasisForm);
+
+    $(document).on('click', '.js-edit-tb', function () {
+        $('#tb_id').val($(this).data('id'));
+        $('#tb_label').val($(this).attr('data-label') || '');
+        $('#tb_alert').addClass('d-none').text('');
+        $('#btnSaveTargetBasis').text('Update');
+        $('#btnCancelTargetBasisEdit').removeClass('d-none');
+        $('#tb_label').focus();
+    });
+
+    $('#btnSaveTargetBasis').on('click', function () {
+        const label = ($('#tb_label').val() || '').trim();
+        if (!label) {
+            $('#tb_alert').removeClass('d-none').text('Target Basis name is required.');
+            return;
+        }
+        const $btn = $(this).prop('disabled', true);
+        fetch('<?= base_url('api/incentive-policies/target-basis/save') ?>', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ id: Number($('#tb_id').val() || 0), basis_label: label })
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res && res.status === 'success') {
+                    targetBasisRows = res.bases || [];
+                    renderTargetBasisUI(res.selected_key);
+                    resetTargetBasisForm();
+                } else {
+                    $('#tb_alert').removeClass('d-none').text((res && res.message) || 'Failed to save.');
+                }
+            })
+            .catch(() => $('#tb_alert').removeClass('d-none').text('Network error.'))
+            .finally(() => $btn.prop('disabled', false));
+    });
+
+    $(document).on('click', '.js-del-tb', function () {
+        const id = $(this).data('id');
+        Swal.fire({
+            title: 'Delete Target Basis?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Delete',
+            confirmButtonColor: '#dc2626'
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            fetch(`<?= base_url('api/incentive-policies/target-basis/delete') ?>/${id}`, {
+                method: 'DELETE',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            })
+                .then(resp => resp.json())
+                .then(res => {
+                    if (res && res.status === 'success') {
+                        targetBasisRows = res.bases || [];
+                        renderTargetBasisUI();
+                    } else {
+                        $('#tb_alert').removeClass('d-none').text((res && res.message) || 'Cannot delete.');
+                    }
+                });
+        });
+    });
     const initialDeptTargets = <?= json_encode($departmentTargets, JSON_UNESCAPED_UNICODE) ?>;
     const initialSlabs = <?= json_encode($slabs, JSON_UNESCAPED_UNICODE) ?>;
 
@@ -848,30 +1020,43 @@ $(function () {
     }
 
     let defaultsAbortCtrl = null;
-    function fetchBranchDefaults() {
-        // Only auto-populate on Create page (never overwrite an existing policy being edited)
-        if (Number($('#policy_id').val() || 0) > 0) {
-            refreshAllDeptDropdowns();
-            return;
+    function populateDynamicRoles(roles) {
+        if (!Array.isArray(roles) || !roles.length) return;
+        const $sel = $('#role_key');
+        const prevVal = $sel.val() || '';
+        $sel.empty();
+        roles.forEach(function (r) {
+            const cnt = parseInt(r.staff_count || 0, 10) || 0;
+            const txt = cnt > 0 ? `${r.label} (${cnt} staff)` : r.label;
+            $sel.append($('<option>').val(r.key).text(txt));
+        });
+        if (prevVal && $sel.find(`option[value="${prevVal}"]`).length) {
+            $sel.val(prevVal);
         }
+    }
+
+    function fetchBranchDefaults(evt) {
+        const isEditMode = Number($('#policy_id').val() || 0) > 0;
+        const branchChanged = !evt || (evt.target && evt.target.id === 'branch_id');
         const branchId = $('#branch_id').val() || '';
         const roleKey  = $('#role_key').val() || '';
         const $badge   = $('#ipAutoFetchBadge');
 
-        if (!branchId) {
+        if (!branchId && !isEditMode) {
             $('#deptTargetsBody').empty();
             updateDeptTargetsTotals();
             $('#slabBuilderBody').empty();
             $('#individualSlabsCard').addClass('d-none');
             $('#deptPreviewSection').addClass('d-none');
             $badge.addClass('d-none');
-            return;
         }
 
         if (defaultsAbortCtrl) defaultsAbortCtrl.abort();
         defaultsAbortCtrl = new AbortController();
 
-        $badge.removeClass('d-none').text('Loading branch defaults...');
+        if (branchId && !isEditMode) {
+            $badge.removeClass('d-none').text('Loading branch defaults...');
+        }
         const params = new URLSearchParams();
         if (branchId) params.set('branch_id', branchId);
         if (roleKey) params.set('role_key', roleKey);
@@ -885,6 +1070,18 @@ $(function () {
             .then(res => {
                 if (!res || res.status !== 'success') {
                     $badge.addClass('d-none');
+                    return;
+                }
+
+                if (branchChanged && Array.isArray(res.roles)) {
+                    populateDynamicRoles(res.roles);
+                }
+
+                if (isEditMode) {
+                    refreshAllDeptDropdowns();
+                    return;
+                }
+                if (!branchId) {
                     return;
                 }
 
