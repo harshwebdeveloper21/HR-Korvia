@@ -2058,7 +2058,53 @@
 </div>
 
 <style>
-.day-btn.selected { background-color: #E66136; color: #fff; border-color: #E66136; }
+#weeklyOffModal .day-btn {
+  background-color: #ffffff !important;
+  color: var(--hr-primary-text, #0b3d2e) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  transition: all 0.15s ease;
+}
+#weeklyOffModal .day-btn:hover {
+  background-color: #f0fdf4 !important;
+  border-color: var(--hr-primary-text, #0b3d2e) !important;
+  color: var(--hr-primary-text, #0b3d2e) !important;
+}
+#weeklyOffModal .day-btn.selected {
+  background-color: var(--hr-primary-text, #0b3d2e) !important;
+  color: #ffffff !important;
+  border-color: var(--hr-primary-text, #0b3d2e) !important;
+}
+#weeklyOffModal .day-btn[data-day="none"] {
+  background-color: #ffffff !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+#weeklyOffModal .day-btn[data-day="none"]:hover,
+#weeklyOffModal .day-btn[data-day="none"].selected {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+}
+#weeklyOffModal #selectAllEmp {
+  background-color: var(--hr-primary-text, #0b3d2e) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--hr-primary-text, #0b3d2e) !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+}
+#weeklyOffModal #clearAllEmp {
+  background-color: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+}
+#weeklyOffModal #clearAllEmp:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
 .emp-item { display:flex; align-items:center; padding:10px 15px; border-bottom:1px solid #f0f0f0; cursor:pointer; }
 .emp-item:hover { background:#f8f9fa; }
 .emp-item input[type=checkbox] { width:18px; height:18px; margin-right:12px; cursor:pointer; }

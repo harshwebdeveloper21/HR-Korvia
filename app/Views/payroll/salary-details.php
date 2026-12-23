@@ -248,19 +248,19 @@
               ?>
               <input type="month" id="salaryMonth" name="salaryMonth"
                 class="form-control" value="<?= esc($month ?? $lastMonth) ?>"
-                max="<?= $currentMonth ?>" style="width: auto; min-width: 140px;" />
+                max="<?= $currentMonth ?>" style="width: auto; min-width: 140px; height: 38px !important;" />
 
-              <input type="text" id="employeeSearch" class="form-control" placeholder="Search employee name..." style="width: auto; min-width: 180px;">
+              <input type="text" id="employeeSearch" class="form-control" placeholder="Search employee name..." style="width: auto; min-width: 180px; height: 38px !important;">
 
-              <button type="button" id="btnOpenFormulaModal" class="btn btn-formula-details text-nowrap">
+              <button type="button" id="btnOpenFormulaModal" class="btn btn-formula-details text-nowrap d-inline-flex align-items-center justify-content-center" style="height: 38px !important; padding: 0 14px !important; font-size: 13px !important; line-height: 1 !important;">
                 <i class="mdi mdi-file-document-outline iconfontsize me-1"></i> Formula Details
               </button>
 
-              <a href="/payrollview" class="btn hr-btnbg text-nowrap">
+              <a href="/payrollview" class="btn hr-btnbg text-nowrap d-inline-flex align-items-center justify-content-center" style="height: 38px !important; padding: 0 14px !important; font-size: 13px !important; line-height: 1 !important;">
                 <i class="mdi mdi-arrow-left iconfontsize me-1"></i> Back
               </a>
 
-              <button type="submit" form="saveAllForm" class="btn hr-btnbg text-nowrap">
+              <button type="submit" form="saveAllForm" class="btn hr-btnbg text-nowrap d-inline-flex align-items-center justify-content-center" style="height: 38px !important; padding: 0 14px !important; font-size: 13px !important; line-height: 1 !important;">
                 <i class="mdi mdi-content-save-all-outline iconfontsize me-1"></i> Update All
               </button>
             </div>
@@ -273,7 +273,7 @@
         ) ?>" method="post" id="saveAllForm" class="individual-save-form">
           <?= csrf_field() ?>
           <input type="hidden" name="month" value="<?= $month ?>">
-          <div class="table-responsive">
+          <div class="table-responsive" id="salaryTableScrollWrap" style="cursor: grab;">
             <table class="table table-striped slalary-detail" id="payroll-table">
               <thead>
                 <tr>
@@ -1326,6 +1326,40 @@
       }, 600); // Close after 600ms
     }
   });
+
+  // Click-and-drag horizontal scrolling on salary details table
+  (function () {
+    const wrap = document.getElementById('salaryTableScrollWrap');
+    if (!wrap) return;
+    let isDown = false;
+    let startX = 0;
+    let scrollLeft = 0;
+
+    wrap.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      if (e.target.closest('input, textarea, select, button, a, label, .btn, [data-bs-toggle]')) return;
+      isDown = true;
+      startX = e.pageX - wrap.offsetLeft;
+      scrollLeft = wrap.scrollLeft;
+      wrap.style.cursor = 'grabbing';
+      wrap.style.userSelect = 'none';
+    });
+
+    window.addEventListener('mouseup', function () {
+      if (!isDown) return;
+      isDown = false;
+      wrap.style.cursor = 'grab';
+      wrap.style.userSelect = '';
+    });
+
+    wrap.addEventListener('mousemove', function (e) {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - wrap.offsetLeft;
+      const walk = (x - startX) * 1.25;
+      wrap.scrollLeft = scrollLeft - walk;
+    });
+  })();
 
 </script>
 
