@@ -107,6 +107,30 @@
         white-space: nowrap;
         vertical-align: middle;
     }
+    @media (max-width: 767.98px) {
+        #incentivePoliciesTable {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+        #incentivePoliciesTable th,
+        #incentivePoliciesTable td {
+            padding: 10px 8px !important;
+        }
+        #incentivePoliciesTable thead th:last-child,
+        #incentivePoliciesTable tbody td:last-child {
+            width: 78px !important;
+            white-space: nowrap !important;
+            text-align: center !important;
+        }
+        .ip-policy-name-text {
+            max-width: 100% !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+        }
+        #incentivePoliciesTable_wrapper {
+            overflow-x: hidden !important;
+        }
+    }
     .ip-inline-view-btn {
         display: inline-flex;
         align-items: center;

@@ -1,23 +1,23 @@
 <?php $this->extend('layout'); ?>
 <?php $this->section('content'); ?>
 
-<div class="row">
+<div class="row hr-compact-mobile-page">
   <div class="col-12">
     <div class="card mb-4">
       <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
           <div>
             <h4 class="card-title mb-1">
               <i class="mdi mdi-office-building text-primary me-2"></i>
               Assign Branch Manager: <strong><?= htmlspecialchars($branch['name']) ?></strong> (<?= htmlspecialchars($branch['code']) ?>)
             </h4>
-            <p class="text-muted mb-0">Select an employee or manager to assign as the Branch Admin for this branch.</p>
+            <p class="text-muted mb-0 small">Select an employee or manager to assign as the Branch Admin for this branch.</p>
           </div>
-          <div class="d-flex gap-2">
-            <a href="<?= base_url('/branch-managers') ?>" class="btn hr-btnbg">
+          <div class="d-flex flex-wrap gap-2 w-100 w-md-auto" style="width: auto;">
+            <a href="<?= base_url('/branch-managers') ?>" class="btn btn-sm hr-btnbg flex-fill flex-md-grow-0 text-nowrap">
               <i class="mdi mdi-account-group me-1"></i> All Managers
             </a>
-            <a href="<?= base_url('/branches') ?>" class="btn hr-btnbg">
+            <a href="<?= base_url('/branches') ?>" class="btn btn-sm hr-btnbg flex-fill flex-md-grow-0 text-nowrap">
               <i class="mdi mdi-arrow-left me-1"></i> Back
             </a>
           </div>
@@ -60,7 +60,8 @@
           <h5 class="card-title mb-0" style="font-size: 14px;">Select User to Assign as Branch Manager</h5>
         </div>
 
-        <div class="table-responsive">
+        <!-- Desktop Candidates DataTable -->
+        <div class="table-responsive d-none d-md-block">
           <table class="table table-hover" id="candidatesTable">
             <thead class="table-light">
               <tr>
@@ -111,6 +112,53 @@
           </table>
         </div>
 
+        <!-- Mobile Candidates List -->
+        <div class="d-md-none" id="candidatesMobileWrap">
+          <div class="input-group mb-3">
+            <span class="input-group-text"><i class="mdi mdi-magnify"></i></span>
+            <input type="text" id="mobileCandidateSearch" class="form-control" placeholder="Search staff by name, code, email...">
+          </div>
+          <div id="candidatesMobileList">
+            <?php if (empty($candidates)): ?>
+              <div class="text-center text-muted py-4 border rounded bg-light">No eligible staff members found.</div>
+            <?php else: ?>
+              <?php foreach ($candidates as $u): ?>
+                <?php
+                  $isThisManager = !empty($currentManager) && (int)$currentManager['id'] === (int)$u['id'];
+                  $fullName      = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? ''));
+                  $roleLabel     = ucwords(str_replace('_', ' ', $u['role']));
+                  $roleBadge     = 'bg-light text-dark border';
+                  if ($u['role'] === 'branch_admin') $roleBadge = 'bg-primary text-white';
+                  elseif ($u['role'] === 'department_manager') $roleBadge = 'bg-warning text-dark';
+                ?>
+                <div class="border rounded-3 p-3 mb-2 bg-white shadow-sm js-mobile-candidate"
+                     data-search="<?= strtolower(htmlspecialchars($fullName . ' ' . ($u['employee_id'] ?? '') . ' ' . ($u['email'] ?? '') . ' ' . ($u['branch_name'] ?? ''))) ?>">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="min-w-0">
+                      <div class="fw-bold text-dark text-truncate"><?= htmlspecialchars($fullName ?: 'N/A') ?></div>
+                      <?php if (!empty($u['employee_id'])): ?>
+                        <div class="small text-muted"><?= htmlspecialchars($u['employee_id']) ?></div>
+                      <?php endif; ?>
+                    </div>
+                    <span class="badge <?= $roleBadge ?> flex-shrink-0" style="font-size: 11px;"><?= $roleLabel ?></span>
+                  </div>
+                  <div class="small text-muted mb-1 text-truncate"><i class="mdi mdi-email-outline me-1"></i><?= htmlspecialchars($u['email'] ?? '—') ?></div>
+                  <div class="d-flex justify-content-between align-items-center gap-2 pt-2 mt-2 border-top">
+                    <span class="small text-muted"><i class="mdi mdi-office-building-outline me-1"></i><?= htmlspecialchars($u['branch_name'] ?? 'Unassigned') ?></span>
+                    <?php if ($isThisManager): ?>
+                      <span class="text-success fw-bold small"><i class="mdi mdi-check-circle me-1"></i>Current Manager</span>
+                    <?php else: ?>
+                      <button type="button" class="btn btn-sm hr-btnbg text-nowrap" onclick="assignBranchManager(<?= (int)$u['id'] ?>, '<?= addslashes($fullName) ?>')">
+                        <i class="mdi mdi-account-arrow-right me-1"></i>Assign Manager
+                      </button>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -146,6 +194,14 @@ function assignBranchManager(userId, userName) {
     showAlert('Failed to update branch manager.', 'danger');
   });
 }
+
+document.getElementById('mobileCandidateSearch')?.addEventListener('input', function (e) {
+  const q = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.js-mobile-candidate').forEach(card => {
+    const hay = card.getAttribute('data-search') || '';
+    card.style.display = hay.includes(q) ? '' : 'none';
+  });
+});
 
 $(document).ready(function () {
   if ($.fn.DataTable && $('#candidatesTable tbody tr.candidate-row').length) {
