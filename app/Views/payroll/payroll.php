@@ -1028,7 +1028,7 @@
                         $('#tax_deduction').val(payroll.tax_deduction || 0);
                         $('#salary_deduction').val(payroll.salary_deduction || 0);
                         $('#bonuses').val(payroll.bonuses || 0);
-                        $('#incentive_amount').val(payroll.incentive_amount || 0);
+                        $('#incentive_amount').val(Math.round(parseFloat(payroll.incentive_amount) || 0));
                         $('#basic_salary_display').val((parseFloat(payroll.basic_salary) || 0).toFixed(2));
                         $('#hra_display').val((parseFloat(payroll.hra) || 0).toFixed(2));
                         $('#bonus_display').val((parseFloat(payroll.statutory_bonus) || 0).toFixed(2));
@@ -1420,7 +1420,7 @@
                         } else if (triggerSource === 'user_id') {
                             $('#salary_amount').val(data.salary ?? '');
                         }
-                        $('#incentive_amount').val((parseFloat(data.incentive_amount) || 0).toFixed(2));
+                        $('#incentive_amount').val(Math.round(parseFloat(data.incentive_amount) || 0));
                         const immediateGross = parseFloat($('#salary_amount').val()) || 0;
                         if (immediateGross > 0) {
                             const previewNow = applyClientStatutoryPreview(immediateGross);
@@ -1648,8 +1648,8 @@
                     const calculatedTax = parseFloat(data.tax_deduction);
                     const finalTax = isNaN(calculatedTax) ? 0 : calculatedTax;
 
-                    const incentiveAmt = parseFloat(data.incentive_amount) || 0;
-                    $('#incentive_amount').val(incentiveAmt.toFixed(2));
+                    const incentiveAmt = Math.round(parseFloat(data.incentive_amount) || 0);
+                    $('#incentive_amount').val(incentiveAmt);
 
                     const pfEmployee = parseFloat(data.pf_employee) || 0;
                     const pfEmployer = parseFloat(data.pf_employer) || 0;

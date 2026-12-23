@@ -15,23 +15,27 @@
                     </div>
                 </div>
 
-                <form id="directPayrollForm" class="row g-3">
+                <form id="directPayrollForm" class="row g-3" novalidate>
                     <?= csrf_field() ?>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Person Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="person_name" id="dp_person_name" placeholder="Full Name" required>
+                        <input type="text" class="form-control" name="person_name" id="dp_person_name" placeholder="Full Name">
+                        <div class="text-danger small mt-1 dp-err" id="err_person_name"></div>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" name="payment_date" id="dp_payment_date" value="<?= date('Y-m-d') ?>" required>
+                        <input type="date" class="form-control" name="payment_date" id="dp_payment_date" value="<?= date('Y-m-d') ?>">
+                        <div class="text-danger small mt-1 dp-err" id="err_payment_date"></div>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Daily Rate (₹) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" min="0" class="form-control" name="daily_rate" id="dp_daily_rate" placeholder="e.g. 500" required>
+                        <input type="number" step="0.01" min="0" class="form-control" name="daily_rate" id="dp_daily_rate" placeholder="e.g. 500">
+                        <div class="text-danger small mt-1 dp-err" id="err_daily_rate"></div>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Payable Days <span class="text-danger">*</span></label>
-                        <input type="number" step="0.5" min="0.5" class="form-control" name="payable_days" id="dp_payable_days" value="1" required>
+                        <input type="number" step="0.5" min="0.5" class="form-control" name="payable_days" id="dp_payable_days" value="1">
+                        <div class="text-danger small mt-1 dp-err" id="err_payable_days"></div>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Rounded Total (₹)</label>
@@ -58,8 +62,8 @@
                         <label class="form-label fw-semibold">Remarks</label>
                         <input type="text" class="form-control" name="remarks" id="dp_remarks" placeholder="Work description / note">
                     </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn hr-btnbg w-100">
+                    <div class="col-md-2 d-flex align-items-start pt-md-4">
+                        <button type="submit" class="btn hr-btnbg w-100 mt-md-1" id="dpSaveBtn">
                             <i class="mdi mdi-content-save me-1"></i> Save Entry
                         </button>
                     </div>
@@ -102,7 +106,6 @@
                 </div>
             </div>
         </div>
-    </div>
 </div>
 
 <!-- View Direct Payroll Modal -->
@@ -292,21 +295,62 @@
         }
     };
 
+    function clearDpErrors() {
+        document.querySelectorAll('#directPayrollForm .dp-err').forEach(el => el.textContent = '');
+        document.querySelectorAll('#directPayrollForm .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    }
+
+    ['dp_person_name', 'dp_payment_date', 'dp_daily_rate', 'dp_payable_days'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const evt = el.type === 'date' ? 'change' : 'input';
+        el.addEventListener(evt, () => {
+            el.classList.remove('is-invalid');
+            const errEl = document.getElementById('err_' + el.name);
+            if (errEl) errEl.textContent = '';
+        });
+    });
+
     document.getElementById('directPayrollForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        const formData = new FormData(this);
-        const res = await fetch('/api/direct-payroll/save', { method: 'POST', headers: authHeaders, body: formData });
-        const json = await res.json();
-        if (json.status) {
-            this.reset();
-            document.getElementById('dp_payment_date').value = new Date().toISOString().split('T')[0];
-            document.getElementById('dp_payable_days').value = '1';
-            updatePreview();
-            loadList();
-            if (window.Swal) Swal.fire('Saved', json.message, 'success');
-        } else {
-            const msg = json.messages ? Object.values(json.messages).join('\n') : (json.message || 'Validation failed');
-            if (window.Swal) Swal.fire('Error', msg, 'error'); else alert(msg);
+        clearDpErrors();
+        const btn = document.getElementById('dpSaveBtn');
+        if (btn) btn.disabled = true;
+
+        try {
+            const formData = new FormData(this);
+            const res = await fetch('/api/direct-payroll/save', { method: 'POST', headers: authHeaders, body: formData });
+            const json = await res.json();
+            if (json.status) {
+                this.reset();
+                document.getElementById('dp_payment_date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('dp_payable_days').value = '1';
+                updatePreview();
+                loadList();
+                if (window.Swal) Swal.fire({ icon: 'success', title: 'Saved', text: json.message, timer: 1500, showConfirmButton: false });
+            } else {
+                const errs = json.errors || json.messages || null;
+                if (errs && typeof errs === 'object') {
+                    let firstInvalid = null;
+                    Object.entries(errs).forEach(([field, msg]) => {
+                        const input = this.querySelector(`[name="${field}"]`);
+                        const errEl = document.getElementById('err_' + field);
+                        if (input) {
+                            input.classList.add('is-invalid');
+                            if (!firstInvalid) firstInvalid = input;
+                        }
+                        if (errEl) errEl.textContent = msg;
+                    });
+                    if (firstInvalid) firstInvalid.focus();
+                } else {
+                    const msg = json.message || 'Validation failed';
+                    if (window.Swal) Swal.fire('Error', msg, 'error'); else alert(msg);
+                }
+            }
+        } catch (err) {
+            if (window.Swal) Swal.fire('Error', 'Network error. Please try again.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
         }
     });
 

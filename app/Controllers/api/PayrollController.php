@@ -180,7 +180,7 @@ class PayrollController extends ResourceController
 
         return $this->response->setJSON([
             "salary"           => $effectiveSalary,
-            "incentive_amount" => round($incentiveAmount, 2),
+            "incentive_amount" => round($incentiveAmount, 0),
             "tax"              => $company_rules["tax"] ?? 0,
             "salary_above_tax" => $company_rules["salary_above_tax"] ?? 0,
             "acc_number"       => $account["acc_number"] ?? "",
@@ -324,12 +324,12 @@ class PayrollController extends ResourceController
         $data["company_ctc"]                  = isset($data["company_ctc"]) && $data["company_ctc"] !== "" ? (float) $data["company_ctc"] : (float) ($statutory["company_ctc"] ?? 0);
         $data["annual_company_ctc"]           = isset($data["annual_company_ctc"]) && $data["annual_company_ctc"] !== "" ? (float) $data["annual_company_ctc"] : (float) ($statutory["annual_company_ctc"] ?? 0);
 
-        $monthlyIncentive = $this->getEmployeeMonthlyIncentive((int) $data["user_id"], (string) $data["month_year"]);
+        $monthlyIncentive = round($this->getEmployeeMonthlyIncentive((int) $data["user_id"], (string) $data["month_year"]), 0);
         if (!isset($data["incentive_amount"]) || $data["incentive_amount"] === "") {
             $data["incentive_amount"] = $monthlyIncentive;
             $data["net_salary"] = roundSalary((float) $data["net_salary"] + $monthlyIncentive);
         } else {
-            $data["incentive_amount"] = round((float) $data["incentive_amount"], 2);
+            $data["incentive_amount"] = round((float) $data["incentive_amount"], 0);
             $data["net_salary"] = roundSalary((float) $data["net_salary"]);
         }
 
@@ -1305,7 +1305,7 @@ class PayrollController extends ResourceController
                 "salary_group_id" => $statutory['salary_group_id'],
                 "salary_type" => $effectiveType,
                 "comp_off_applied" => round($compOffApplied, 2),
-                "incentive_amount" => round($incentiveAmount, 2),
+                "incentive_amount" => round($incentiveAmount, 0),
                 "net_salary_unrounded" => round($netSalaryRaw, 2),
                 "net_salary" => $netSalary,
                 "pattern" => $rules["saturday_off_pattern"],

@@ -212,6 +212,155 @@ class StaffTransferController extends ResourceController
     }
 
     /**
+     * POST api/staff-transfer/update/(:num)
+     */
+    public function update($id = null)
+    {
+        $user = $this->getAuthedUser();
+        if (!$user) {
+            return $this->respond(['status' => 'error', 'message' => 'Unauthorized'], 401);
+        }
+        if (!$this->canTransfer($user)) {
+            return $this->respond(['status' => 'error', 'message' => 'You do not have permission to edit staff transfers.'], 403);
+        }
+
+        $transferId = (int) $id;
+        $transfer   = $this->transferModel->find($transferId);
+        if (!$transfer) {
+            return $this->respond(['status' => 'error', 'message' => 'Transfer record not found.'], 404);
+        }
+
+        if ($user->role === 'hr') {
+            $hrBranchId = (int) $this->authService->getBranchId();
+            if ((int) $transfer['from_branch_id'] !== $hrBranchId && (int) $transfer['to_branch_id'] !== $hrBranchId) {
+                return $this->respond(['status' => 'error', 'message' => 'You can only edit transfers related to your branch.'], 403);
+            }
+        }
+
+        $data          = $this->request->getJSON(true) ?? $this->request->getPost();
+        $toBranchId    = (int) ($data['to_branch_id'] ?? 0);
+        $effectiveDate = trim((string) ($data['effective_date'] ?? ''));
+        $reason        = trim((string) ($data['reason'] ?? ''));
+        $actorId       = $user->sub ?? $user->id ?? null;
+
+        if (!$toBranchId || $effectiveDate === '') {
+            return $this->respond(['status' => 'error', 'message' => 'Target branch and effective date are required.'], 422);
+        }
+        if ((int) $transfer['from_branch_id'] === $toBranchId) {
+            return $this->respond(['status' => 'error', 'message' => 'Target branch cannot be the same as From Branch.'], 422);
+        }
+        $toBranch = $this->branchModel->find($toBranchId);
+        if (!$toBranch) {
+            return $this->respond(['status' => 'error', 'message' => 'Target branch not found.'], 404);
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+        try {
+            $this->transferModel->update($transferId, [
+                'to_branch_id'   => $toBranchId,
+                'effective_date' => $effectiveDate,
+                'reason'         => $reason,
+            ]);
+
+            $staffId = (int) ($transfer['user_id'] ?? 0);
+            if ($staffId > 0) {
+                $newer = $db->table('staff_transfers')
+                    ->where('user_id', $staffId)
+                    ->where('id >', $transferId)
+                    ->countAllResults();
+                if ($newer === 0) {
+                    $this->userModel->update($staffId, ['branch_id' => $toBranchId]);
+                    try {
+                        (new \App\Services\ChatSyncService())->syncEmployee($staffId, true);
+                    } catch (\Throwable $e) {
+                        log_message('warning', 'Chat sync on transfer update skipped: ' . $e->getMessage());
+                    }
+                }
+            }
+
+            $db->transComplete();
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Transaction failed.');
+            }
+
+            $this->auditLog->log($actorId, 'staff.transfer.update', 'StaffTransfer', $transferId,
+                ['to_branch_id' => $transfer['to_branch_id'], 'effective_date' => $transfer['effective_date']],
+                ['to_branch_id' => $toBranchId, 'effective_date' => $effectiveDate]);
+
+            return $this->respond(['status' => 'success', 'message' => 'Transfer updated successfully.']);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'StaffTransfer::update error: ' . $e->getMessage());
+            return $this->respond(['status' => 'error', 'message' => 'Failed to update transfer.'], 500);
+        }
+    }
+
+    /**
+     * DELETE api/staff-transfer/delete/(:num)
+     */
+    public function delete($id = null)
+    {
+        $user = $this->getAuthedUser();
+        if (!$user) {
+            return $this->respond(['status' => 'error', 'message' => 'Unauthorized'], 401);
+        }
+        if (!$this->canTransfer($user)) {
+            return $this->respond(['status' => 'error', 'message' => 'You do not have permission to delete staff transfers.'], 403);
+        }
+
+        $transferId = (int) $id;
+        $transfer   = $this->transferModel->find($transferId);
+        if (!$transfer) {
+            return $this->respond(['status' => 'error', 'message' => 'Transfer record not found.'], 404);
+        }
+
+        if ($user->role === 'hr') {
+            $hrBranchId = (int) $this->authService->getBranchId();
+            if ((int) $transfer['from_branch_id'] !== $hrBranchId && (int) $transfer['to_branch_id'] !== $hrBranchId) {
+                return $this->respond(['status' => 'error', 'message' => 'You can only delete transfers related to your branch.'], 403);
+            }
+        }
+
+        $actorId = $user->sub ?? $user->id ?? null;
+        $db      = \Config\Database::connect();
+        $db->transStart();
+        try {
+            $staffId      = (int) ($transfer['user_id'] ?? 0);
+            $fromBranchId = (int) ($transfer['from_branch_id'] ?? 0);
+
+            if ($staffId > 0 && $fromBranchId > 0) {
+                $newer = $db->table('staff_transfers')
+                    ->where('user_id', $staffId)
+                    ->where('id >', $transferId)
+                    ->countAllResults();
+                if ($newer === 0) {
+                    $this->userModel->update($staffId, ['branch_id' => $fromBranchId]);
+                    try {
+                        (new \App\Services\ChatSyncService())->syncEmployee($staffId, true);
+                    } catch (\Throwable $e) {
+                        log_message('warning', 'Chat sync on transfer delete skipped: ' . $e->getMessage());
+                    }
+                }
+            }
+
+            $this->transferModel->delete($transferId);
+            $db->transComplete();
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Transaction failed.');
+            }
+
+            $this->auditLog->log($actorId, 'staff.transfer.delete', 'StaffTransfer', $transferId, $transfer, []);
+
+            return $this->respond(['status' => 'success', 'message' => 'Transfer deleted successfully.']);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'StaffTransfer::delete error: ' . $e->getMessage());
+            return $this->respond(['status' => 'error', 'message' => 'Failed to delete transfer.'], 500);
+        }
+    }
+
+    /**
      * GET api/staff-transfer/history?branch_id=X&user_id=Y
      */
     public function history()
