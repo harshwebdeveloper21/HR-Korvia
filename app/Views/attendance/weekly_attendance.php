@@ -1,7 +1,34 @@
 <?= $this->extend('layout'); ?>
 
 <?= $this->section('content'); ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .wa-card { background:#fff; border-radius:14px; border:1px solid #eef2f6; box-shadow:0 2px 10px rgba(15,23,42,.04); padding:16px 18px; margin-bottom:14px; }
     .wa-filter-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
     .wa-select, .wa-month { flex:1 1 180px; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; color:#1e293b; background:#fff; }
@@ -154,6 +181,17 @@ document.addEventListener('DOMContentLoaded', function() {
         `).join('');
         new bootstrap.Modal(document.getElementById('waHistoryModal')).show();
     };
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery && $.fn.select2) {
+        $('#wa-branch, #wa-department, #wa-employee').each(function () {
+            $(this).select2({ width: 'style' }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 });
 </script>
 <?= $this->endSection(); ?>
