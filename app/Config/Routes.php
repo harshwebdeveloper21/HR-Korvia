@@ -18,7 +18,8 @@ use SebastianBergmann\CodeCoverage\Report\Xml\Report;
 $routes->get('/branches',                    'api\BranchController::index',   ['filter' => 'admin_only']);
 $routes->get('/branches/create',             'api\BranchController::create',  ['filter' => 'admin_only']);
 $routes->get('/branches/edit/(:num)',        'api\BranchController::edit/$1', ['filter' => 'admin_only']);
-$routes->get('/branches/assign-hr/(:num)',   'api\BranchController::assignHrPage/$1', ['filter' => 'admin_only']);
+$routes->get('/branches/assign-hr/(:num)',      'api\BranchController::assignHrPage/$1', ['filter' => 'admin_only']);
+$routes->get('/branches/assign-manager/(:num)', 'api\BranchController::assignHrPage/$1', ['filter' => 'admin_only']);
 $routes->get('/branch-managers',             'api\BranchController::managersPage');
 $routes->get('api/branch-managers',          'api\BranchController::getBranchManagers');
 
