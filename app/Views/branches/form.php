@@ -162,5 +162,10 @@ document.getElementById('branchForm').addEventListener('submit', async function(
 });
 
 
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof window.enhanceKorviaSelect === 'function') {
+    window.enhanceKorviaSelect('#status');
+  }
+});
 </script>
 <?php $this->endSection(); ?>
