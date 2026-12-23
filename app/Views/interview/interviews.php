@@ -610,6 +610,11 @@ $(document).ready(function() {
         background-size: 14px 10px !important;
     }
     .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+    @media (max-width: 991.98px) {
+        .content-wrapper { padding-left: 12px !important; padding-right: 12px !important; overflow-x: hidden; }
+        .iv-form-container { margin-left: 0 !important; margin-right: 0 !important; overflow: hidden; }
+        .iv-form-header { padding-left: 16px !important; padding-right: 16px !important; }
+    }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
