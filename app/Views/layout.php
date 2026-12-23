@@ -728,6 +728,41 @@
         }
 
     </style>
+<style>
+    .select2-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+        padding: 6px !important;
+        margin-top: 4px !important;
+        overflow: hidden;
+        z-index: 1060 !important;
+    }
+    .select2-container--default .select2-search--dropdown { padding: 4px 4px 8px !important; }
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #d8e0e8 !important;
+        border-radius: 8px !important;
+        padding: 6px 10px !important;
+        font-size: 13px !important;
+        outline: none !important;
+    }
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: #0b3d2e !important; }
+    .select2-container--default .select2-results__options { max-height: 250px !important; overflow-y: auto !important; }
+    .select2-container--default .select2-results__option {
+        border-radius: 8px;
+        padding: 8px 12px !important;
+        font-size: 13px !important;
+        color: #1e293b;
+    }
+    body .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable,
+    body .select2-container--default .select2-results__option--highlighted[aria-selected],
+    body .select2-container--default .select2-results__option--highlighted,
+    body .select2-container--default .select2-results__option[aria-selected="true"] {
+        background-color: #ecfdf5 !important;
+        color: #0b3d2e !important;
+        font-weight: 600;
+    }
+</style>
 </head>
 
 <body class="with-welcome-text">
