@@ -1,6 +1,33 @@
 <?= $this->extend('layout') ?>
 <?= $this->section('content') ?>
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 32px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 10px !important;
+        padding-right: 32px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.75rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .mla-card {
         border: 0;
         border-radius: 14px;
@@ -646,13 +673,61 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('mlaDepartment').value = '0';
         document.getElementById('mlaSearch').value = '';
         document.getElementById('mlaStatus').value = 'all';
-        loadData();
+        if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
     });
 
     document.getElementById('btnMlaSampleToggle').addEventListener('click', function () {
         sampleMode = !sampleMode;
         this.classList.toggle('is-active', sampleMode);
-        loadData();
+        if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
     });
 
     let activeViewEmpId = null;
@@ -804,14 +879,62 @@ document.addEventListener('DOMContentLoaded', function () {
                 const r = sampleRows.find(x => x.leave_id === lid);
                 if (r) r.status = 'approved';
                 toast('success', 'Leave request approved.');
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 return;
             }
             const res = await fetch(`/api/monthly-leave-absence/approve/${lid}`, { method: 'POST', headers: headers(false), credentials: 'same-origin' });
             const json = await res.json();
             if (res.ok && json.status === 'success') {
                 toast('success', json.message);
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 if (document.getElementById('mlaViewModal').classList.contains('show') && activeViewEmpId) {
                     openViewDetailsModal(activeViewEmpId, activeViewEmpName);
                 }
@@ -833,7 +956,31 @@ document.addEventListener('DOMContentLoaded', function () {
                 const r = sampleRows.find(x => x.leave_id === lid);
                 if (r) { r.status = 'rejected'; r.remarks = ask.value.trim(); }
                 toast('success', 'Leave request rejected.');
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 return;
             }
             const res = await fetch(`/api/monthly-leave-absence/reject/${lid}`, {
@@ -845,7 +992,31 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
             if (res.ok && json.status === 'success') {
                 toast('success', json.message);
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 if (document.getElementById('mlaViewModal').classList.contains('show') && activeViewEmpId) {
                     openViewDetailsModal(activeViewEmpId, activeViewEmpName);
                 }
@@ -864,14 +1035,62 @@ document.addEventListener('DOMContentLoaded', function () {
             if (sampleMode) {
                 sampleRows = sampleRows.filter(x => x.leave_id !== lid);
                 toast('success', 'Leave record deleted.');
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 return;
             }
             const res = await fetch(`/api/monthly-leave-absence/delete/${lid}`, { method: 'DELETE', headers: headers(false), credentials: 'same-origin' });
             const json = await res.json();
             if (res.ok && json.status === 'success') {
                 toast('success', json.message);
-                loadData();
+                if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
                 if (document.getElementById('mlaViewModal').classList.contains('show') && activeViewEmpId) {
                     openViewDetailsModal(activeViewEmpId, activeViewEmpName);
                 }
@@ -914,7 +1133,31 @@ document.addEventListener('DOMContentLoaded', function () {
         if (res.ok && json.status === 'success') {
             toast('success', json.message);
             hideModal('mlaAddModal');
-            loadData();
+            if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
         } else {
             toast('error', json.message || 'Failed to add leave.');
         }
@@ -953,7 +1196,31 @@ document.addEventListener('DOMContentLoaded', function () {
         if (res.ok && json.status === 'success') {
             toast('success', json.message);
             hideModal('mlaEditModal');
-            loadData();
+            if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadData();
             if (document.getElementById('mlaViewModal').classList.contains('show') && activeViewEmpId) {
                 openViewDetailsModal(activeViewEmpId, activeViewEmpName);
             }
@@ -974,6 +1241,30 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     document.getElementById('btnMlaExportPdf').addEventListener('click', () => window.print());
     document.getElementById('btnMlaPrint').addEventListener('click', () => window.print());
+
+    if (window.jQuery && $.fn.select2) {
+        $('#mlaDepartment, #mlaStatus').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+
+        $('#mlaAddEmp, #mlaAddType, #mlaAddStatus, #mlaEditType, #mlaEditStatus').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 
     loadData();
 });
