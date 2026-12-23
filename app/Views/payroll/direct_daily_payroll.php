@@ -254,7 +254,14 @@
 
     document.getElementById('dpPrintAllBtn').addEventListener('click', function () {
         if (!cachedRows.length) {
-            alert('No records to print for this month.');
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'No Records',
+                    text: 'No records to print for this month.',
+                    confirmButtonColor: '#0f4a33'
+                });
+            }
             return;
         }
         const month = document.getElementById('dpFilterMonth').value;
@@ -285,13 +292,24 @@
     });
 
     window.deleteDirectPayroll = async function (id) {
-        if (!confirm('Delete this direct payroll entry?')) return;
+        if (window.Swal) {
+            const confirmRes = await Swal.fire({
+                title: 'Delete Entry?',
+                text: 'Are you sure you want to delete this direct payroll entry?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                confirmButtonColor: '#dc2626'
+            });
+            if (!confirmRes.isConfirmed) return;
+        }
         const res = await fetch('/api/direct-payroll/delete/' + id, { method: 'DELETE', headers: authHeaders });
         const json = await res.json();
         if (json.status) {
             loadList();
+            if (window.Swal) Swal.fire({ icon: 'success', title: 'Deleted', text: json.message || 'Entry deleted.', timer: 1400, showConfirmButton: false });
         } else {
-            alert(json.message || 'Failed to delete');
+            if (window.Swal) Swal.fire({ icon: 'error', title: 'Error', text: json.message || 'Failed to delete.' });
         }
     };
 

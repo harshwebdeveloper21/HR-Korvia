@@ -363,6 +363,8 @@ $routes->get("/incentive-policies/create", "IncentivePolicyController::create");
 $routes->get("/incentive-policies/edit/(:num)", "IncentivePolicyController::edit/$1");
 $routes->get("/incentive-policies/clone/(:num)", "IncentivePolicyController::clone/$1");
 $routes->get("api/incentive-policies/defaults", "IncentivePolicyController::defaults");
+$routes->post("api/incentive-policies/target-basis/save", "IncentivePolicyController::saveTargetBasis");
+$routes->delete("api/incentive-policies/target-basis/delete/(:num)", "IncentivePolicyController::deleteTargetBasis/$1");
 $routes->get("api/incentive-policies/(:num)", "IncentivePolicyController::get/$1");
 $routes->post("api/incentive-policies/save", "IncentivePolicyController::save");
 $routes->post("api/incentive-policies/toggle/(:num)", "IncentivePolicyController::toggleStatus/$1");

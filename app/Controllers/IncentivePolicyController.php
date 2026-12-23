@@ -90,8 +90,8 @@ class IncentivePolicyController extends BaseController
             'branches'       => $branches,
             'departments'    => $departments,
             'filters'        => $filters,
-            'roleLabels'     => self::ROLE_LABELS,
-            'basisLabels'    => self::BASIS_LABELS,
+            'roleLabels'     => $this->getAllRoleLabelsMap(),
+            'basisLabels'    => $this->getTargetBasisMap(),
             'totalPolicies'  => $totalPolicies,
             'activePolicies' => $activePolicies,
         ]);
@@ -167,10 +167,250 @@ class IncentivePolicyController extends BaseController
         return $this->renderPolicyForm($policy, $slabs, $deptTargets, true);
     }
 
+    private function slugifyRoleKey(string $label): string
+    {
+        $slug = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '_', $label)));
+        return trim($slug, '_');
+    }
+
+    /**
+     * Build dynamic Role / Position options from active employees' designations & roles
+     * (filtered by branch when provided), merged with standard policy roles.
+     */
+    private function getDynamicRoleOptions(?int $branchId = null): array
+    {
+        $db      = \Config\Database::connect();
+        $options = []; // key => ['key' => ..., 'label' => ..., 'staff_count' => int]
+
+        // 1. Active employee designations for this branch (or all branches)
+        if ($db->tableExists('users') && $db->tableExists('user_info') && $db->tableExists('designation')) {
+            $b = $db->table('users u')
+                ->select('d.designation_name, COUNT(DISTINCT u.id) AS cnt', false)
+                ->join('user_info ui', 'ui.user_id = u.id', 'inner')
+                ->join('designation d', 'd.id = ui.designation_id', 'inner')
+                ->where('u.is_deleted', 0)
+                ->where('u.role !=', 'admin')
+                ->groupStart()
+                    ->where('LOWER(COALESCE(ui.status, "active"))', 'active')
+                    ->orWhere('ui.status', '')
+                    ->orWhere('ui.status IS NULL', null, false)
+                ->groupEnd()
+                ->where("TRIM(COALESCE(d.designation_name, '')) !=", '');
+
+            if ($branchId !== null) {
+                $b->where('u.branch_id', $branchId);
+            }
+
+            $rows = $b->groupBy('d.id, d.designation_name')->orderBy('d.designation_name', 'ASC')->get()->getResultArray();
+            foreach ($rows as $r) {
+                $label = trim((string) ($r['designation_name'] ?? ''));
+                $key   = $this->slugifyRoleKey($label);
+                if ($key === '') {
+                    continue;
+                }
+                $cnt = (int) ($r['cnt'] ?? 0);
+                if (!isset($options[$key])) {
+                    $options[$key] = ['key' => $key, 'label' => $label, 'staff_count' => $cnt];
+                } else {
+                    $options[$key]['staff_count'] += $cnt;
+                }
+            }
+        }
+
+        // 2. Designations belonging to departments of this branch (even if 0 staff assigned yet)
+        if ($db->tableExists('designation') && $db->tableExists('department')) {
+            $dBuilder = $db->table('designation d')
+                ->select('d.designation_name')
+                ->join('department dep', 'dep.id = d.department_id', 'left')
+                ->where("TRIM(COALESCE(d.designation_name, '')) !=", '')
+                ->orderBy('d.designation_name', 'ASC');
+            if ($branchId !== null) {
+                $dBuilder->where('dep.branch_id', $branchId);
+            }
+            foreach ($dBuilder->get()->getResultArray() as $dr) {
+                $label = trim((string) ($dr['designation_name'] ?? ''));
+                $key   = $this->slugifyRoleKey($label);
+                if ($key !== '' && !isset($options[$key])) {
+                    $options[$key] = ['key' => $key, 'label' => $label, 'staff_count' => 0];
+                }
+            }
+        }
+
+        // 3. Fallback / standard incentive policy roles (so standard templates are always selectable)
+        foreach (self::ROLE_LABELS as $rk => $rl) {
+            if ($rk === 'custom') {
+                continue;
+            }
+            if (!isset($options[$rk])) {
+                $options[$rk] = ['key' => $rk, 'label' => $rl, 'staff_count' => 0];
+            }
+        }
+
+        $options['custom'] = ['key' => 'custom', 'label' => self::ROLE_LABELS['custom'], 'staff_count' => 0];
+
+        return array_values($options);
+    }
+
+    private function getAllRoleLabelsMap(): array
+    {
+        $map = self::ROLE_LABELS;
+        foreach ($this->getDynamicRoleOptions(null) as $opt) {
+            if (!isset($map[$opt['key']])) {
+                $map[$opt['key']] = $opt['label'];
+            }
+        }
+        return $map;
+    }
+
+    private function ensureTargetBasisTable(): \CodeIgniter\Database\BaseConnection
+    {
+        $db = \Config\Database::connect();
+        if (!$db->tableExists('incentive_target_bases')) {
+            $db->query("CREATE TABLE IF NOT EXISTS `incentive_target_bases` (
+                `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+                `basis_key` VARCHAR(100) NOT NULL,
+                `basis_label` VARCHAR(180) NOT NULL,
+                `sort_order` INT(11) NOT NULL DEFAULT 1,
+                `created_at` DATETIME DEFAULT NULL,
+                `updated_at` DATETIME DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_basis_key` (`basis_key`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        }
+        $count = $db->table('incentive_target_bases')->countAllResults();
+        if ($count === 0) {
+            $now = date('Y-m-d H:i:s');
+            $i   = 1;
+            foreach (self::BASIS_LABELS as $bk => $bl) {
+                $db->table('incentive_target_bases')->insert([
+                    'basis_key'   => $bk,
+                    'basis_label' => $bl,
+                    'sort_order'  => $i++,
+                    'created_at'  => $now,
+                    'updated_at'  => $now,
+                ]);
+            }
+        }
+        return $db;
+    }
+
+    private function getTargetBasisRows(): array
+    {
+        try {
+            $db = $this->ensureTargetBasisTable();
+            return $db->table('incentive_target_bases')
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResultArray();
+        } catch (\Throwable $e) {
+            $rows = [];
+            $i    = 1;
+            foreach (self::BASIS_LABELS as $bk => $bl) {
+                $rows[] = ['id' => $i++, 'basis_key' => $bk, 'basis_label' => $bl];
+            }
+            return $rows;
+        }
+    }
+
+    private function getTargetBasisMap(): array
+    {
+        $map = [];
+        foreach ($this->getTargetBasisRows() as $r) {
+            $map[(string) $r['basis_key']] = (string) $r['basis_label'];
+        }
+        return !empty($map) ? $map : self::BASIS_LABELS;
+    }
+
+    /**
+     * POST /api/incentive-policies/target-basis/save
+     */
+    public function saveTargetBasis()
+    {
+        [, $err] = $this->authorizeApi();
+        if ($err) {
+            return $err;
+        }
+
+        $input = $this->request->getJSON(true);
+        if (!is_array($input)) {
+            $input = $this->request->getPost();
+        }
+
+        $id    = (int) ($input['id'] ?? 0);
+        $label = trim((string) ($input['basis_label'] ?? ''));
+
+        if ($label === '') {
+            return $this->response->setStatusCode(422)->setJSON(['status' => 'error', 'message' => 'Target Basis name is required.']);
+        }
+
+        $db  = $this->ensureTargetBasisTable();
+        $now = date('Y-m-d H:i:s');
+
+        if ($id > 0) {
+            $db->table('incentive_target_bases')->where('id', $id)->update([
+                'basis_label' => $label,
+                'updated_at'  => $now,
+            ]);
+            $row      = $db->table('incentive_target_bases')->where('id', $id)->get()->getRowArray();
+            $savedKey = (string) ($row['basis_key'] ?? '');
+        } else {
+            $baseKey = $this->slugifyRoleKey($label);
+            if ($baseKey === '') {
+                $baseKey = 'basis_' . time();
+            }
+            $key    = $baseKey;
+            $suffix = 1;
+            while ($db->table('incentive_target_bases')->where('basis_key', $key)->countAllResults() > 0) {
+                $key = $baseKey . '_' . (++$suffix);
+            }
+            $sortOrder = (int) $db->table('incentive_target_bases')->countAllResults() + 1;
+            $db->table('incentive_target_bases')->insert([
+                'basis_key'   => $key,
+                'basis_label' => $label,
+                'sort_order'  => $sortOrder,
+                'created_at'  => $now,
+                'updated_at'  => $now,
+            ]);
+            $savedKey = $key;
+        }
+
+        return $this->response->setJSON([
+            'status'       => 'success',
+            'message'      => $id > 0 ? 'Target Basis updated.' : 'Target Basis added.',
+            'selected_key' => $savedKey,
+            'bases'        => $this->getTargetBasisRows(),
+        ]);
+    }
+
+    /**
+     * DELETE /api/incentive-policies/target-basis/delete/(:num)
+     */
+    public function deleteTargetBasis($id = null)
+    {
+        [, $err] = $this->authorizeApi();
+        if ($err) {
+            return $err;
+        }
+
+        $db = $this->ensureTargetBasisTable();
+        if ($db->table('incentive_target_bases')->countAllResults() <= 1) {
+            return $this->response->setStatusCode(422)->setJSON(['status' => 'error', 'message' => 'At least one Target Basis must remain.']);
+        }
+        $db->table('incentive_target_bases')->where('id', (int) $id)->delete();
+
+        return $this->response->setJSON([
+            'status'  => 'success',
+            'message' => 'Target Basis removed.',
+            'bases'   => $this->getTargetBasisRows(),
+        ]);
+    }
+
     private function renderPolicyForm(?array $policy, array $slabs, array $deptTargets, bool $isClone)
     {
         $branches    = (new BranchModel())->where('status', 'active')->orderBy('name', 'ASC')->findAll();
         $departments = (new DepartmentModel())->orderBy('department_name', 'ASC')->findAll();
+        $selBranchId = ($policy && !empty($policy['branch_id'])) ? (int) $policy['branch_id'] : null;
 
         return view('payroll/incentive_policy_form', [
             'policy'            => $policy,
@@ -179,8 +419,10 @@ class IncentivePolicyController extends BaseController
             'isClone'           => $isClone,
             'branches'          => $branches,
             'departments'       => $departments,
-            'roleLabels'        => self::ROLE_LABELS,
-            'basisLabels'       => self::BASIS_LABELS,
+            'roleLabels'        => $this->getAllRoleLabelsMap(),
+            'roleOptions'       => $this->getDynamicRoleOptions($selBranchId),
+            'basisLabels'       => $this->getTargetBasisMap(),
+            'targetBasisRows'   => $this->getTargetBasisRows(),
         ]);
     }
 
@@ -299,6 +541,7 @@ class IncentivePolicyController extends BaseController
         return $this->response->setJSON([
             'status'             => 'success',
             'source_policy_name' => $matchedPolicy['policy_name'] ?? null,
+            'roles'              => $this->getDynamicRoleOptions($branchId),
             'department_targets' => $deptTargets,
             'slabs'              => $slabs,
             'policy_defaults'    => $matchedPolicy ? [
@@ -432,11 +675,12 @@ class IncentivePolicyController extends BaseController
             $errors['policy_name'] = 'Policy Name must be at least 3 characters.';
         }
 
-        if (!array_key_exists($roleKey, self::ROLE_LABELS)) {
+        $roleKey = $this->slugifyRoleKey($roleKey);
+        if ($roleKey === '' || strlen($roleKey) > 80) {
             $errors['role_key'] = 'Please select a valid Role / Position.';
         }
 
-        if (!array_key_exists($targetBasis, self::BASIS_LABELS)) {
+        if (!array_key_exists($targetBasis, $this->getTargetBasisMap())) {
             $errors['target_basis'] = 'Please select a valid Target Basis.';
         }
 
