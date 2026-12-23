@@ -170,9 +170,9 @@
                     <div class="col-md-3 mb-2 d-flex align-items-end">
                         <div class="w-100">
                             <label class="form-label d-block text-white" style="user-select: none;">&nbsp;</label>
-                            <div class="d-flex gap-2">
-                                <button id="btnFilter" class="btn hr-btnbg text-white flex-grow-1">Apply</button>
-                                <button id="btnClearFilter" class="btn btn-outline-secondary flex-grow-1">Clear</button>
+                            <div class="d-flex gap-2 align-items-center">
+                                <button id="btnFilter" class="btn hr-btnbg text-white d-inline-flex align-items-center justify-content-center" style="flex: 1 1 0; height: 38px; padding: 0 14px; line-height: 1;">Apply</button>
+                                <button id="btnClearFilter" class="btn btn-outline-secondary text-dark d-inline-flex align-items-center justify-content-center" style="flex: 1 1 0; height: 38px; padding: 0 14px; line-height: 1;">Clear</button>
                             </div>
                         </div>
                     </div>
@@ -191,6 +191,7 @@
                                 <th>Transferred By</th>
                                 <th>Transferred On</th>
                                 <th>Status</th>
+                                <th class="text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody id="transfers-Table-Body">
@@ -260,6 +261,54 @@
                         <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn hr-btnbg" id="transferBtn">
                             <i class="mdi mdi-swap-horizontal me-1"></i>Transfer Staff
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Transfer Modal -->
+<div class="modal fade" id="editTransferModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #ffffff;">
+            <div class="modal-header" style="background: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                <h5 class="modal-title fw-bold text-dark mb-0">Edit Staff Transfer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="background: #ffffff;">
+                <form id="editTransferForm">
+                    <input type="hidden" id="editTransferId" value="0">
+                    <div class="mb-3">
+                        <label class="form-label text-dark">Employee</label>
+                        <input type="text" id="editEmployeeDisplay" class="form-control bg-light" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-dark">From Branch</label>
+                        <input type="text" id="editFromBranchDisplay" class="form-control bg-light" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editToBranchSelect" class="form-label text-dark">Transfer To Branch <span class="text-danger">*</span></label>
+                        <select id="editToBranchSelect" class="form-select" required>
+                            <option value="">Select target branch</option>
+                            <?php foreach ($branches as $b): ?>
+                                <option value="<?= $b['id'] ?>"><?= htmlspecialchars($b['name']) ?> (<?= $b['code'] ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editEffectiveDate" class="form-label text-dark">Effective Date <span class="text-danger">*</span></label>
+                        <input type="date" id="editEffectiveDate" class="form-control" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="editReason" class="form-label text-dark">Reason (optional)</label>
+                        <textarea id="editReason" class="form-control" rows="2" placeholder="Reason for transfer..."></textarea>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn hr-btnbg" id="editTransferBtn">
+                            <i class="mdi mdi-content-save-outline me-1"></i> Update Transfer
                         </button>
                     </div>
                 </form>
@@ -372,6 +421,21 @@ $(document).ready(function() {
                         return `<span class="badge bg-success">Completed</span>`;
                     }
                     return `<span class="badge bg-secondary">${data}</span>`;
+                }
+            },
+            {
+                "data": null,
+                "orderable": false,
+                "className": "text-center text-nowrap",
+                "render": function(data, type, row) {
+                    return `
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-transfer" data-id="${row.id}" title="Edit Transfer">
+                            <i class="mdi mdi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger js-delete-transfer" data-id="${row.id}" title="Delete Transfer">
+                            <i class="mdi mdi-delete"></i>
+                        </button>
+                    `;
                 }
             }
         ],
@@ -513,5 +577,134 @@ function escHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+$(document).on('click', '.js-edit-transfer', function () {
+    const rowData = table.row($(this).closest('tr')).data();
+    if (!rowData) return;
+
+    const empName = ((rowData.firstname || '') + ' ' + (rowData.lastname || '')).trim() || '-';
+    $('#editTransferId').val(rowData.id);
+    $('#editEmployeeDisplay').val(empName + (rowData.employee_id ? ' (' + rowData.employee_id + ')' : ''));
+    $('#editFromBranchDisplay').val(rowData.from_branch_name || '-');
+    $('#editToBranchSelect option').prop('disabled', false);
+    if (rowData.from_branch_id) {
+        $(`#editToBranchSelect option[value="${rowData.from_branch_id}"]`).prop('disabled', true);
+    }
+    $('#editToBranchSelect').val(rowData.to_branch_id || '');
+    $('#editEffectiveDate').val(rowData.effective_date ? String(rowData.effective_date).substring(0, 10) : '');
+    $('#editReason').val(rowData.reason || '');
+
+    const modal = new bootstrap.Modal(document.getElementById('editTransferModal'));
+    modal.show();
+});
+
+document.getElementById('editTransferForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const id = document.getElementById('editTransferId').value;
+    const btn = document.getElementById('editTransferBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Updating...';
+
+    try {
+        const res = await fetch(`/api/staff-transfer/update/${id}`, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({
+                to_branch_id: document.getElementById('editToBranchSelect').value,
+                effective_date: document.getElementById('editEffectiveDate').value,
+                reason: document.getElementById('editReason').value.trim()
+            })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+            bootstrap.Modal.getInstance(document.getElementById('editTransferModal'))?.hide();
+            Swal.fire({ icon: 'success', title: 'Updated', text: data.message || 'Transfer updated.', timer: 1600, showConfirmButton: false });
+            table.ajax.reload(null, false);
+        } else {
+            Swal.fire({ icon: 'error', title: 'Update Failed', text: data.message || 'Unable to update transfer.' });
+        }
+    } catch {
+        Swal.fire({ icon: 'error', title: 'Network Error', text: 'Failed to update transfer.' });
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="mdi mdi-content-save-outline me-1"></i> Update Transfer';
+});
+
+$(document).on('click', '.js-delete-transfer', function () {
+    const id = $(this).data('id');
+    Swal.fire({
+        title: 'Delete Transfer?',
+        text: 'This will remove the transfer record and revert the employee branch if this was their latest transfer.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Delete',
+        confirmButtonColor: '#dc2626'
+    }).then(async function (result) {
+        if (!result.isConfirmed) return;
+        try {
+            const res = await fetch(`/api/staff-transfer/delete/${id}`, {
+                method: 'DELETE',
+                headers: headers
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                Swal.fire({ icon: 'success', title: 'Deleted', text: data.message || 'Transfer deleted.', timer: 1500, showConfirmButton: false });
+                table.ajax.reload(null, false);
+            } else {
+                Swal.fire({ icon: 'error', title: 'Delete Failed', text: data.message || 'Unable to delete transfer.' });
+            }
+        } catch {
+            Swal.fire({ icon: 'error', title: 'Network Error', text: 'Failed to delete transfer.' });
+        }
+    });
+});
 </script>
+<!-- Edit Transfer Modal -->
+<div class="modal fade" id="editTransferModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: #ffffff;">
+            <div class="modal-header" style="background: #ffffff; border-bottom: 1px solid #e2e8f0;">
+                <h5 class="modal-title fw-bold text-dark mb-0">Edit Staff Transfer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="background: #ffffff;">
+                <form id="editTransferForm">
+                    <input type="hidden" id="editTransferId" value="0">
+                    <div class="mb-3">
+                        <label class="form-label text-dark">Employee</label>
+                        <input type="text" id="editEmployeeDisplay" class="form-control bg-light" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-dark">From Branch</label>
+                        <input type="text" id="editFromBranchDisplay" class="form-control bg-light" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editToBranchSelect" class="form-label text-dark">Transfer To Branch <span class="text-danger">*</span></label>
+                        <select id="editToBranchSelect" class="form-select" required>
+                            <option value="">Select target branch</option>
+                            <?php foreach ($branches as $b): ?>
+                                <option value="<?= $b['id'] ?>"><?= htmlspecialchars($b['name']) ?> (<?= $b['code'] ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editEffectiveDate" class="form-label text-dark">Effective Date <span class="text-danger">*</span></label>
+                        <input type="date" id="editEffectiveDate" class="form-control" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="editReason" class="form-label text-dark">Reason (optional)</label>
+                        <textarea id="editReason" class="form-control" rows="2" placeholder="Reason for transfer..."></textarea>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn hr-btnbg" id="editTransferBtn">
+                            <i class="mdi mdi-content-save-outline me-1"></i> Update Transfer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <?php $this->endSection(); ?>

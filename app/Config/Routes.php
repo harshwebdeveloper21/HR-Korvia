@@ -71,6 +71,8 @@ $routes->post('api/branch-rules/store',       'api\BranchRulesController::store'
 // ── Staff Transfers ───────────────────────────────────────────────────────
 $routes->get('/staff-transfer',               'api\StaffTransferController::page');
 $routes->post('api/staff-transfer/initiate',  'api\StaffTransferController::initiate');
+$routes->post('api/staff-transfer/update/(:num)', 'api\StaffTransferController::update/$1');
+$routes->delete('api/staff-transfer/delete/(:num)', 'api\StaffTransferController::delete/$1');
 $routes->get('api/staff-transfer/history',    'api\StaffTransferController::history');
 $routes->get('api/staff-transfer/eligible-staff', 'api\StaffTransferController::eligibleStaff');
 
