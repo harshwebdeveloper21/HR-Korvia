@@ -1,8 +1,8 @@
 <?php $this->extend('layout'); ?>
 <?php $this->section('content'); ?>
 
-<div class="row justify-content-center">
-  <div class="col-lg-10">
+<div class="row">
+  <div class="col-12">
     <div class="card mb-4">
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -55,12 +55,9 @@
           <?php endif; ?>
         </div>
 
-        <!-- Search Candidates -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <!-- Candidates DataTable -->
+        <div class="mb-3">
           <h5 class="card-title mb-0" style="font-size: 14px;">Select User to Assign as Branch Manager</h5>
-          <div style="width: 250px;">
-            <input type="text" id="candidateSearch" class="form-control form-control-sm" placeholder="Search staff by name/email...">
-          </div>
         </div>
 
         <div class="table-responsive">
@@ -150,14 +147,21 @@ function assignBranchManager(userId, userName) {
   });
 }
 
-// Client-side search filter
-document.getElementById('candidateSearch')?.addEventListener('input', function(e) {
-  const query = e.target.value.toLowerCase().trim();
-  document.querySelectorAll('#candidatesTableBody tr.candidate-row').forEach(row => {
-    const name = row.getAttribute('data-name') || '';
-    const email = row.getAttribute('data-email') || '';
-    row.style.display = (name.includes(query) || email.includes(query)) ? '' : 'none';
-  });
+$(document).ready(function () {
+  if ($.fn.DataTable && $('#candidatesTable tbody tr.candidate-row').length) {
+    $('#candidatesTable').DataTable({
+      pageLength: 10,
+      ordering: true,
+      order: [[0, 'asc']],
+      columnDefs: [
+        { orderable: false, targets: [5] }
+      ],
+      language: {
+        search: 'Search:',
+        emptyTable: 'No eligible staff members found.'
+      }
+    });
+  }
 });
 
 function showAlert(msg, type) {
