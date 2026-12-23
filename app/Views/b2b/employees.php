@@ -1,7 +1,70 @@
 <?= $this->extend('layout'); ?>
 <?= $this->section('content'); ?>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 
 <style>
+  #empModal .select2-container { width: 100% !important; }
+  #empModal .select2-container--default .select2-selection--single,
+  .b2b-page .select2-container--default .select2-selection--single {
+    height: 38px !important;
+    border-radius: 6px !important;
+    border-color: #ced4da !important;
+    display: flex;
+    align-items: center;
+  }
+  #empModal .select2-container--default .select2-selection--single .select2-selection__rendered,
+  .b2b-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 36px !important;
+    font-size: 13px;
+    color: #1e293b;
+    padding-left: 12px !important;
+    padding-right: 36px !important;
+  }
+  #empModal .select2-container--default .select2-selection--single .select2-selection__arrow,
+  .b2b-page .select2-container--default .select2-selection--single .select2-selection__arrow {
+    top: 50% !important;
+    transform: translateY(-50%);
+    height: 16px !important;
+    width: 16px !important;
+    right: 0.85rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 14px 10px !important;
+  }
+  #empModal .select2-container--default .select2-selection--single .select2-selection__arrow b,
+  .b2b-page .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+  .select2-dropdown {
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12) !important;
+    padding: 6px !important;
+    margin-top: 4px !important;
+    overflow: hidden;
+  }
+  .select2-container--default .select2-search--dropdown { padding: 4px 4px 8px !important; }
+  .select2-container--default .select2-search--dropdown .select2-search__field {
+    border: 1px solid #d8e0e8;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .select2-container--default .select2-search--dropdown .select2-search__field:focus { border-color: #0b3d2e; }
+  .select2-container--default .select2-results__option {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  body .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable,
+  body .select2-container--default .select2-results__option--highlighted[aria-selected],
+  body .select2-container--default .select2-results__option--highlighted,
+  body .select2-container--default .select2-results__option[aria-selected="true"] {
+    background-color: #ecfdf5 !important;
+    color: #0b3d2e !important;
+    font-weight: 600;
+  }
   .b2b-card {
     border: 1px solid #e6e9ef;
     border-radius: 14px;
@@ -1194,7 +1257,36 @@
   });
 
   if (typeof window.enhanceKorviaSelect === 'function') {
-    window.enhanceKorviaSelect('.b2b-page select, #empModal select, #assignCompanyModal select');
+    window.enhanceKorviaSelect('#assignCompanyModal select');
+  }
+
+  if (window.jQuery && $.fn.select2) {
+    $('#filterBranch, #filterDepartment, #filterDesignation, #filterStatus').each(function () {
+      $(this).select2({
+        width: 'resolve',
+        language: {
+          noResults: function () {
+            return 'No results found';
+          }
+        }
+      }).on('select2:select select2:clear', function () {
+        this.dispatchEvent(new Event('change'));
+      });
+    });
+
+    $('#empModal select').each(function () {
+      $(this).select2({
+        width: '100%',
+        dropdownParent: $('#empModal'),
+        language: {
+          noResults: function () {
+            return 'No results found';
+          }
+        }
+      }).on('select2:select select2:clear', function () {
+        this.dispatchEvent(new Event('change'));
+      });
+    });
   }
 
   loadEmployees();
