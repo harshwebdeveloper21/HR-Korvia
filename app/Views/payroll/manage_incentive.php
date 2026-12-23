@@ -292,89 +292,70 @@
             font-size: 11.5px !important;
         }
     }
-    .ip-mobile-expand-btn {
-        width: 30px;
-        height: 30px;
+    .mi-mobile-expand-btn {
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
-        border: 1.5px solid var(--hr-primary, #0b3d2e);
+        border: 2px solid var(--hr-primary-text, #0b3d2e);
         background: #ffffff;
         color: var(--hr-primary-text, #0b3d2e);
-        font-size: 18px;
         font-weight: 700;
+        font-size: 16px;
         line-height: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         padding: 0;
         cursor: pointer;
-        transition: all 0.15s ease;
     }
-    .ip-mobile-expand-btn.is-open {
-        background: var(--hr-primary, #0b3d2e);
+    .mi-mobile-expand-btn.expanded {
+        background: var(--hr-primary-text, #0b3d2e);
         color: #ffffff;
     }
-    .ip-mobile-detail-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-left: 3px solid var(--hr-primary, #0b3d2e);
-        border-radius: 8px;
-        padding: 10px 12px;
+    .mi-emp-code-pill {
+        display: inline-block;
+        background: #38bdf8;
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 4px;
+        line-height: 1.2;
+    }
+    table.dataTable tbody tr.child,
+    table.dataTable tbody tr.child > td.child {
+        background: #f8fafc !important;
+        padding: 8px 6px !important;
+    }
+    .mi-child-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px !important;
+        padding: 10px 12px !important;
         font-size: 12.5px;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        white-space: normal;
-        overflow-wrap: anywhere;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
-    .ip-mobile-detail-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 5px 0;
-        border-bottom: 1px solid #e2e8f0;
+    .mi-child-card .mi-child-btn {
+        height: 34px !important;
+        padding: 0 14px !important;
+        border-radius: 6px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px;
+        text-decoration: none !important;
     }
-    .ip-mobile-detail-row > span:first-child {
-        flex-shrink: 0;
-        color: #64748b;
+    .mi-child-card .mi-child-btn-edit {
+        background: #ffffff !important;
+        color: #0b3d2e !important;
+        border: 1px solid #0b3d2e !important;
     }
-    .ip-mobile-detail-row > span:last-child {
-        text-align: right;
-        word-break: break-word;
-        color: #0f172a;
-        font-weight: 600;
-    }
-    .ip-mobile-detail-row:last-of-type {
-        border-bottom: none;
-    }
-    .ip-mob-actions-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-top: 10px;
-        padding-top: 8px;
-        border-top: 1px solid #e2e8f0;
-    }
-    @media (max-width: 767.98px) {
-        #incentiveTable thead th:not(:first-child):not(.mi-mob-details-col),
-        #incentiveTable tbody tr:not(.child) td:not(:first-child):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #posStaffSummaryTable thead th:not(:nth-child(2)):not(.mi-mob-details-col),
-        #posStaffSummaryTable tbody tr:not(.child) td:not(:nth-child(2)):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #posProductTable thead th:not(:nth-child(3)):not(.mi-mob-details-col),
-        #posProductTable tbody tr:not(.child) td:not(:nth-child(3)):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #incentiveTable tbody tr.child td,
-        #posStaffSummaryTable tbody tr.child td,
-        #posProductTable tbody tr.child td {
-            display: table-cell !important;
-            padding: 8px 6px !important;
-            background: #ffffff !important;
-        }
+    .mi-child-card .mi-child-btn-del {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1px solid #dc2626 !important;
     }
 </style>
 
@@ -445,14 +426,14 @@
                         <thead>
                             <tr>
                                 <th>Employee</th>
-                                <th>Department</th>
-                                <th>Month/Year</th>
-                                <th>Type</th>
-                                <th>Percentage</th>
-                                <th>Base Salary</th>
-                                <th>Incentive Amount</th>
-                                <th class="text-center">Actions</th>
-                                <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
+                                <th class="d-none d-md-table-cell">Department</th>
+                                <th class="d-none d-md-table-cell">Month/Year</th>
+                                <th class="d-none d-md-table-cell">Type</th>
+                                <th class="d-none d-md-table-cell">Percentage</th>
+                                <th class="d-none d-md-table-cell">Base Salary</th>
+                                <th class="d-none d-md-table-cell">Incentive Amount</th>
+                                <th class="d-none d-md-table-cell text-center">Actions</th>
+                                <th class="d-md-none text-end" style="width: 72px;">Details</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
@@ -591,14 +572,14 @@
                             <table id="posStaffSummaryTable" data-no-action-menu="1" class="table table-hover align-middle w-100">
                                 <thead>
                                     <tr>
-                                        <th>#</th>
+                                        <th class="d-none d-md-table-cell">#</th>
                                         <th>Employee (POS / HR Match)</th>
-                                        <th>Products Sold &amp; Top Product</th>
-                                        <th class="text-end">Bills</th>
-                                        <th class="text-end">Units Sold</th>
-                                        <th class="text-end">Total Sale Amount</th>
-                                        <th class="text-center">Actions</th>
-                                        <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
+                                        <th class="d-none d-md-table-cell">Products Sold &amp; Top Product</th>
+                                        <th class="d-none d-md-table-cell text-end">Bills</th>
+                                        <th class="d-none d-md-table-cell text-end">Units Sold</th>
+                                        <th class="d-none d-md-table-cell text-end">Total Sale Amount</th>
+                                        <th class="d-none d-md-table-cell text-center">Actions</th>
+                                        <th class="d-md-none text-end" style="width: 72px;">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -612,15 +593,15 @@
                             <table id="posProductTable" data-no-action-menu="1" class="table table-hover align-middle w-100">
                                 <thead>
                                     <tr>
-                                        <th>Rank</th>
+                                        <th class="d-none d-md-table-cell">Rank</th>
                                         <th>Employee (Staff)</th>
-                                        <th>Product Name</th>
-                                        <th>Category</th>
-                                        <th>SKU</th>
-                                        <th class="text-end">Qty Sold</th>
-                                        <th class="text-end">Bills / Lines</th>
-                                        <th class="text-end">Sale Amount</th>
-                                        <th class="d-md-none text-end mi-mob-details-col" style="width: 70px;">Details</th>
+                                        <th class="d-none d-md-table-cell">Product Name</th>
+                                        <th class="d-none d-md-table-cell">Category</th>
+                                        <th class="d-none d-md-table-cell">SKU</th>
+                                        <th class="d-none d-md-table-cell text-end">Qty Sold</th>
+                                        <th class="d-none d-md-table-cell text-end">Bills / Lines</th>
+                                        <th class="d-none d-md-table-cell text-end">Sale Amount</th>
+                                        <th class="d-md-none text-end" style="width: 72px;">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -740,89 +721,70 @@
         border-color: #082e23 !important;
         color: #ffffff !important;
     }
-    .ip-mobile-expand-btn {
-        width: 30px;
-        height: 30px;
+    .mi-mobile-expand-btn {
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
-        border: 1.5px solid var(--hr-primary, #0b3d2e);
+        border: 2px solid var(--hr-primary-text, #0b3d2e);
         background: #ffffff;
         color: var(--hr-primary-text, #0b3d2e);
-        font-size: 18px;
         font-weight: 700;
+        font-size: 16px;
         line-height: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         padding: 0;
         cursor: pointer;
-        transition: all 0.15s ease;
     }
-    .ip-mobile-expand-btn.is-open {
-        background: var(--hr-primary, #0b3d2e);
+    .mi-mobile-expand-btn.expanded {
+        background: var(--hr-primary-text, #0b3d2e);
         color: #ffffff;
     }
-    .ip-mobile-detail-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-left: 3px solid var(--hr-primary, #0b3d2e);
-        border-radius: 8px;
-        padding: 10px 12px;
+    .mi-emp-code-pill {
+        display: inline-block;
+        background: #38bdf8;
+        color: #ffffff;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 4px;
+        line-height: 1.2;
+    }
+    table.dataTable tbody tr.child,
+    table.dataTable tbody tr.child > td.child {
+        background: #f8fafc !important;
+        padding: 8px 6px !important;
+    }
+    .mi-child-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px !important;
+        padding: 10px 12px !important;
         font-size: 12.5px;
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        white-space: normal;
-        overflow-wrap: anywhere;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
-    .ip-mobile-detail-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 5px 0;
-        border-bottom: 1px solid #e2e8f0;
+    .mi-child-card .mi-child-btn {
+        height: 34px !important;
+        padding: 0 14px !important;
+        border-radius: 6px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px;
+        text-decoration: none !important;
     }
-    .ip-mobile-detail-row > span:first-child {
-        flex-shrink: 0;
-        color: #64748b;
+    .mi-child-card .mi-child-btn-edit {
+        background: #ffffff !important;
+        color: #0b3d2e !important;
+        border: 1px solid #0b3d2e !important;
     }
-    .ip-mobile-detail-row > span:last-child {
-        text-align: right;
-        word-break: break-word;
-        color: #0f172a;
-        font-weight: 600;
-    }
-    .ip-mobile-detail-row:last-of-type {
-        border-bottom: none;
-    }
-    .ip-mob-actions-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-top: 10px;
-        padding-top: 8px;
-        border-top: 1px solid #e2e8f0;
-    }
-    @media (max-width: 767.98px) {
-        #incentiveTable thead th:not(:first-child):not(.mi-mob-details-col),
-        #incentiveTable tbody tr:not(.child) td:not(:first-child):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #posStaffSummaryTable thead th:not(:nth-child(2)):not(.mi-mob-details-col),
-        #posStaffSummaryTable tbody tr:not(.child) td:not(:nth-child(2)):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #posProductTable thead th:not(:nth-child(3)):not(.mi-mob-details-col),
-        #posProductTable tbody tr:not(.child) td:not(:nth-child(3)):not(.mi-mob-details-col) {
-            display: none !important;
-        }
-        #incentiveTable tbody tr.child td,
-        #posStaffSummaryTable tbody tr.child td,
-        #posProductTable tbody tr.child td {
-            display: table-cell !important;
-            padding: 8px 6px !important;
-            background: #ffffff !important;
-        }
+    .mi-child-card .mi-child-btn-del {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1px solid #dc2626 !important;
     }
 </style>
 <?php $incTypesList = $incentiveTypes ?? ['Sales Target', 'Performance Bonus', 'Attendance Bonus', 'Festival Bonus', 'Other']; ?>
@@ -1080,18 +1042,21 @@ $(document).ready(function () {
                 rows.forEach(function (item) {
                     window._incentiveRowsMap[item.id] = item;
                     const tr = `
-                        <tr>
+                        <tr data-id="${item.id}">
                             <td>
                                 <div class="fw-semibold text-dark">${escapeHtml(item.employee_name)}</div>
-                                <small class="text-muted">${escapeHtml(item.emp_code)}</small>
+                                <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+                                    <span class="mi-emp-code-pill">${escapeHtml(item.emp_code)}</span>
+                                    <span class="d-md-none text-muted small">${escapeHtml(item.department_name)}</span>
+                                </div>
                             </td>
-                            <td>${escapeHtml(item.department_name)}</td>
-                            <td>${escapeHtml(item.month_year_label)}</td>
-                            <td><span class="incentive-type-badge">${escapeHtml(item.incentive_type)}</span></td>
-                            <td>${Number(item.percentage).toFixed(2)}%</td>
-                            <td>${formatINR(item.base_salary)}</td>
-                            <td><span class="incentive-badge-amt">${formatINR(item.incentive_amount)}</span></td>
-                            <td class="text-center text-nowrap">
+                            <td class="d-none d-md-table-cell">${escapeHtml(item.department_name)}</td>
+                            <td class="d-none d-md-table-cell">${escapeHtml(item.month_year_label)}</td>
+                            <td class="d-none d-md-table-cell"><span class="incentive-type-badge">${escapeHtml(item.incentive_type)}</span></td>
+                            <td class="d-none d-md-table-cell">${Number(item.percentage).toFixed(2)}%</td>
+                            <td class="d-none d-md-table-cell">${formatINR(item.base_salary)}</td>
+                            <td class="d-none d-md-table-cell"><span class="incentive-badge-amt">${formatINR(item.incentive_amount)}</span></td>
+                            <td class="d-none d-md-table-cell text-center text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary me-1 btn-edit-incentive-modal" data-id="${item.id}" title="Edit">
                                     <i class="mdi mdi-pencil"></i>
                                 </button>
@@ -1099,8 +1064,8 @@ $(document).ready(function () {
                                     <i class="mdi mdi-delete"></i>
                                 </button>
                             </td>
-                            <td class="d-md-none text-end mi-mob-details-col">
-                                <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="incentive" data-id="${item.id}" aria-expanded="false">+</button>
+                            <td class="d-md-none text-end">
+                                <button type="button" class="mi-mobile-expand-btn js-mi-mobile-expand" data-id="${item.id}" aria-label="Show Details">+</button>
                             </td>
                         </tr>
                     `;
@@ -1121,6 +1086,108 @@ $(document).ready(function () {
 
     loadEmployeesFilter('all');
     loadIncentives();
+
+    $(document).on('click', '.js-pos-staff-expand', function () {
+        if (!posStaffSummaryTable) return;
+        const $btn = $(this);
+        const row = posStaffSummaryTable.row($btn.closest('tr'));
+        const entry = (window._posStaffMap || {})[$btn.data('staff-id')];
+        if (row.child.isShown()) {
+            row.child.hide();
+            $btn.removeClass('expanded').text('+');
+        } else if (entry && entry.st) {
+            const st = entry.st;
+            let incBtn = '';
+            if (st.matched_employee_id) {
+                const remarks = `POS Sales (${entry.fromDate} to ${entry.toDate}): ₹${Number(st.total_amount).toLocaleString('en-IN')} (${st.total_qty} units, ${st.total_bills} bills)`;
+                const qs = $.param({
+                    department_id: st.matched_department_id || 'all',
+                    employee_id: st.matched_employee_id,
+                    incentive_type: 'Sales Target',
+                    month: entry.targetMonth,
+                    year: entry.targetYear,
+                    remarks: remarks
+                });
+                incBtn = `<a href="/addIncentive?${qs}" class="btn btn-sm hr-btnbg mi-child-btn js-open-pos-incentive" data-qs="${escapeHtml(qs)}"><i class="mdi mdi-plus-circle-outline"></i>Incentive</a>`;
+            }
+            const html = `
+                <div class="mi-child-card">
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Rank</span><span class="fw-semibold text-dark">#${entry.rank}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Products Sold</span><span class="fw-semibold text-dark">${st.product_count} Product(s)</span></div>
+                    <div class="py-1 border-bottom"><div class="text-muted">Top Product</div><div class="fw-semibold text-dark text-wrap">${escapeHtml(st.top_product_name || '-')}</div></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Bills</span><span class="fw-semibold text-dark">${Number(st.total_bills || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Units Sold</span><span class="fw-semibold text-dark">${Number(st.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Total Sale</span><span class="incentive-badge-amt">${formatINR(st.total_amount)}</span></div>
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <button type="button" class="btn btn-sm mi-child-btn mi-child-btn-edit btn-view-staff-products" data-staff-id="${st.staff_id}"><i class="mdi mdi-eye-outline"></i>Products</button>
+                        ${incBtn}
+                    </div>
+                </div>
+            `;
+            row.child(html).show();
+            $btn.addClass('expanded').text('−');
+        }
+    });
+
+    $(document).on('click', '.js-pos-prod-expand', function () {
+        if (!posProductTable) return;
+        const $btn = $(this);
+        const row = posProductTable.row($btn.closest('tr'));
+        const item = (window._posProdRows || [])[$btn.data('idx')];
+        if (row.child.isShown()) {
+            row.child.hide();
+            $btn.removeClass('expanded').text('+');
+        } else if (item) {
+            const html = `
+                <div class="mi-child-card">
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Rank</span><span class="fw-semibold text-dark">#${item.rank || '-'}</span></div>
+                    <div class="py-1 border-bottom"><div class="text-muted">Product Name</div><div class="fw-semibold text-dark text-wrap">${escapeHtml(item.product_name)}</div></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Category</span><span class="incentive-type-badge">${escapeHtml(item.category_name)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">SKU</span><code>${escapeHtml(item.sku)}</code></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Qty Sold</span><span class="fw-semibold text-dark">${Number(item.total_qty || 0).toLocaleString('en-IN')}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Bills / Lines</span><span class="fw-semibold text-dark">${item.bill_count} / ${item.line_count}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Sale Amount</span><span class="incentive-badge-amt">${formatINR(item.total_amount)}</span></div>
+                </div>
+            `;
+            row.child(html).show();
+            $btn.addClass('expanded').text('−');
+        }
+    });
+
+    $(document).on('click', '.js-mi-mobile-expand', function () {
+        if (!incentiveDataTable) return;
+        const $btn = $(this);
+        const $tr = $btn.closest('tr');
+        const row = incentiveDataTable.row($tr);
+        const id = $btn.data('id');
+        const item = (window._incentiveRowsMap || {})[id];
+
+        if (row.child.isShown()) {
+            row.child.hide();
+            $btn.removeClass('expanded').text('+');
+        } else if (item) {
+            const detailHtml = `
+                <div class="mi-child-card">
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Department</span><span class="fw-semibold text-dark">${escapeHtml(item.department_name)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Month / Year</span><span class="fw-semibold text-dark">${escapeHtml(item.month_year_label)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Type</span><span class="incentive-type-badge">${escapeHtml(item.incentive_type)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Percentage</span><span class="fw-semibold text-dark">${Number(item.percentage).toFixed(2)}%</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Base Salary</span><span class="fw-semibold text-dark">${formatINR(item.base_salary)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Incentive Amount</span><span class="incentive-badge-amt">${formatINR(item.incentive_amount)}</span></div>
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <button type="button" class="btn btn-sm mi-child-btn mi-child-btn-edit btn-edit-incentive-modal" data-id="${item.id}">
+                            <i class="mdi mdi-pencil"></i>Edit
+                        </button>
+                        <button type="button" class="btn btn-sm mi-child-btn mi-child-btn-del btn-delete-incentive" data-id="${item.id}">
+                            <i class="mdi mdi-delete"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            `;
+            row.child(detailHtml).show();
+            $btn.addClass('expanded').text('−');
+        }
+    });
 
     $('#filter_department').on('change', function () {
         loadEmployeesFilter($(this).val());
@@ -1306,7 +1373,11 @@ $(document).ready(function () {
         const targetMonth = parseInt(toParts[1], 10) || (new Date().getMonth() + 1);
         const fromDateVal = $('#pos_from_date').val() || toDateVal;
 
+        window._posStaffMap = {};
         filteredStaff.forEach(function (st, idx) {
+            const rankNum = st.rank || (idx + 1);
+            window._posStaffMap[st.staff_id] = { st: st, rank: rankNum, fromDate: fromDateVal, toDate: toDateVal, targetYear: targetYear, targetMonth: targetMonth };
+
             const matchBadge = st.matched_employee_id
                 ? `<div class="small text-success fw-semibold mt-1 text-capitalize"><i class="mdi mdi-account-check me-1"></i>HR: ${escapeHtml(st.matched_employee_name)} (${escapeHtml(st.matched_emp_code || '')})</div>`
                 : `<div class="small text-muted mt-1">POS ID #${st.staff_id}</div>`;
@@ -1331,21 +1402,21 @@ $(document).ready(function () {
 
             $staffTbody.append(`
                 <tr>
-                    <td class="fw-bold">${st.rank || (idx + 1)}</td>
+                    <td class="d-none d-md-table-cell fw-bold">${rankNum}</td>
                     <td>
                         <div class="fw-bold text-dark">${escapeHtml(st.staff_name)}</div>
                         ${matchBadge}
                     </td>
-                    <td>
+                    <td class="d-none d-md-table-cell">
                         <div class="fw-semibold text-dark">${st.product_count} Product(s)</div>
                         <small class="text-muted pos-top-product-text" title="${escapeHtml(st.top_product_name)}">
                             Top: ${escapeHtml(st.top_product_name || '-')}
                         </small>
                     </td>
-                    <td class="text-end">${Number(st.total_bills || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-end fw-semibold">${Number(st.total_qty || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-end"><span class="incentive-badge-amt">${formatINR(st.total_amount)}</span></td>
-                    <td class="text-center" data-no-action-menu="1">
+                    <td class="d-none d-md-table-cell text-end">${Number(st.total_bills || 0).toLocaleString('en-IN')}</td>
+                    <td class="d-none d-md-table-cell text-end fw-semibold">${Number(st.total_qty || 0).toLocaleString('en-IN')}</td>
+                    <td class="d-none d-md-table-cell text-end"><span class="incentive-badge-amt">${formatINR(st.total_amount)}</span></td>
+                    <td class="d-none d-md-table-cell text-center" data-no-action-menu="1">
                         <div class="pos-action-group">
                             <button type="button" class="pos-act-btn pos-act-btn-outline btn-view-staff-products"
                                 data-staff-id="${st.staff_id}" title="Products" aria-label="Products" data-tooltip="Products">
@@ -1354,8 +1425,8 @@ $(document).ready(function () {
                             ${incentiveBtnHtml}
                         </div>
                     </td>
-                    <td class="d-md-none text-end mi-mob-details-col">
-                        <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="staff" data-id="${st.staff_id}" aria-expanded="false">+</button>
+                    <td class="d-md-none text-end" data-no-action-menu="1">
+                        <button type="button" class="mi-mobile-expand-btn js-pos-staff-expand" data-staff-id="${st.staff_id}" aria-label="Show Details">+</button>
                     </td>
                 </tr>
             `);
@@ -1375,29 +1446,27 @@ $(document).ready(function () {
         const $prodTbody = $('#posProductTable tbody');
         $prodTbody.empty();
 
-        window._posFilteredStaffMap = {};
-        filteredStaff.forEach(s => { window._posFilteredStaffMap[s.staff_id] = s; });
-        window._posFilteredProductsList = filteredProducts;
-
+        window._posProdRows = filteredProducts;
         filteredProducts.forEach(function (row, idx) {
             const matchSub = row.matched_employee_name
                 ? `<br><small class="text-success text-capitalize">${escapeHtml(row.matched_employee_name)}</small>`
                 : '';
             $prodTbody.append(`
                 <tr>
-                    <td class="fw-bold">#${row.rank || '-'}</td>
+                    <td class="d-none d-md-table-cell fw-bold">#${row.rank || '-'}</td>
                     <td>
                         <span class="fw-semibold text-dark">${escapeHtml(row.staff_name)}</span>
                         ${matchSub}
+                        <div class="d-md-none small text-muted text-truncate" style="max-width: 210px;">${escapeHtml(row.product_name)}</div>
                     </td>
-                    <td class="fw-semibold text-dark pos-product-name-cell">${escapeHtml(row.product_name)}</td>
-                    <td><span class="incentive-type-badge">${escapeHtml(row.category_name)}</span></td>
-                    <td><code>${escapeHtml(row.sku)}</code></td>
-                    <td class="text-end fw-bold">${Number(row.total_qty || 0).toLocaleString('en-IN')}</td>
-                    <td class="text-end">${row.bill_count} / ${row.line_count}</td>
-                    <td class="text-end"><span class="incentive-badge-amt">${formatINR(row.total_amount)}</span></td>
-                    <td class="d-md-none text-end mi-mob-details-col">
-                        <button type="button" class="ip-mobile-expand-btn js-mi-mob-toggle" data-table="product" data-idx="${idx}" aria-expanded="false">+</button>
+                    <td class="d-none d-md-table-cell fw-semibold text-dark pos-product-name-cell">${escapeHtml(row.product_name)}</td>
+                    <td class="d-none d-md-table-cell"><span class="incentive-type-badge">${escapeHtml(row.category_name)}</span></td>
+                    <td class="d-none d-md-table-cell"><code>${escapeHtml(row.sku)}</code></td>
+                    <td class="d-none d-md-table-cell text-end fw-bold">${Number(row.total_qty || 0).toLocaleString('en-IN')}</td>
+                    <td class="d-none d-md-table-cell text-end">${row.bill_count} / ${row.line_count}</td>
+                    <td class="d-none d-md-table-cell text-end"><span class="incentive-badge-amt">${formatINR(row.total_amount)}</span></td>
+                    <td class="d-md-none text-end" data-no-action-menu="1">
+                        <button type="button" class="mi-mobile-expand-btn js-pos-prod-expand" data-idx="${idx}" aria-label="Show Details">+</button>
                     </td>
                 </tr>
             `);
@@ -2071,86 +2140,6 @@ $(document).ready(function () {
                 $btn.prop('disabled', false).html(`<i class="mdi mdi-content-save-outline me-1"></i> ${id ? 'Update Incentive' : 'Save Incentive'}`);
             }
         });
-    });
-    $(document).on('click', '.js-mi-mob-toggle', function () {
-        const $btn = $(this);
-        const tblType = $btn.data('table');
-        const $tr = $btn.closest('tr');
-        const dt = tblType === 'incentive' ? incentiveDataTable : (tblType === 'staff' ? posStaffSummaryTable : posProductTable);
-        if (!dt) return;
-
-        const row = dt.row($tr);
-        if (row.child.isShown()) {
-            row.child.hide();
-            $tr.removeClass('shown');
-            $btn.removeClass('is-open').attr('aria-expanded', 'false').text('+');
-            return;
-        }
-
-        let html = '';
-        if (tblType === 'incentive') {
-            const item = (window._incentiveRowsMap || {})[$btn.data('id')];
-            if (!item) return;
-            html = `
-                <div class="ip-mobile-detail-box">
-                    <div class="ip-mobile-detail-row"><span>Department</span><span>${escapeHtml(item.department_name)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Month / Year</span><span>${escapeHtml(item.month_year_label)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Type</span><span>${escapeHtml(item.incentive_type)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Percentage</span><span>${Number(item.percentage).toFixed(2)}%</span></div>
-                    <div class="ip-mobile-detail-row"><span>Base Salary</span><span>${formatINR(item.base_salary)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Incentive Amount</span><span class="text-success">${formatINR(item.incentive_amount)}</span></div>
-                    <div class="ip-mob-actions-grid">
-                        <button type="button" class="btn btn-sm btn-outline-primary btn-edit-incentive-modal" data-id="${item.id}"><i class="mdi mdi-pencil me-1"></i>Edit</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-incentive" data-id="${item.id}"><i class="mdi mdi-delete me-1"></i>Delete</button>
-                    </div>
-                </div>
-            `;
-        } else if (tblType === 'staff') {
-            const st = (window._posFilteredStaffMap || {})[$btn.data('id')];
-            if (!st) return;
-            const addBtn = st.matched_employee_id
-                ? `<button type="button" class="btn btn-sm hr-btnbg js-mob-open-pos-inc" data-staff-id="${st.staff_id}"><i class="mdi mdi-plus-circle-outline me-1"></i>Incentive</button>`
-                : '';
-            html = `
-                <div class="ip-mobile-detail-box">
-                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${st.rank || '-'}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Products Sold</span><span>${st.product_count} Product(s)</span></div>
-                    <div class="ip-mobile-detail-row"><span>Top Product</span><span>${escapeHtml(st.top_product_name || '-')}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Bills</span><span>${Number(st.total_bills || 0).toLocaleString('en-IN')}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Units Sold</span><span>${Number(st.total_qty || 0).toLocaleString('en-IN')}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Total Sale</span><span class="text-success">${formatINR(st.total_amount)}</span></div>
-                    <div class="ip-mob-actions-grid">
-                        <button type="button" class="btn btn-sm btn-outline-primary btn-view-staff-products" data-staff-id="${st.staff_id}"><i class="mdi mdi-eye-outline me-1"></i>Products</button>
-                        ${addBtn}
-                    </div>
-                </div>
-            `;
-        } else {
-            const r = (window._posFilteredProductsList || [])[Number($btn.data('idx'))];
-            if (!r) return;
-            html = `
-                <div class="ip-mobile-detail-box">
-                    <div class="ip-mobile-detail-row"><span>Rank</span><span>#${r.rank || '-'}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Employee</span><span>${escapeHtml(r.staff_name)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Category</span><span>${escapeHtml(r.category_name)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>SKU</span><span>${escapeHtml(r.sku)}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Qty Sold</span><span>${Number(r.total_qty || 0).toLocaleString('en-IN')}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Bills / Lines</span><span>${r.bill_count} / ${r.line_count}</span></div>
-                    <div class="ip-mobile-detail-row"><span>Sale Amount</span><span class="text-success">${formatINR(r.total_amount)}</span></div>
-                </div>
-            `;
-        }
-
-        row.child(html, 'child').show();
-        $tr.addClass('shown');
-        $btn.addClass('is-open').attr('aria-expanded', 'true').html('&minus;');
-    });
-
-    $(document).on('click', '.js-mob-open-pos-inc', function () {
-        const sid = $(this).data('staff-id');
-        $(`#posStaffSummaryTable .js-open-pos-incentive`).filter(function () {
-            return $(this).closest('tr').find(`.btn-view-staff-products[data-staff-id="${sid}"]`).length > 0;
-        }).first().trigger('click');
     });
 });
 </script>

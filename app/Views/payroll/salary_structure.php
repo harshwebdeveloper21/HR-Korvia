@@ -39,6 +39,65 @@
         margin-bottom: 4px;
         color: #3a4252;
     }
+    .ss-mobile-expand-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid #0f4a33;
+        background: #ffffff;
+        color: #0f4a33;
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        cursor: pointer;
+    }
+    .ss-mobile-expand-btn.expanded {
+        background: #0f4a33;
+        color: #ffffff;
+    }
+    .ss-child-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+    }
+    .ss-child-btn {
+        height: 32px !important;
+        padding: 0 12px !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px;
+    }
+    .ss-child-btn-edit {
+        background: #ffffff !important;
+        color: #0f4a33 !important;
+        border: 1px solid #0f4a33 !important;
+    }
+    .ss-child-btn-del {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1px solid #dc2626 !important;
+    }
+    @media (max-width: 767.98px) {
+        #ssAssumptionsTable {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+        #ssAssumptionsTable thead th:last-child,
+        #ssAssumptionsTable tbody td:last-child {
+            width: 74px !important;
+            text-align: center !important;
+        }
+    }
 </style>
 
 <div class="row hr-compact-mobile-page">
@@ -73,12 +132,13 @@
                         <table class="table table-bordered table-hover align-middle mb-0" id="ssAssumptionsTable">
                             <thead>
                                 <tr class="ss-section-header">
-                                    <th style="width: 50px;" class="text-center">#</th>
+                                    <th style="width: 50px;" class="d-none d-md-table-cell text-center">#</th>
                                     <th style="width: 170px;">COMPONENT</th>
-                                    <th style="width: 165px;">PERCENTAGE (%)</th>
-                                    <th style="width: 175px;">AMOUNT (₹)</th>
-                                    <th>FORMULA / STATUTORY ASSUMPTION</th>
-                                    <th style="width: 105px;" class="text-center">ACTION</th>
+                                    <th style="width: 165px;" class="d-none d-md-table-cell">PERCENTAGE (%)</th>
+                                    <th style="width: 175px;" class="d-none d-md-table-cell">AMOUNT (₹)</th>
+                                    <th class="d-none d-md-table-cell">FORMULA / STATUTORY ASSUMPTION</th>
+                                    <th style="width: 105px;" class="d-none d-md-table-cell text-center">ACTION</th>
+                                    <th class="d-md-none text-center" style="width: 74px;">DETAILS</th>
                                 </tr>
                             </thead>
                             <tbody id="ssAssumptionsList">
@@ -115,13 +175,26 @@
                                             $amtDisplay = ($rk === 'basic_salary' ? 'Min ' : ($rk === 'esic' ? 'Limit ' : '')) . $fmtAmt($pAmt);
                                         }
                                     ?>
-                                    <tr data-id="<?= (int) $item['id'] ?>">
-                                        <td class="text-center fw-semibold text-muted"><?= $idx + 1 ?></td>
-                                        <td class="fw-semibold text-dark"><?= esc($item['title']) ?></td>
-                                        <td class="text-nowrap fw-semibold text-dark"><?= esc($pctDisplay) ?></td>
-                                        <td class="text-nowrap fw-semibold text-dark"><?= esc($amtDisplay) ?></td>
-                                        <td class="text-wrap"><?= esc($item['description']) ?></td>
-                                        <td class="text-center text-nowrap">
+                                    <tr data-id="<?= (int) $item['id'] ?>"
+                                        data-idx="<?= $idx + 1 ?>"
+                                        data-pct="<?= esc($pctDisplay) ?>"
+                                        data-amt="<?= esc($amtDisplay) ?>">
+                                        <td class="d-none d-md-table-cell text-center fw-semibold text-muted"><?= $idx + 1 ?></td>
+                                        <td class="fw-semibold text-dark">
+                                            <div><?= esc($item['title']) ?></div>
+                                            <div class="d-md-none d-flex flex-wrap gap-1 mt-1">
+                                                <?php if ($pctDisplay !== '—'): ?>
+                                                    <span class="badge bg-light text-dark border" style="font-size: 10.5px;"><?= esc($pctDisplay) ?></span>
+                                                <?php endif; ?>
+                                                <?php if ($amtDisplay !== '—'): ?>
+                                                    <span class="badge bg-light text-dark border" style="font-size: 10.5px;"><?= esc($amtDisplay) ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                        <td class="d-none d-md-table-cell text-nowrap fw-semibold text-dark"><?= esc($pctDisplay) ?></td>
+                                        <td class="d-none d-md-table-cell text-nowrap fw-semibold text-dark"><?= esc($amtDisplay) ?></td>
+                                        <td class="d-none d-md-table-cell text-wrap"><?= esc($item['description']) ?></td>
+                                        <td class="d-none d-md-table-cell text-center text-nowrap">
                                             <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-formula"
                                                     data-id="<?= (int) $item['id'] ?>"
                                                     data-rule-key="<?= esc($rk) ?>"
@@ -139,6 +212,9 @@
                                                     data-id="<?= (int) $item['id'] ?>" title="Delete Formula">
                                                 <i class="mdi mdi-delete"></i>
                                             </button>
+                                        </td>
+                                        <td class="d-md-none text-center">
+                                            <button type="button" class="ss-mobile-expand-btn js-ss-mobile-expand" data-id="<?= (int) $item['id'] ?>" aria-label="Show Details">+</button>
                                         </td>
                                     </tr>
                                     <?php endforeach; ?>
@@ -247,63 +323,63 @@
 
 <!-- Add / Edit Formula & Statutory Assumption Modal -->
 <div class="modal fade" id="formulaAssumptionModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="background:#ffffff;">
-            <form id="formulaAssumptionForm">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold mb-0" id="formulaModalTitle">Add Formula &amp; Assumption</h5>
+            <form id="formulaAssumptionForm" novalidate>
+                <div class="modal-header py-2 py-md-3">
+                    <h5 class="modal-title fw-bold mb-0" id="formulaModalTitle" style="font-size: 16px;">Add Formula &amp; Assumption</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body py-2 py-md-3">
                     <input type="hidden" id="fa_id" value="0">
                     <input type="hidden" id="fa_rule_key" value="custom">
                     <div id="fa_alert" class="alert alert-danger py-2 px-3 d-none" style="font-size: 12.5px;"></div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-8">
-                            <label for="fa_title" class="form-label" style="font-weight: 400; color: #334155;">Title <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="fa_title" placeholder="e.g. Basic Salary" required>
+                    <div class="row g-2 mb-2 mb-md-3">
+                        <div class="col-8">
+                            <label for="fa_title" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12.5px;">Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="fa_title" placeholder="e.g. Basic Salary" style="height: 36px;">
                         </div>
-                        <div class="col-md-4">
-                            <label for="fa_sort_order" class="form-label" style="font-weight: 400; color: #334155;">Order</label>
-                            <input type="number" class="form-control" id="fa_sort_order" min="1" value="1">
+                        <div class="col-4">
+                            <label for="fa_sort_order" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12.5px;">Order</label>
+                            <input type="number" class="form-control form-control-sm" id="fa_sort_order" min="1" value="1" style="height: 36px;">
                         </div>
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6" id="fa_primary_pct_wrap">
-                            <label for="fa_primary_pct" id="lbl_fa_primary_pct" class="form-label" style="font-weight: 400; color: #334155;">Percentage (%)</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_pct" placeholder="e.g. 50">
+                    <div class="row g-2 mb-2 mb-md-3">
+                        <div class="col-6" id="fa_primary_pct_wrap">
+                            <label for="fa_primary_pct" id="lbl_fa_primary_pct" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12px;">Percentage (%)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_pct" placeholder="e.g. 50" style="height: 34px;">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
-                        <div class="col-md-6" id="fa_secondary_pct_wrap">
-                            <label for="fa_secondary_pct" id="lbl_fa_secondary_pct" class="form-label" style="font-weight: 400; color: #334155;">Secondary / Employer (%)</label>
-                            <div class="input-group">
-                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_pct" placeholder="e.g. 13">
+                        <div class="col-6" id="fa_secondary_pct_wrap">
+                            <label for="fa_secondary_pct" id="lbl_fa_secondary_pct" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12px;">Secondary (%)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_pct" placeholder="e.g. 13" style="height: 34px;">
                                 <span class="input-group-text">%</span>
                             </div>
                         </div>
-                        <div class="col-md-6" id="fa_primary_amt_wrap">
-                            <label for="fa_primary_amount" id="lbl_fa_primary_amount" class="form-label" style="font-weight: 400; color: #334155;">Amount (₹)</label>
-                            <div class="input-group">
+                        <div class="col-6" id="fa_primary_amt_wrap">
+                            <label for="fa_primary_amount" id="lbl_fa_primary_amount" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12px;">Amount (₹)</label>
+                            <div class="input-group input-group-sm">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_amount" placeholder="e.g. 15000">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_primary_amount" placeholder="e.g. 15000" style="height: 34px;">
                             </div>
                         </div>
-                        <div class="col-md-6" id="fa_secondary_amt_wrap">
-                            <label for="fa_secondary_amount" id="lbl_fa_secondary_amount" class="form-label" style="font-weight: 400; color: #334155;">Threshold / Limit (₹)</label>
-                            <div class="input-group">
+                        <div class="col-6" id="fa_secondary_amt_wrap">
+                            <label for="fa_secondary_amount" id="lbl_fa_secondary_amount" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12px;">Limit (₹)</label>
+                            <div class="input-group input-group-sm">
                                 <span class="input-group-text">₹</span>
-                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_amount" placeholder="e.g. 12000">
+                                <input type="number" step="0.01" min="0" class="form-control js-fa-num" id="fa_secondary_amount" placeholder="e.g. 12000" style="height: 34px;">
                             </div>
                         </div>
                     </div>
                     <div class="mb-0">
-                        <label for="fa_description" class="form-label" style="font-weight: 400; color: #334155;">Formula / Description <span class="text-danger">*</span></label>
-                        <textarea class="form-control" id="fa_description" rows="3" placeholder="e.g. MAX(50% of Gross, ₹15,000)." required></textarea>
+                        <label for="fa_description" class="form-label mb-1" style="font-weight: 400; color: #334155; font-size: 12.5px;">Formula / Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" id="fa_description" rows="2" placeholder="e.g. MAX(50% of Gross, ₹15,000)."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer py-2 d-flex justify-content-end gap-2 flex-nowrap">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-sm hr-btnbg px-4" id="btnSaveFormulaAssumption">
                         <i class="mdi mdi-content-save-outline me-1"></i> Save
@@ -961,13 +1037,19 @@ $(document).ready(function () {
             }
 
             $tbody.append(`
-                <tr data-id="${item.id}">
-                    <td class="text-center fw-semibold text-muted">${idx + 1}</td>
-                    <td class="fw-semibold text-dark">${escapeHtml(item.title)}</td>
-                    <td class="text-nowrap fw-semibold text-dark">${escapeHtml(pctDisplay)}</td>
-                    <td class="text-nowrap fw-semibold text-dark">${escapeHtml(amtDisplay)}</td>
-                    <td class="text-wrap">${escapeHtml(item.description)}</td>
-                    <td class="text-center text-nowrap">
+                <tr data-id="${item.id}" data-idx="${idx + 1}" data-pct="${escapeHtml(pctDisplay)}" data-amt="${escapeHtml(amtDisplay)}">
+                    <td class="d-none d-md-table-cell text-center fw-semibold text-muted">${idx + 1}</td>
+                    <td class="fw-semibold text-dark">
+                        <div>${escapeHtml(item.title)}</div>
+                        <div class="d-md-none d-flex flex-wrap gap-1 mt-1">
+                            ${pctDisplay !== '—' ? `<span class="badge bg-light text-dark border" style="font-size: 10.5px;">${escapeHtml(pctDisplay)}</span>` : ''}
+                            ${amtDisplay !== '—' ? `<span class="badge bg-light text-dark border" style="font-size: 10.5px;">${escapeHtml(amtDisplay)}</span>` : ''}
+                        </div>
+                    </td>
+                    <td class="d-none d-md-table-cell text-nowrap fw-semibold text-dark">${escapeHtml(pctDisplay)}</td>
+                    <td class="d-none d-md-table-cell text-nowrap fw-semibold text-dark">${escapeHtml(amtDisplay)}</td>
+                    <td class="d-none d-md-table-cell text-wrap">${escapeHtml(item.description)}</td>
+                    <td class="d-none d-md-table-cell text-center text-nowrap">
                         <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-formula"
                             data-id="${item.id}" data-rule-key="${escapeHtml(rk)}" data-title="${escapeHtml(item.title)}"
                             data-primary-pct="${pPct ?? ''}" data-secondary-pct="${sPct ?? ''}"
@@ -980,10 +1062,59 @@ $(document).ready(function () {
                             <i class="mdi mdi-delete"></i>
                         </button>
                     </td>
+                    <td class="d-md-none text-center">
+                        <button type="button" class="ss-mobile-expand-btn js-ss-mobile-expand" data-id="${item.id}" aria-label="Show Details">+</button>
+                    </td>
                 </tr>
             `);
         });
     }
+
+    $(document).on('click', '.js-ss-mobile-expand', function () {
+        const $btn = $(this);
+        const $tr = $btn.closest('tr');
+        const $next = $tr.next('.ss-mobile-detail-row');
+        if ($next.length) {
+            $next.remove();
+            $btn.removeClass('expanded').text('+');
+            return;
+        }
+        const $edit = $tr.find('.js-edit-formula');
+        const idx = $tr.attr('data-idx') || '-';
+        const pct = $tr.attr('data-pct') || '—';
+        const amt = $tr.attr('data-amt') || '—';
+        const desc = $edit.attr('data-desc') || '';
+        const id = $tr.attr('data-id');
+
+        const detailRow = `
+            <tr class="ss-mobile-detail-row d-md-none">
+                <td colspan="2" style="background: #f8fafc; padding: 8px 6px;">
+                    <div class="ss-child-card">
+                        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">#</span><span class="fw-semibold text-dark">${escapeHtml(idx)}</span></div>
+                        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Percentage (%)</span><span class="fw-semibold text-dark">${escapeHtml(pct)}</span></div>
+                        <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Amount (₹)</span><span class="fw-semibold text-dark">${escapeHtml(amt)}</span></div>
+                        <div class="py-1 border-bottom"><div class="text-muted">Formula / Description</div><div class="text-dark text-wrap">${escapeHtml(desc)}</div></div>
+                        <div class="d-flex justify-content-end gap-2 pt-2">
+                            <button type="button" class="btn btn-sm ss-child-btn ss-child-btn-edit js-ss-proxy-edit" data-id="${id}"><i class="mdi mdi-pencil"></i>Edit</button>
+                            <button type="button" class="btn btn-sm ss-child-btn ss-child-btn-del js-ss-proxy-del" data-id="${id}"><i class="mdi mdi-delete"></i>Delete</button>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+        $tr.after(detailRow);
+        $btn.addClass('expanded').text('−');
+    });
+
+    $(document).on('click', '.js-ss-proxy-edit', function () {
+        const id = $(this).data('id');
+        $(`#ssAssumptionsList tr[data-id="${id}"] .js-edit-formula`).trigger('click');
+    });
+
+    $(document).on('click', '.js-ss-proxy-del', function () {
+        const id = $(this).data('id');
+        $(`#ssAssumptionsList tr[data-id="${id}"] .js-del-formula`).trigger('click');
+    });
 
     $('#btnAddFormulaAssumption').on('click', function () {
         $('#fa_alert').addClass('d-none').text('');

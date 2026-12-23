@@ -444,6 +444,7 @@ $routes->get("/attendanceReport", "api\AttendanceReportController::create");
 $routes->get("/get-employees", "api\AttendanceController::getEmployees");
 $routes->get("api/getEmployees", "api\LeaveController::getEmployees");
 $routes->get("api/get-leaves", "api\LeaveController::getLeaves");
+$routes->get("api/leave/export", "api\LeaveController::exportExcel");
 $routes->post(
     "api/leave/update/(:num)",
     'api\LeaveController::updateStatus/$1',

@@ -1,5 +1,56 @@
 <?= $this->extend("layout") ?>
 <?= $this->section("content") ?>
+<style>
+    .dp-mobile-expand-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid #0f4a33;
+        background: #ffffff;
+        color: #0f4a33;
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        cursor: pointer;
+    }
+    .dp-mobile-expand-btn.expanded {
+        background: #0f4a33;
+        color: #ffffff;
+    }
+    .dp-child-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+    }
+    .dp-child-btn {
+        height: 32px !important;
+        padding: 0 11px !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px;
+    }
+    @media (max-width: 767.98px) {
+        #directPayrollTable {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+        #directPayrollTable thead th:last-child,
+        #directPayrollTable tbody td:last-child {
+            width: 74px !important;
+            text-align: center !important;
+        }
+    }
+</style>
 
 <div class="container-fluid py-3 hr-compact-mobile-page">
         <div class="card border-0 shadow-sm mb-4">
@@ -86,17 +137,18 @@
                     <table class="table table-striped align-middle" id="directPayrollTable">
                         <thead class="table-dark">
                             <tr>
-                                <th>#</th>
+                                <th class="d-none d-md-table-cell">#</th>
                                 <th>Person Name</th>
-                                <th>Payment Date</th>
-                                <th>Branch</th>
-                                <th>Daily Rate</th>
-                                <th>Payable Days</th>
-                                <th>Calculated</th>
-                                <th>Total (Rounded)</th>
-                                <th>Status</th>
-                                <th>Remarks</th>
-                                <th>Action</th>
+                                <th class="d-none d-md-table-cell">Payment Date</th>
+                                <th class="d-none d-md-table-cell">Branch</th>
+                                <th class="d-none d-md-table-cell">Daily Rate</th>
+                                <th class="d-none d-md-table-cell">Payable Days</th>
+                                <th class="d-none d-md-table-cell">Calculated</th>
+                                <th class="d-none d-md-table-cell">Total (Rounded)</th>
+                                <th class="d-none d-md-table-cell">Status</th>
+                                <th class="d-none d-md-table-cell">Remarks</th>
+                                <th class="d-none d-md-table-cell">Action</th>
+                                <th class="d-md-none text-center" style="width: 74px;">Details</th>
                             </tr>
                         </thead>
                         <tbody id="dpTableBody">
@@ -163,18 +215,24 @@
             return;
         }
         tbody.innerHTML = rows.map((r, i) => `
-            <tr>
-                <td>${i + 1}</td>
-                <td class="fw-semibold">${escHtml(r.person_name)}</td>
-                <td>${escHtml(r.payment_date)}</td>
-                <td>${escHtml(r.branch_name || 'All / Head Office')}</td>
-                <td>₹${parseFloat(r.daily_rate).toFixed(2)}</td>
-                <td>${parseFloat(r.payable_days)}</td>
-                <td>₹${parseFloat(r.calculated_amount).toFixed(2)}</td>
-                <td class="fw-bold text-success">₹${parseFloat(r.total_amount).toLocaleString('en-IN')}</td>
-                <td><span class="badge ${r.payment_status === 'Paid' ? 'bg-success' : 'bg-warning text-dark'}">${escHtml(r.payment_status)}</span></td>
-                <td>${escHtml(r.remarks || '-')}</td>
-                <td class="text-nowrap">
+            <tr data-dp-id="${r.id}">
+                <td class="d-none d-md-table-cell">${i + 1}</td>
+                <td>
+                    <div class="fw-semibold text-dark">${escHtml(r.person_name)}</div>
+                    <div class="d-md-none d-flex align-items-center gap-2 flex-wrap mt-1">
+                        <span class="fw-bold text-success small">₹${parseFloat(r.total_amount).toLocaleString('en-IN')}</span>
+                        <span class="badge ${r.payment_status === 'Paid' ? 'bg-success' : 'bg-warning text-dark'}" style="font-size: 10px;">${escHtml(r.payment_status)}</span>
+                    </div>
+                </td>
+                <td class="d-none d-md-table-cell">${escHtml(r.payment_date)}</td>
+                <td class="d-none d-md-table-cell">${escHtml(r.branch_name || 'All / Head Office')}</td>
+                <td class="d-none d-md-table-cell">₹${parseFloat(r.daily_rate).toFixed(2)}</td>
+                <td class="d-none d-md-table-cell">${parseFloat(r.payable_days)}</td>
+                <td class="d-none d-md-table-cell">₹${parseFloat(r.calculated_amount).toFixed(2)}</td>
+                <td class="d-none d-md-table-cell fw-bold text-success">₹${parseFloat(r.total_amount).toLocaleString('en-IN')}</td>
+                <td class="d-none d-md-table-cell"><span class="badge ${r.payment_status === 'Paid' ? 'bg-success' : 'bg-warning text-dark'}">${escHtml(r.payment_status)}</span></td>
+                <td class="d-none d-md-table-cell">${escHtml(r.remarks || '-')}</td>
+                <td class="d-none d-md-table-cell text-nowrap">
                     <button type="button" class="btn btn-sm btn-outline-primary me-1" title="View" onclick="viewDirectPayroll(${r.id})">
                         <i class="mdi mdi-eye"></i>
                     </button>
@@ -185,9 +243,48 @@
                         <i class="mdi mdi-delete"></i>
                     </button>
                 </td>
+                <td class="d-md-none text-center">
+                    <button type="button" class="dp-mobile-expand-btn js-dp-mobile-expand" onclick="toggleDpMobileRow(this, ${r.id})" aria-label="Show Details">+</button>
+                </td>
             </tr>
         `).join('');
     }
+
+    window.toggleDpMobileRow = function (btn, id) {
+        const tr = btn.closest('tr');
+        const next = tr.nextElementSibling;
+        if (next && next.classList.contains('dp-mobile-detail-row')) {
+            next.remove();
+            btn.classList.remove('expanded');
+            btn.textContent = '+';
+            return;
+        }
+        const r = cachedRows.find(x => Number(x.id) === Number(id));
+        if (!r) return;
+        const detailTr = document.createElement('tr');
+        detailTr.className = 'dp-mobile-detail-row d-md-none';
+        detailTr.innerHTML = `
+            <td colspan="2" style="background: #f8fafc; padding: 8px 6px;">
+                <div class="dp-child-card">
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Payment Date</span><span class="fw-semibold text-dark">${escHtml(r.payment_date)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Branch</span><span class="fw-semibold text-dark">${escHtml(r.branch_name || 'All / Head Office')}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Daily Rate</span><span class="fw-semibold text-dark">₹${parseFloat(r.daily_rate).toFixed(2)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Payable Days</span><span class="fw-semibold text-dark">${parseFloat(r.payable_days)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Calculated</span><span class="fw-semibold text-dark">₹${parseFloat(r.calculated_amount).toFixed(2)}</span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Total (Rounded)</span><span class="fw-bold text-success">₹${parseFloat(r.total_amount).toLocaleString('en-IN')}</span></div>
+                    <div class="py-1 border-bottom"><div class="text-muted">Remarks</div><div class="text-dark text-wrap">${escHtml(r.remarks || '-')}</div></div>
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <button type="button" class="btn btn-sm dp-child-btn" style="background:#ffffff;color:#0f4a33;border:1px solid #0f4a33;" onclick="viewDirectPayroll(${r.id})"><i class="mdi mdi-eye"></i>View</button>
+                        <button type="button" class="btn btn-sm dp-child-btn" style="background:#ffffff;color:#1e293b;border:1px solid #94a3b8;" onclick="printDirectPayroll(${r.id})"><i class="mdi mdi-printer"></i>Print</button>
+                        <button type="button" class="btn btn-sm dp-child-btn" style="background:#dc2626;color:#ffffff;border:1px solid #dc2626;" onclick="deleteDirectPayroll(${r.id})"><i class="mdi mdi-delete"></i>Delete</button>
+                    </div>
+                </div>
+            </td>
+        `;
+        tr.parentNode.insertBefore(detailTr, tr.nextSibling);
+        btn.classList.add('expanded');
+        btn.textContent = '−';
+    };
 
     window.viewDirectPayroll = function (id) {
         const r = cachedRows.find(x => Number(x.id) === Number(id));
