@@ -728,6 +728,7 @@
         }
 
     </style>
+<link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
     .select2-dropdown {
         border: 1px solid #e2e8f0 !important;
@@ -951,6 +952,28 @@
     })();
     </script>
     <script src="<?= base_url('assets/vendors/select2/select2.min.js') ?>"></script>
+    <script>
+        document.addEventListener('scroll', function (e) {
+            if (e && e.target && e.target.nodeType === 1 && (e.target.closest('.select2-container') || e.target.closest('.hr-select-menu'))) return;
+            document.querySelectorAll('.hr-select-wrap.open').forEach(function (wrap) {
+                wrap.classList.remove('open');
+            });
+            if (!document.querySelector('.select2-container--open')) return;
+            if (window.jQuery && $.fn.select2) {
+                $('.select2-hidden-accessible').each(function () {
+                    try {
+                        var inst = $(this).data('select2');
+                        if (inst && typeof inst.isOpen === 'function' && inst.isOpen()) {
+                            $(this).select2('close');
+                        }
+                    } catch (err) {}
+                });
+            }
+            if (document.querySelector('.select2-container--open')) {
+                document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+            }
+        }, true);
+    </script>
     <?= $this->renderSection('scripts'); ?>
 <?php
     $appBasePath = rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/');

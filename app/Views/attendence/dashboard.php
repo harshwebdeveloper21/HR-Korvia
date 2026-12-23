@@ -685,6 +685,18 @@
                 this.dispatchEvent(new Event('change'));
             });
         });
+
+        document.addEventListener('scroll', function (e) {
+            if ($(e.target).closest('.select2-container').length) return;
+            $('.select2-hidden-accessible').each(function () {
+                try {
+                    var inst = $(this).data('select2');
+                    if (inst && typeof inst.isOpen === 'function' && inst.isOpen()) {
+                        $(this).select2('close');
+                    }
+                } catch (err) {}
+            });
+        }, true);
     }
 </script>
 
