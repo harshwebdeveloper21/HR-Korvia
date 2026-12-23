@@ -65,7 +65,7 @@ function isNavActive($keywords, $uri, $currentUrl) {
             </a>
 
             <!-- 5. More / Menu Toggle -->
-            <a href="javascript:void(0)" class="nav-tab" data-bs-toggle="offcanvas" title="Open Full Menu">
+            <a href="javascript:void(0)" class="nav-tab" data-toggle="offcanvas" title="Open Full Menu">
                 <div class="nav-tab-icon">
                     <i class="mdi mdi-menu"></i>
                 </div>
@@ -149,7 +149,7 @@ function isNavActive($keywords, $uri, $currentUrl) {
             </a>
 
             <!-- 5. More / Menu Toggle -->
-            <a href="javascript:void(0)" class="nav-tab" data-bs-toggle="offcanvas" title="Open Full Menu">
+            <a href="javascript:void(0)" class="nav-tab" data-toggle="offcanvas" title="Open Full Menu">
                 <div class="nav-tab-icon">
                     <i class="mdi mdi-menu"></i>
                 </div>

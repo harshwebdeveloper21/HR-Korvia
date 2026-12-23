@@ -1,6 +1,33 @@
 <?= $this->extend('layout') ?>
 <?= $this->section('content') ?>
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 32px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 10px !important;
+        padding-right: 32px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.75rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .lg-card {
         border: 0;
         border-radius: 14px;
@@ -685,6 +712,21 @@ document.addEventListener('DOMContentLoaded', function () {
             maxCarryInput.disabled = !carryCb.checked;
             if (!carryCb.checked) maxCarryInput.value = '0';
         });
+        if (window.jQuery && $.fn.select2) {
+            setTimeout(() => {
+                const $modal = $(tr).closest('.modal');
+                $(tr).find('.lg-item-type, .lg-item-alloc').each(function () {
+                    $(this).select2({
+                        width: '100%',
+                        dropdownParent: $modal.length ? $modal : $(document.body),
+                        minimumResultsForSearch: 8,
+                        language: { noResults: function () { return 'No results found'; } }
+                    }).on('select2:select', function () {
+                        this.dispatchEvent(new Event('change'));
+                    });
+                });
+            }, 0);
+        }
         tr.querySelector('.btn-remove-item').addEventListener('click', () => {
             tr.remove();
         });
@@ -957,7 +999,28 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             toast('success', json.message || 'Saved successfully.');
             hideModal('leaveGroupModal');
-            loadGroups();
+            if (window.jQuery && $.fn.select2) {
+        $('#lgStatusFilter').select2({
+            width: '100%',
+            minimumResultsForSearch: 8
+        }).on('select2:select', function () {
+            this.dispatchEvent(new Event('change'));
+        });
+
+        $('#lgStatus, #lgCreateBranchFilter, #lgCreateDeptFilter').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadGroups();
         } catch (err) {
             toast('error', 'Request failed while saving Leave Group.');
         } finally {
@@ -1010,7 +1073,28 @@ document.addEventListener('DOMContentLoaded', function () {
             const json = await res.json();
             if (res.ok && json.status === 'success') {
                 toast('success', json.message || 'Leave Group deleted.');
-                loadGroups();
+                if (window.jQuery && $.fn.select2) {
+        $('#lgStatusFilter').select2({
+            width: '100%',
+            minimumResultsForSearch: 8
+        }).on('select2:select', function () {
+            this.dispatchEvent(new Event('change'));
+        });
+
+        $('#lgStatus, #lgCreateBranchFilter, #lgCreateDeptFilter').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadGroups();
             } else {
                 toast('error', json.message || 'Failed to delete Leave Group.');
             }
@@ -1185,7 +1269,28 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             toast('success', json.message || 'Employees assigned successfully.');
             hideModal('assignEmployeesModal');
-            loadGroups();
+            if (window.jQuery && $.fn.select2) {
+        $('#lgStatusFilter').select2({
+            width: '100%',
+            minimumResultsForSearch: 8
+        }).on('select2:select', function () {
+            this.dispatchEvent(new Event('change'));
+        });
+
+        $('#lgStatus, #lgCreateBranchFilter, #lgCreateDeptFilter').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadGroups();
         } catch (err) {
             toast('error', 'Request failed while assigning employees.');
         } finally {
@@ -1270,7 +1375,28 @@ document.addEventListener('DOMContentLoaded', function () {
         if (res.ok && json.status === 'success') {
             toast('success', json.message || 'Employee removed.');
             loadGroupEmployees(groupId);
-            loadGroups();
+            if (window.jQuery && $.fn.select2) {
+        $('#lgStatusFilter').select2({
+            width: '100%',
+            minimumResultsForSearch: 8
+        }).on('select2:select', function () {
+            this.dispatchEvent(new Event('change'));
+        });
+
+        $('#lgStatus, #lgCreateBranchFilter, #lgCreateDeptFilter').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
+
+    loadGroups();
         } else {
             toast('error', json.message || 'Failed to remove employee.');
         }
@@ -1279,6 +1405,27 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('lgSearchInput').addEventListener('input', () => loadGroups());
     document.getElementById('lgStatusFilter').addEventListener('change', () => loadGroups());
     document.getElementById('btnRefreshGroups').addEventListener('click', () => loadGroups());
+
+    if (window.jQuery && $.fn.select2) {
+        $('#lgStatusFilter').select2({
+            width: '100%',
+            minimumResultsForSearch: 8
+        }).on('select2:select', function () {
+            this.dispatchEvent(new Event('change'));
+        });
+
+        $('#lgStatus, #lgCreateBranchFilter, #lgCreateDeptFilter').each(function () {
+            var $modal = $(this).closest('.modal');
+            $(this).select2({
+                width: '100%',
+                dropdownParent: $modal.length ? $modal : $(document.body),
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 
     loadGroups();
 });

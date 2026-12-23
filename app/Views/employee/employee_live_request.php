@@ -3,6 +3,32 @@
 <?= $this->section('content'); ?>
 
 <style>
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 6px !important;
+        border-color: #ced4da !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     #employee-table thead th {
         background-color: #000 !important;
         color: #fff !important;
@@ -458,6 +484,18 @@
     $(document).ready(function () {
         populateFilters();
         fetchLeaves();
+
+        if (window.jQuery && $.fn.select2) {
+            $('#departmentFilter, #employeeFilter').select2({
+                width: 'style',
+                minimumResultsForSearch: 8,
+                language: {
+                    noResults: function () {
+                        return 'No results found';
+                    }
+                }
+            });
+        }
 
         $('#departmentFilter, #employeeFilter').on('change', function () {
             fetchLeaves();

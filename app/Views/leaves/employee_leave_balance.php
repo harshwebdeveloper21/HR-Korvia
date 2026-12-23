@@ -2,6 +2,33 @@
 
 <?= $this->section('content'); ?>
 <style>
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border-radius: 8px !important;
+        border-color: #cbd5e1 !important;
+        display: flex;
+        align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 13px;
+        color: #1e293b;
+        padding-left: 12px !important;
+        padding-right: 34px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 50% !important;
+        transform: translateY(-50%);
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
     .elb-card { background:#fff; border-radius:14px; border:1px solid #eef2f6; box-shadow:0 2px 10px rgba(15,23,42,.04); padding:16px 18px; margin-bottom:14px; }
     .elb-select { border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; font-size:13px; color:#1e293b; background:#fff; width:100%; }
     .elb-btn { background:var(--hr-primary-text,#0b3d2e); color:#fff; border:none; border-radius:8px; padding:9px 22px; font-size:13px; font-weight:700; cursor:pointer; }
@@ -209,6 +236,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('elb-sum-cf').textContent = s.carry_forward ?? 0;
             });
     });
+    if (window.jQuery && $.fn.select2) {
+        $('#elb-branch, #elb-department, #elb-employee, #elb-status, #elb-leavetype, #elb-year').each(function () {
+            $(this).select2({
+                width: '100%',
+                minimumResultsForSearch: 8,
+                language: { noResults: function () { return 'No results found'; } }
+            }).on('select2:select select2:clear', function () {
+                this.dispatchEvent(new Event('change'));
+            });
+        });
+    }
 });
 </script>
 <?= $this->endSection(); ?>

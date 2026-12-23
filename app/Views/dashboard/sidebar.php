@@ -382,7 +382,7 @@ $isEmployee = ($role === 'employee');
 <nav class="sidebar sidebar-offcanvas erp-sidebar" id="sidebar">
   <div class="sidebar-mobile-header justify-content-between align-items-center d-lg-none px-4 py-3" style="border-bottom: 1px solid #f3f3f3; background: #fff;">
     <img src="<?= getCompanyLogo(); ?>" alt="logo" style="max-height: 35px; width: auto; max-width: 150px; object-fit: contain; margin: 0; flex: 0 0 auto;" />
-    <a href="javascript:void(0)" data-bs-toggle="offcanvas" class="text-secondary text-decoration-none" style="width: auto; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;">
+    <a href="javascript:void(0)" data-toggle="offcanvas" class="text-secondary text-decoration-none" style="width: auto; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;">
       <i class="mdi mdi-close fs-3 text-dark"></i>
     </a>
   </div>

@@ -744,7 +744,7 @@ $branchesList = $branchModel->getActiveBranches();
                 <span class="icon-menu text-white"></span>
             </button>
         </div>
-        <button class="navbar-toggler navbar-toggler-right d-lg-none align-self-center p-1 me-2 border-0 bg-transparent text-white" type="button" data-bs-toggle="offcanvas">
+        <button class="navbar-toggler navbar-toggler-right d-lg-none align-self-center p-1 me-2 border-0 bg-transparent text-white" type="button" data-toggle="offcanvas">
             <span class="mdi mdi-menu text-white fs-4"></span>
         </button>
         <div class="d-none d-lg-flex align-items-center">
@@ -2269,6 +2269,10 @@ $branchesList = $branchModel->getActiveBranches();
         if (!$('.sidebar-overlay').length) {
             $('body').append('<div class="sidebar-overlay"></div>');
         }
+
+        $(document).on('click', '[data-toggle="offcanvas"]', function() {
+            $('.sidebar-offcanvas').toggleClass('active');
+        });
 
         // Toggle offcanvas manually
         $(document).on('click', '#mobile_btn', function() {
