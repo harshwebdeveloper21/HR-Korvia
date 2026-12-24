@@ -275,30 +275,63 @@ document.addEventListener('DOMContentLoaded', function() {
     const getBtn    = document.getElementById('aa-get-btn');
     const calBody   = document.getElementById('aa-calendar-body');
 
-    function filterDepartmentsAndEmployees() {
-        const b = branchSel.value;
-        Array.from(deptSel.options).forEach(opt => {
-            if (!opt.value) return;
-            opt.hidden = !!(b && opt.dataset.branch && opt.dataset.branch !== '0' && opt.dataset.branch !== b);
-        });
-        if (deptSel.selectedOptions[0] && deptSel.selectedOptions[0].hidden) {
-            deptSel.value = '';
-        }
+    const allDeptOptions = Array.from(deptSel.options).slice(1).map(opt => ({
+        value: opt.value,
+        text: opt.text,
+        branch: opt.dataset.branch || '0'
+    }));
+    const allEmpOptions = Array.from(empSel.options).slice(1).map(opt => ({
+        value: opt.value,
+        text: opt.text,
+        branch: opt.dataset.branch || '0',
+        dept: opt.dataset.dept || '0'
+    }));
 
-        const d = deptSel.value;
-        Array.from(empSel.options).forEach(opt => {
-            if (!opt.value) return;
-            const matchB = !b || opt.dataset.branch === b;
-            const matchD = !d || opt.dataset.dept === d;
-            opt.hidden = !(matchB && matchD);
+    function rebuildSelectOptions(selectEl, placeholderText, items, prevValue) {
+        selectEl.innerHTML = '';
+        const defOpt = document.createElement('option');
+        defOpt.value = '';
+        defOpt.textContent = placeholderText;
+        selectEl.appendChild(defOpt);
+
+        let keepVal = false;
+        items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.value;
+            opt.textContent = item.text;
+            if (item.branch !== undefined) opt.dataset.branch = item.branch;
+            if (item.dept !== undefined) opt.dataset.dept = item.dept;
+            if (prevValue && String(item.value) === String(prevValue)) {
+                keepVal = true;
+            }
+            selectEl.appendChild(opt);
         });
-        if (empSel.selectedOptions[0] && empSel.selectedOptions[0].hidden) {
-            empSel.value = '';
+        selectEl.value = keepVal ? prevValue : '';
+        if (window.jQuery && $(selectEl).data('select2')) {
+            $(selectEl).trigger('change.select2');
         }
     }
 
-    branchSel.addEventListener('change', filterDepartmentsAndEmployees);
-    deptSel.addEventListener('change', filterDepartmentsAndEmployees);
+    function filterDepartmentsAndEmployees(source) {
+        const b = branchSel.value;
+        if (source === 'branch') {
+            const prevDept = deptSel.value;
+            const filteredDepts = allDeptOptions.filter(opt => !b || opt.branch === '0' || opt.branch === b);
+            rebuildSelectOptions(deptSel, 'All Departments', filteredDepts, prevDept);
+        }
+
+        const d = deptSel.value;
+        const prevEmp = empSel.value;
+        const filteredEmps = allEmpOptions.filter(opt => {
+            const matchB = !b || opt.branch === b;
+            const matchD = !d || opt.dept === d;
+            return matchB && matchD;
+        });
+        rebuildSelectOptions(empSel, 'Select Employee', filteredEmps, prevEmp);
+    }
+
+    branchSel.addEventListener('change', () => filterDepartmentsAndEmployees('branch'));
+    deptSel.addEventListener('change', () => filterDepartmentsAndEmployees('dept'));
 
     function loadCalendar() {
         const empId = empSel.value;
@@ -472,6 +505,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 this.dispatchEvent(new Event('change'));
             });
         });
+        const branchEl = document.getElementById('aa-branch');
+        if (branchEl && branchEl.value) {
+            branchEl.dispatchEvent(new Event('change'));
+        }
     }
 });
 </script>
