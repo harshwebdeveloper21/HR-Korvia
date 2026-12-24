@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 <style>
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 36px !important;
         border-radius: 6px !important;
@@ -615,7 +615,7 @@
 <!-- Add / Edit Incentive Policy Modal -->
 <div class="modal fade" id="policyFormModal" tabindex="-1" aria-hidden="true">
     <style>
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 36px !important;
         border-radius: 6px !important;

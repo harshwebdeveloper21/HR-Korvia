@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
     .input-group > .select2-container { flex: 1 1 auto !important; width: 1% !important; min-width: 0; }
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 100% !important;
         min-height: 38px;

@@ -28,7 +28,6 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h4 class="card-title mb-0">Assign Shift to Employees</h4>
-                        <small class="text-muted">Select branch, shift, employees, and effective date to update staff schedules while keeping history</small>
                     </div>
                     <div class="d-flex gap-2">
                         <a href="<?= base_url('shifts') ?>" class="btn btn-secondary btn-sm">

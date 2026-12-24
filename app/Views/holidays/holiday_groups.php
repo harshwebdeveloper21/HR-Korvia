@@ -1,5 +1,19 @@
 <?= $this->extend('layout') ?>
 <?= $this->section('content') ?>
+<style>
+    .btn-hg-holidays,
+    .btn-hg-targets {
+        color: #0b3d2e !important;
+        border-color: #0b3d2e !important;
+        background-color: #ffffff !important;
+    }
+    .btn-hg-holidays:hover,
+    .btn-hg-targets:hover {
+        background-color: #ecfdf5 !important;
+        color: #0b3d2e !important;
+        border-color: #0b3d2e !important;
+    }
+</style>
 
 <div class="container-fluid py-3">
     <div class="card border-0 shadow-sm mb-4">
@@ -9,7 +23,6 @@
                     <h4 class="fw-bold mb-1 text-dark">
                         <i class="mdi mdi-calendar-multiselect text-primary me-2"></i>Holiday Groups
                     </h4>
-                    <small class="text-muted">Organize holidays into reusable groups and assign them to branches or employees.</small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="/add" class="btn hr-btnbg text-nowrap">

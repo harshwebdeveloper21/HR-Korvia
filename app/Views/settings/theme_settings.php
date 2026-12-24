@@ -88,8 +88,6 @@
                 <h4 class="card-title">
                     <i class="mdi mdi-palette-outline me-2"></i>Theme Color
                 </h4>
-                <p class="text-muted mb-4">Set the primary color for the whole portal. It applies to every branch, and to all buttons, the header, and highlights. Text on the color switches to black or white automatically so it stays readable.</p>
-
                 <div class="row g-4">
                     <div class="col-lg-6">
                         <label class="form-label fw-semibold">Primary Color</label>

@@ -7,7 +7,6 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h4 class="card-title mb-1">Salary View Permission (<code>salary.view</code>)</h4>
-                        <small class="text-muted">Control which roles and individual staff members can view salary amounts across the portal. Employees can always view their own salary &amp; payslip.</small>
                     </div>
                 </div>
 

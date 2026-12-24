@@ -74,7 +74,6 @@
     <div class="sig-header">
         <div>
             <h2 class="mb-1" style="font-weight: 700;">Global Digital Signature & Stamp</h2>
-            <p class="text-muted mb-0">Set up official authorized signatures and stamps for offer letters and HR documents.</p>
         </div>
     </div>
 
@@ -155,7 +154,6 @@
                         <div class="p-3 border rounded bg-light" style="min-height: 180px;">
                             <label class="form-label" style="font-size: 13px;">Upload Stamp Image (PNG, JPG, WEBP)</label>
                             <input type="file" name="stamp_file" class="form-control mb-2" accept=".png,.jpg,.jpeg,.webp">
-                            <small class="text-muted d-block">Upload official round seal or authorized company stamp image.</small>
                         </div>
                     </div>
                 </div>

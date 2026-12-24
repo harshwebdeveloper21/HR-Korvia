@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 <style>
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 38px !important;
         border-radius: 6px !important;

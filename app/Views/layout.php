@@ -763,6 +763,10 @@
         color: #0b3d2e !important;
         font-weight: 600;
     }
+    @media (max-width: 991.98px) {
+        .content-wrapper { padding-top: 10px !important; }
+        .content-wrapper > .container-fluid.py-3 { padding-top: 0 !important; }
+    }
 </style>
 </head>
 
