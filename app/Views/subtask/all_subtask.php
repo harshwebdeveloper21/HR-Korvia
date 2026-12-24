@@ -437,6 +437,9 @@ $(document).ready(function () {
         background-size: 14px 10px !important;
     }
     .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+    .dataTables_filter label, .dataTables_filter .select2-container { margin-bottom: 0 !important; }
+    .filtermarginjob + div #statusFilter,
+    .filtermarginjob + div .select2-container { visibility: hidden; }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -457,7 +460,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
     initPageSelect2();
-    if (window.jQuery) $(document).on('draw.dt', initPageSelect2);
+    if (window.jQuery) {
+        $(document).on('draw.dt', initPageSelect2);
+        $(document).on('init.dt', function () {
+            var $filter = $('.dataTables_filter');
+            var $status = $('#statusFilter');
+            var $s2 = $status.next('.select2-container');
+            if ($filter.length && $status.length) {
+                $filter.addClass('d-flex align-items-center justify-content-end gap-2');
+                $filter.prepend($s2.length ? $s2 : $status);
+                if ($s2.length) $status.insertBefore($s2);
+            }
+        });
+    }
 });
 </script>
 <?= $this->endSection(); ?>
