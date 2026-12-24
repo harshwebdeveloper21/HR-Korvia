@@ -833,7 +833,40 @@ $branchesList = $branchModel->getActiveBranches();
                     </select>
                     <i class="mdi mdi-chevron-down branch-arrow"></i>
                 </div>
+                <style>
+                    #navbarBranchSelect.select2-hidden-accessible { display: none !important; }
+                    #navbarBranchSelect + .select2-container .select2-selection--single {
+                        border: none !important;
+                        background: transparent !important;
+                        height: 32px !important;
+                        display: flex;
+                        align-items: center;
+                    }
+                    #navbarBranchSelect + .select2-container .select2-selection--single .select2-selection__rendered {
+                        color: #1e293b !important;
+                        font-weight: 600;
+                        font-size: 13px;
+                        padding-left: 34px !important;
+                        padding-right: 24px !important;
+                        line-height: 32px !important;
+                        white-space: nowrap;
+                    }
+                    #navbarBranchSelect + .select2-container .select2-selection--single .select2-selection__arrow {
+                        display: none !important;
+                    }
+                </style>
                 <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    if (window.jQuery && $.fn.select2) {
+                        $('#navbarBranchSelect').select2({
+                            width: '160px',
+                            minimumResultsForSearch: 8,
+                            language: { noResults: function () { return 'No branches found'; } }
+                        }).on('select2:select', function () {
+                            this.dispatchEvent(new Event('change'));
+                        });
+                    }
+                });
                 document.getElementById('navbarBranchSelect').addEventListener('change', function(e) {
                     const branchId = e.target.value;
                     const token = localStorage.getItem('token');
