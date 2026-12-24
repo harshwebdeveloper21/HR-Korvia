@@ -216,7 +216,6 @@
                 <div class="shift-header-bar">
                     <div>
                         <h4 class="shift-header-title">Manage Shifts</h4>
-                        <div class="shift-header-sub">Configure branch work schedules, lunch breaks, grace minutes, and assigned staff</div>
                     </div>
 
                     <div class="shift-controls-bar">
