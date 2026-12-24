@@ -854,6 +854,9 @@ $branchesList = $branchModel->getActiveBranches();
                     #navbarBranchSelect + .select2-container .select2-selection--single .select2-selection__arrow {
                         display: none !important;
                     }
+                    @media (max-width: 991.98px) {
+                        #navbarBranchSelect + .select2-container { width: 125px !important; }
+                    }
                 </style>
                 <script>
                 document.addEventListener('DOMContentLoaded', function() {
