@@ -30,6 +30,7 @@
     background-size: 14px 10px !important;
 }
 .select2-container--default .select2-selection--single .select2-selection__arrow b { display: none !important; }
+.select2-container--default .select2-dropdown,
 .select2-dropdown {
     border-radius: 12px !important;
     border: 1px solid #e2e8f0 !important;
@@ -61,6 +62,7 @@ body .select2-container--default .select2-results__option[aria-selected="true"] 
     color: #0b3d2e !important;
     font-weight: 600;
 }
+#gadgetFormModal .form-label { min-height: 22px; display: inline-flex; align-items: center; }
 .gadget-container {
     font-family: "Inter", sans-serif;
     background: #fff;
