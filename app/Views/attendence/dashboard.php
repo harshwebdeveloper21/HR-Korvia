@@ -4,7 +4,7 @@
 
 <style>
     .ad-kpi-card { border-radius: 12px; border: 1px solid #eef0f4; background: #fff; padding: 14px 16px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 34px !important;
         border-radius: 6px !important;

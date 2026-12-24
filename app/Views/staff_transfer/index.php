@@ -2,7 +2,7 @@
 <?php $this->section('content'); ?>
 <link rel="stylesheet" href="<?= base_url('assets/vendors/select2/select2.min.css') ?>">
 <style>
-    .select2-container { width: 100% !important; }
+    .select2-container:not(.select2-container--open) { width: 100% !important; }
     .select2-container--default .select2-selection--single {
         height: 38px !important;
         border-radius: 6px !important;
