@@ -36,9 +36,18 @@
         color: #6c757d !important;
     }
     .expense-select2-wrap .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 36px !important;
-        right: 8px !important;
-        top: 1px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        height: 16px !important;
+        width: 16px !important;
+        right: 0.85rem !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: 14px 10px !important;
+    }
+    .expense-select2-wrap .select2-container--default .select2-selection--single .select2-selection__arrow b {
+        display: none !important;
     }
     .expense-select2-dropdown {
         border: 1px solid #cbd5e1 !important;
@@ -83,20 +92,19 @@ $(function () {
         $el.select2({
             placeholder: placeholderText,
             width: '100%',
-            minimumResultsForSearch: 0,
-            dropdownCssClass: 'expense-select2-dropdown'
+            minimumResultsForSearch: 0
         }).on('select2:open', function () {
             setTimeout(function () {
                 var searchField = document.querySelector('.select2-container--open .select2-search__field');
                 if (searchField) {
                     searchField.placeholder = 'Search...';
-                    searchField.focus();
                 }
             }, 0);
         });
     }
 
     initExpenseSearchSelect('#category_id', 'Select Category');
+    initExpenseSearchSelect('#payment_method', 'Select Payment Method');
     initExpenseSearchSelect('#paid_by', 'Select Paid By');
 });
 </script>
