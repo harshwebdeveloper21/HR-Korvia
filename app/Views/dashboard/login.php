@@ -26,20 +26,30 @@
     <link rel="stylesheet" href="<?= base_url(env("ImagePath") . "assets/css/login.css?v=" . time()) ?>">
     <?= view('dashboard/theme') ?>
     <style>
-        .login-card {
-            padding: 22px 28px !important;
+        .login-card-wrapper {
+            max-width: 463px !important;
         }
-        .login-logo img, .login-brand img {
-            max-height: 44px !important;
+        .login-card {
+            padding: 22px 36px !important;
+        }
+        .login-logo-container {
+            margin-bottom: 14px !important;
+        }
+        .login-logo-container img, .login-logo img, .login-brand img {
+            max-height: 42px !important;
         }
         .login-header, .login-title-wrap {
             margin-bottom: 12px !important;
         }
-        .login-card .form-group, .login-card .mb-3 {
+        .login-form-group, .login-card .form-group, .login-card .mb-3 {
             margin-bottom: 10px !important;
         }
+        .login-card .form-control {
+            height: 40px !important;
+        }
         .btn-login-submit {
-            padding: 10px 16px !important;
+            height: 42px !important;
+            padding: 8px 16px !important;
             margin-top: 4px !important;
         }
         .login-legal-links {
