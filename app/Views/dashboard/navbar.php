@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AdminProductPortalService;
 use App\Services\AuthService;
 
 $request = \Config\Services::request();
@@ -8,11 +9,36 @@ $user = $authService->check();
 
 $role = $user ? $user->role : null;
 
+$navHelpline = (new AdminProductPortalService())->getHelpline();
+$navHlActive = (string) ($navHelpline['helpline_active'] ?? '1') === '1';
+$navHlNumber = trim((string) ($navHelpline['helpline_number'] ?? '+91 79846 34531'));
+$navHlTel = preg_replace('/[^+\d]/', '', $navHlNumber);
+$navHlWhatsapp = trim((string) ($navHelpline['whatsapp_support'] ?? $navHlNumber));
+$navHlWaDigits = preg_replace('/\D/', '', $navHlWhatsapp);
+$navHlEmail = trim((string) ($navHelpline['support_email'] ?? 'info@fableadtechnolabs.com'));
+$navHlMonFri = trim((string) ($navHelpline['monday_friday_timing'] ?? '10:00 AM – 6:00 PM'));
+$navHlSat = trim((string) ($navHelpline['saturday_timing'] ?? '10:00 AM – 1:00 PM'));
+$navHlSun = trim((string) ($navHelpline['sunday_timing'] ?? 'Closed'));
+
 $branchesList = [];
 $branchModel = new \App\Models\BranchModel();
 $branchesList = $branchModel->getActiveBranches();
 ?>
 <style>   
+    .helpline-modal-info-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 14px;
+        border-radius: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 10px;
+    }
+    .helpline-modal-info-row:last-child {
+        margin-bottom: 0;
+    }
     .check-in-out-container:not(.role-admin) #check-out-btn {
         border-radius: 18px;
         background: linear-gradient(135deg, #e66136, #ff7b4a) !important;
@@ -2326,6 +2352,236 @@ $branchesList = $branchModel->getActiveBranches();
         });
     });
 </script>
+
+<?php if ($navHlNumber !== ''): ?>
+<!-- Global Customer Helpline & Support Modal -->
+<style>
+    #globalHelplineModal .modal-dialog {
+        max-width: 540px;
+        width: calc(100% - 24px);
+        margin: 16px auto;
+    }
+    #globalHelplineModal .modal-content {
+        max-height: calc(100dvh - 32px);
+        display: flex;
+        flex-direction: column;
+    }
+    #globalHelplineModal .modal-header {
+        padding: 18px 24px !important;
+        flex-shrink: 0;
+    }
+    #globalHelplineModal .modal-title {
+        gap: 10px !important;
+        align-items: center;
+    }
+    #globalHelplineModal .helpline-status-badge {
+        background: #ffffff !important;
+        border-radius: 999px !important;
+        padding: 4px 12px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        opacity: 1 !important;
+        display: inline-flex !important;
+        align-items: center;
+        gap: 6px;
+        line-height: 1.2;
+        box-shadow: none !important;
+    }
+    #globalHelplineModal .helpline-status-badge::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    #globalHelplineModal .helpline-status-badge--online {
+        color: #15803d !important;
+    }
+    #globalHelplineModal .helpline-status-badge--online::before {
+        background: #22c55e;
+    }
+    #globalHelplineModal .helpline-status-badge--offline {
+        color: #b91c1c !important;
+    }
+    #globalHelplineModal .helpline-status-badge--offline::before {
+        background: #ef4444;
+    }
+    #globalHelplineModal .helpline-email-btn {
+        color: var(--hr-primary, #0b3d2e) !important;
+        border-color: var(--hr-primary, #0b3d2e) !important;
+        background: transparent !important;
+    }
+    #globalHelplineModal .helpline-email-btn i {
+        color: var(--hr-primary, #0b3d2e) !important;
+    }
+    #globalHelplineModal .helpline-email-btn:hover {
+        background: rgba(11, 61, 46, 0.06) !important;
+    }
+    #globalHelplineModal .modal-body {
+        padding: 24px !important;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow-y: auto;
+    }
+    #globalHelplineModal .helpline-modal-info-row {
+        padding: 16px 18px !important;
+        margin: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    #globalHelplineModal .helpline-modal-info-row > div:first-child {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    #globalHelplineModal .helpline-modal-info-row > div:first-child > div:last-child {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    #globalHelplineModal .helpline-modal-info-row > a.btn {
+        width: 120px;
+        min-width: 120px;
+        height: 40px;
+        border-radius: 999px !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    #globalHelplineModal .modal-body > .rounded-3 {
+        margin-top: 0 !important;
+        padding: 16px 18px !important;
+        text-align: left;
+    }
+    #globalHelplineModal .modal-body > .rounded-3 > div:last-child {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 6px;
+    }
+    #globalHelplineModal .modal-footer {
+        padding: 0 24px 20px !important;
+        flex-shrink: 0;
+    }
+    @media (max-height: 680px) {
+        #globalHelplineModal .modal-header {
+            padding: 14px 20px !important;
+        }
+        #globalHelplineModal .modal-body {
+            padding: 16px 20px !important;
+            gap: 10px;
+        }
+        #globalHelplineModal .helpline-modal-info-row,
+        #globalHelplineModal .modal-body > .rounded-3 {
+            padding: 12px 14px !important;
+        }
+        #globalHelplineModal .modal-footer {
+            padding: 0 20px 16px !important;
+        }
+    }
+    @media (max-width: 575.98px) {
+        #globalHelplineModal .modal-dialog {
+            max-width: calc(100vw - 24px) !important;
+            width: calc(100vw - 24px) !important;
+            margin: 12px !important;
+        }
+        #globalHelplineModal .modal-body {
+            padding: 18px 16px !important;
+        }
+        #globalHelplineModal .helpline-modal-info-row {
+            padding: 14px !important;
+            gap: 12px;
+        }
+        #globalHelplineModal .helpline-modal-info-row > a.btn {
+            width: 108px;
+            min-width: 108px;
+            height: 38px;
+        }
+    }
+</style>
+<div class="modal fade helpline-support-modal" id="globalHelplineModal" tabindex="-1" aria-labelledby="globalHelplineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px; overflow: hidden;">
+            <div class="modal-header" style="background: var(--hr-primary, #e66136); color: var(--hr-on-primary, #ffffff);">
+                <h5 class="modal-title d-flex align-items-center gap-2 mb-0" id="globalHelplineModalLabel" style="color: var(--hr-on-primary, #ffffff); font-weight: 700;">
+                    <i class="mdi mdi-headset"></i>
+                    <span>Helpline Support</span>
+                    <?php if ($navHlActive): ?>
+                        <span class="helpline-status-badge helpline-status-badge--online">Online</span>
+                    <?php else: ?>
+                        <span class="helpline-status-badge helpline-status-badge--offline">Offline</span>
+                    <?php endif; ?>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="helpline-modal-info-row">
+                    <div>
+                        <div class="text-muted" style="font-size: 11.5px; font-weight: 600;">Helpline Number</div>
+                        <div class="fw-bold text-dark" style="font-size: 15px;"><?= esc($navHlNumber) ?></div>
+                    </div>
+                    <a href="tel:<?= esc($navHlTel) ?>" class="btn btn-sm hr-btnbg">
+                        <i class="mdi mdi-phone"></i> Call
+                    </a>
+                </div>
+                <?php if ($navHlWaDigits !== ''): ?>
+                <div class="helpline-modal-info-row">
+                    <div>
+                        <div class="text-muted" style="font-size: 11.5px; font-weight: 600;">WhatsApp Support</div>
+                        <div class="fw-bold text-dark" style="font-size: 14.5px;"><?= esc($navHlWhatsapp) ?></div>
+                    </div>
+                    <a href="https://wa.me/<?= esc($navHlWaDigits) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-success text-white">
+                        <i class="mdi mdi-whatsapp"></i> WhatsApp
+                    </a>
+                </div>
+                <?php endif; ?>
+                <?php if ($navHlEmail !== ''): ?>
+                <div class="helpline-modal-info-row">
+                    <div>
+                        <div class="text-muted" style="font-size: 11.5px; font-weight: 600;">Support Email</div>
+                        <div class="fw-semibold text-dark" style="font-size: 13.5px;"><?= esc($navHlEmail) ?></div>
+                    </div>
+                    <a href="mailto:<?= esc($navHlEmail) ?>" class="btn btn-sm btn-outline-secondary helpline-email-btn">
+                        <i class="mdi mdi-email-outline"></i> Email
+                    </a>
+                </div>
+                <?php endif; ?>
+                <div class="mt-3 p-3 rounded-3" style="background: #fff8f5; border: 1px dashed rgba(230, 97, 54, 0.35);">
+                    <div class="fw-bold mb-1" style="font-size: 12.5px; color: var(--hr-primary, #e66136);">
+                        <i class="mdi mdi-clock-outline me-1"></i> Support Hours
+                    </div>
+                    <div class="text-dark" style="font-size: 12.5px; line-height: 1.6;">
+                        <div><strong>Mon – Fri:</strong> <?= esc($navHlMonFri) ?></div>
+                        <div><strong>Saturday:</strong> <?= esc($navHlSat) ?></div>
+                        <div><strong>Sunday:</strong> <?= esc($navHlSun) ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var hlModal = document.getElementById('globalHelplineModal');
+        if (hlModal) {
+            hlModal.addEventListener('hide.bs.modal', function () {
+                if (document.activeElement && hlModal.contains(document.activeElement)) {
+                    document.activeElement.blur();
+                }
+            });
+        }
+    })();
+</script>
+<?php endif; ?>
 
 <!-- Face Check-In Modal -->
 <div class="modal fade" id="faceCheckInModal" tabindex="-1" aria-labelledby="faceCheckInModalLabel" aria-hidden="true">

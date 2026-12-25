@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AdminProductPortalService;
 use App\Services\AuthService;
 
 $request = \Config\Services::request();
@@ -7,6 +8,11 @@ $authService = new AuthService($request);
 $user = $authService->check();
 
 $role = $user ? $user->role : null;
+$sidebarHelpline = (new AdminProductPortalService())->getHelpline();
+$sidebarHlActive = (string) ($sidebarHelpline['helpline_active'] ?? '1') === '1';
+$sidebarHlNumber = trim((string) ($sidebarHelpline['helpline_number'] ?? '+91 79846 34531'));
+$sidebarHlMonFri = trim((string) ($sidebarHelpline['monday_friday_timing'] ?? '10:00 AM – 6:00 PM'));
+$sidebarHlSat    = trim((string) ($sidebarHelpline['saturday_timing'] ?? '10:00 AM – 1:00 PM'));
 $isAdmin = ($role === 'admin');
 $isHr = ($role === 'hr');
 $isAdminOrHr = ($isAdmin || $isHr);
@@ -376,6 +382,65 @@ $isEmployee = ($role === 'employee');
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18) !important;
     z-index: 5 !important;
   }
+}
+#sidebar.erp-sidebar .erp-helpline-card {
+  margin: 10px 4px 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff8f5;
+  border: 1px dashed rgba(var(--hr-primary-rgb, 230, 97, 54), 0.35);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+#sidebar.erp-sidebar .erp-helpline-card:hover {
+  border-color: var(--hr-primary, #E66136);
+  background: rgba(var(--hr-primary-rgb, 230, 97, 54), 0.08);
+}
+#sidebar.erp-sidebar .erp-helpline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#sidebar.erp-sidebar .erp-helpline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--hr-primary, #E66136);
+}
+#sidebar.erp-sidebar .erp-helpline-online {
+  font-size: 11px;
+  font-weight: 700;
+  color: #16a34a;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#sidebar.erp-sidebar .erp-helpline-online::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+#sidebar.erp-sidebar .erp-helpline-offline {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#sidebar.erp-sidebar .erp-helpline-hours {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
+  display: none !important;
 }
 </style>
 
@@ -1168,6 +1233,22 @@ $isEmployee = ($role === 'employee');
         <span class="menu-title">No Refund &amp; Cancellation Policy</span>
       </a>
     </li>
+
+    <?php if ($sidebarHlNumber !== ''): ?>
+    <li class="nav-item erp-helpline-wrap">
+      <div class="erp-helpline-card" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#globalHelplineModal" title="Open Customer Helpline Support">
+        <div class="erp-helpline-top">
+          <span class="erp-helpline-label"><i class="mdi mdi-headset"></i> Helpline</span>
+          <?php if ($sidebarHlActive): ?>
+            <span class="erp-helpline-online">Online</span>
+          <?php else: ?>
+            <span class="erp-helpline-offline">Offline</span>
+          <?php endif; ?>
+        </div>
+        <div class="erp-helpline-hours">Mon–Fri: <?= esc($sidebarHlMonFri) ?> | Sat: <?= esc($sidebarHlSat) ?></div>
+      </div>
+    </li>
+    <?php endif; ?>
   </ul>
 </nav>
 
