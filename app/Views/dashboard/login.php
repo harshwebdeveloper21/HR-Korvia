@@ -25,6 +25,191 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url(env("ImagePath") . "assets/css/login.css?v=" . time()) ?>">
     <?= view('dashboard/theme') ?>
+    <style>
+        .login-card {
+            padding: 22px 28px !important;
+        }
+        .login-logo img, .login-brand img {
+            max-height: 44px !important;
+        }
+        .login-header, .login-title-wrap {
+            margin-bottom: 12px !important;
+        }
+        .login-card .form-group, .login-card .mb-3 {
+            margin-bottom: 10px !important;
+        }
+        .btn-login-submit {
+            padding: 10px 16px !important;
+            margin-top: 4px !important;
+        }
+        .login-legal-links {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 11px;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .login-legal-links a {
+            color: #475569;
+            text-decoration: none;
+        }
+        .login-legal-links a:hover {
+            color: #072f22;
+            text-decoration: underline;
+        }
+        .login-legal-links .legal-sep {
+            color: #cbd5e1;
+        }
+        @media (max-width: 480px) {
+            .login-legal-links {
+                flex-wrap: wrap;
+                white-space: normal;
+                gap: 6px 12px;
+            }
+            .login-legal-links .legal-sep {
+                display: none;
+            }
+        }
+        .login-helpline-box {
+            margin-top: 8px !important;
+            padding: 8px 10px !important;
+        }
+        .login-footer {
+            margin-top: 8px !important;
+        }
+        #legalPolicyModal .modal-dialog {
+            max-width: 800px;
+        }
+        #legalPolicyModal .modal-header {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 20px;
+        }
+        #legalPolicyModal .modal-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        #legalPolicyModal .modal-body {
+            font-size: 13.5px;
+            line-height: 1.65;
+            padding: 18px 22px;
+        }
+        #legalPolicyModal .modal-body h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px;
+        }
+        #legalPolicyModal .modal-body h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 14px 0 6px;
+        }
+        #legalPolicyModal .modal-body ul {
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+        #legalPolicyModal .modal-body li {
+            margin-bottom: 4px;
+        }
+        #legalPolicyModal .modal-footer {
+            border-top: 1px solid #e2e8f0;
+            padding: 12px 20px;
+        }
+        @media (min-width: 768px) and (max-height: 720px) {
+            body {
+                margin: 0;
+            }
+            .login-wrapper,
+            .auth-wrapper,
+            .login-container {
+                min-height: 100dvh !important;
+                padding: 8px !important;
+                box-sizing: border-box !important;
+            }
+            .login-card {
+                padding: 16px 26px !important;
+            }
+            .login-logo img,
+            .login-brand img {
+                height: 40px !important;
+                max-height: 40px !important;
+            }
+            .login-header,
+            .login-title-wrap {
+                margin-bottom: 10px !important;
+            }
+            .login-card .form-group,
+            .login-card .mb-3 {
+                margin-bottom: 10px !important;
+            }
+            .login-card .form-control,
+            .btn-login-submit {
+                height: 42px !important;
+                padding-top: 8px !important;
+                padding-bottom: 8px !important;
+            }
+        }
+        @media (max-width: 576px) {
+            body.login-page-body {
+                margin: 0 !important;
+                padding: 16px 12px !important;
+            }
+            .login-card-wrapper {
+                width: 100% !important;
+                max-width: 460px !important;
+                min-width: 0 !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+            }
+            .login-card {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 20px 18px !important;
+                box-sizing: border-box !important;
+            }
+            .login-legal-links {
+                flex-wrap: wrap !important;
+                white-space: normal !important;
+                justify-content: center !important;
+                gap: 6px 12px !important;
+            }
+            .login-legal-links .legal-sep {
+                display: none !important;
+            }
+            .login-helpline-box .helpline-top {
+                flex-wrap: wrap !important;
+            }
+        }
+        @media (min-width: 577px) and (max-width: 1024px) {
+            body.login-page-body {
+                padding: 24px 16px !important;
+            }
+            .login-card-wrapper {
+                width: 100% !important;
+                max-width: 460px !important;
+                min-width: 0 !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+            }
+            .login-card {
+                width: 100% !important;
+                max-width: 460px !important;
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+            }
+            #legalPolicyModal .modal-dialog {
+                max-width: calc(100vw - 48px) !important;
+                margin: 12px auto !important;
+            }
+        }
+    </style>
 </head>
 
 <body class="login-page-body">
@@ -111,6 +296,48 @@
                 <div id="loginAlertBox" class="login-alert-box" style="display: none;"></div>
             </form>
 
+            <!-- Footer Legal Links -->
+            <div class="login-legal-links">
+                <a href="javascript:void(0)" class="js-open-policy" data-policy="refund_cancellation_policy" data-title="No Refund &amp; Cancellation Policy">No Refund &amp; Cancellation Policy</a>
+                <span class="legal-sep">|</span>
+                <a href="javascript:void(0)" class="js-open-policy" data-policy="terms_and_conditions" data-title="Terms &amp; Conditions">Terms &amp; Conditions</a>
+                <span class="legal-sep">|</span>
+                <a href="javascript:void(0)" class="js-open-policy" data-policy="privacy_policy" data-title="Privacy Policy">Privacy Policy</a>
+            </div>
+
+            <?php
+                $hl = [];
+                try {
+                    $hl = (new \App\Services\AdminProductPortalService())->getHelpline();
+                } catch (\Throwable $e) {
+                    $hl = [];
+                }
+                $hlActive = (string) ($hl['helpline_active'] ?? '1') === '1';
+                $hlNumber = trim((string) ($hl['helpline_number'] ?? ''));
+                $hlTel = preg_replace('/[^+\d]/', '', $hlNumber);
+                $monFri = trim((string) ($hl['monday_friday_timing'] ?? ''));
+                $satTiming = trim((string) ($hl['saturday_timing'] ?? ''));
+                $sunTiming = trim((string) ($hl['sunday_timing'] ?? 'Closed'));
+            ?>
+            <?php if ($hlActive && $hlNumber !== ''): ?>
+            <!-- Customer Helpline Support Box -->
+            <div class="login-helpline-box" id="loginHelplineBox" style="margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f2f9f6; border: 1px dashed rgba(7, 47, 34, 0.35);">
+                <div class="helpline-top" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    <span class="helpline-title" style="display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: #072f22;">
+                        <i class="mdi mdi-headset"></i> Helpline Support
+                    </span>
+                    <a href="tel:<?= esc($hlTel) ?>" class="helpline-phone" style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #0f172a; text-decoration: none;">
+                        <i class="mdi mdi-phone"></i> <?= esc($hlNumber) ?>
+                    </a>
+                </div>
+                <?php if ($monFri !== '' || $satTiming !== ''): ?>
+                <div class="helpline-hours" style="margin-top: 4px; font-size: 11px; color: #64748b; line-height: 1.4;">
+                    <?php if ($monFri !== ''): ?>Mon–Fri: <?= esc($monFri) ?><?php endif; ?><?php if ($monFri !== '' && $satTiming !== ''): ?> | <?php endif; ?><?php if ($satTiming !== ''): ?>Sat: <?= esc($satTiming) ?><?php endif; ?><?php if ($sunTiming !== '' && strcasecmp($sunTiming, 'Closed') !== 0): ?> | Sun: <?= esc($sunTiming) ?><?php endif; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <!-- Footer -->
             <div class="login-footer">
                 <a href="https://www.fableadtechnolabs.com/" target="_blank">
@@ -121,7 +348,67 @@
         </div>
     </div>
 
+    <!-- Legal Policy Modal -->
+    <div class="modal fade legal-policy-modal" id="legalPolicyModal" tabindex="-1" aria-labelledby="legalPolicyModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="legalPolicyModalTitle">Policy</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="legalPolicyModalBody">
+                    <div class="text-center py-4 text-muted">Loading policy...</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <?php
+        $legalPoliciesData = [];
+        try {
+            $lpResp = (new \App\Services\AdminProductPortalService())->getLegalPolicies();
+            $legalPoliciesData = is_array($lpResp['data'] ?? null) ? $lpResp['data'] : [];
+        } catch (\Throwable $e) {
+            $legalPoliciesData = [];
+        }
+    ?>
+    <script>
+        (function () {
+            const policiesMap = <?= json_encode($legalPoliciesData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?: '{}' ?>;
+            let legalPolicyModalInstance = null;
+            const modalEl = document.getElementById('legalPolicyModal');
+            if (modalEl) {
+                modalEl.addEventListener('hide.bs.modal', function () {
+                    if (document.activeElement && modalEl.contains(document.activeElement)) {
+                        document.activeElement.blur();
+                    }
+                });
+            }
+            document.querySelectorAll('.js-open-policy').forEach(function (el) {
+                el.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const key = el.getAttribute('data-policy') || '';
+                    const title = el.getAttribute('data-title') || 'Policy';
+                    const titleEl = document.getElementById('legalPolicyModalTitle');
+                    const bodyEl = document.getElementById('legalPolicyModalBody');
+                    const modalEl = document.getElementById('legalPolicyModal');
+                    if (titleEl) titleEl.textContent = title;
+                    if (bodyEl) {
+                        bodyEl.innerHTML = policiesMap[key] || '<p class="text-muted mb-0">Unable to load policy details right now.</p>';
+                    }
+                    if (modalEl && typeof bootstrap !== 'undefined') {
+                        legalPolicyModalInstance = legalPolicyModalInstance || new bootstrap.Modal(modalEl);
+                        legalPolicyModalInstance.show();
+                    }
+                });
+            });
+        })();
+    </script>
 
     <script>
         $(document).ready(function() {

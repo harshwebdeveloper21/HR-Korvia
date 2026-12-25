@@ -9,11 +9,6 @@ class LegalPolicyController extends BaseController
 {
     private function renderPolicy(string $activeKey, string $pageTitle, string $icon): \CodeIgniter\HTTP\ResponseInterface|string
     {
-        $authUser = (new AuthService($this->request))->check();
-        if (!$authUser) {
-            return redirect()->to('/login');
-        }
-
         $service = new AdminProductPortalService();
         $policiesResponse = $service->getLegalPolicies();
         $data = $policiesResponse['data'] ?? [];
