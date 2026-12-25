@@ -1147,6 +1147,27 @@ $isEmployee = ($role === 'employee');
       </a>
     </li>
     */ ?>
+
+    <!-- Legal Policies -->
+    <li class="erp-legal-divider" aria-hidden="true"></li>
+    <li class="nav-item erp-module erp-legal-item">
+      <a class="nav-link" href="<?= base_url('/terms-and-conditions') ?>">
+        <i class="menu-icon mdi mdi-file-document-outline"></i>
+        <span class="menu-title">Terms &amp; Conditions</span>
+      </a>
+    </li>
+    <li class="nav-item erp-module erp-legal-item">
+      <a class="nav-link" href="<?= base_url('/privacy-policy') ?>">
+        <i class="menu-icon mdi mdi-shield-account-outline"></i>
+        <span class="menu-title">Privacy Policy</span>
+      </a>
+    </li>
+    <li class="nav-item erp-module erp-legal-item">
+      <a class="nav-link" href="<?= base_url('/no-refund-cancellation-policy') ?>">
+        <i class="menu-icon mdi mdi-cancel"></i>
+        <span class="menu-title">No Refund &amp; Cancellation Policy</span>
+      </a>
+    </li>
   </ul>
 </nav>
 
