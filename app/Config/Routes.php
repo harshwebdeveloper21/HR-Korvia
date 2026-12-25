@@ -1583,3 +1583,8 @@ $routes->match(['get', 'post'], '/expenses/reject/(:num)',  'ExpenseController::
 $routes->get('/expenses/categories',                     'ExpenseController::categories');
 $routes->post('/expenses/categories/store',              'ExpenseController::storeCategory');
 $routes->match(['get', 'post'], '/expenses/categories/delete/(:num)', 'ExpenseController::deleteCategory/$1');
+
+// ── Legal Policy Pages ────────────────────────────────────────────────────────
+$routes->get('/terms-and-conditions',          'LegalPolicyController::terms');
+$routes->get('/no-refund-cancellation-policy', 'LegalPolicyController::refund');
+$routes->get('/privacy-policy',                'LegalPolicyController::privacy');
