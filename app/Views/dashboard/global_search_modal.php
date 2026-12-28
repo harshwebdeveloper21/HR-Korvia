@@ -165,6 +165,7 @@ $gsAdd($gsIsAdminOrHr, 'Chat Settings', 'Settings', '/chat-settings', 'mdi-messa
 $gsAdd($gsIsAdminOrHr, 'Templates', 'Settings', '/offer-templates-view', 'mdi-file-document', 'offer letter template');
 $gsAdd($gsIsAdminOrHr, 'Digital Signature', 'Settings', '/digital-signature', 'mdi-draw', 'signature stamp pdf');
 $gsAdd($gsIsAdmin, 'Salary Permissions', 'Settings', '/salary-permissions', 'mdi-shield-lock-outline', 'salary visibility roles access');
+$gsAdd($gsIsAdminOrHr, 'Multi-Branch Check-In', 'Settings', '/multi-branch-permissions', 'mdi-map-marker-multiple-outline', 'multi branch checkin checkout location permissions');
 $gsAdd($gsIsAdminOrHr, 'Theme Color', 'Settings', '/theme-settings', 'mdi-palette-outline', 'branding color ui appearance');
 
 // Masters

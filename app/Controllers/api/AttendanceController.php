@@ -621,32 +621,20 @@ class AttendanceController extends ResourceController
                     ], 400);
                 }
 
-                $officeLocation = $this->getOfficeLocationForUser((int)$user->sub);
-                if (!$officeLocation) {
+                $locCheck = $this->findAllowedLocationForUser((int)$user->sub, $checkinLat, $checkinLng, 'check_in');
+                if (empty($locCheck['locations_available'])) {
                     return $this->respond([
                         'status' => 'error',
                         'message' => 'Your branch office location is not configured. Please contact admin.'
                     ], 400);
                 }
-
-                $distance = $this->calculateDistance(
-                    $checkinLat, 
-                    $checkinLng, 
-                    (float)$officeLocation['latitude'], 
-                    (float)$officeLocation['longitude']
-                );
-
-                $allowedRadius = (float)($officeLocation['radius'] ?? 100);
-                if ($allowedRadius <= 0) {
-                    $allowedRadius = 100;
-                }
-
-                // Compulsory check: distance must be within branch allowed radius
-                if ($distance > $allowedRadius) {
-                    $branchLabel = !empty($officeLocation['branch_name']) ? ' (' . $officeLocation['branch_name'] . ')' : '';
+                if (empty($locCheck['allowed'])) {
+                    $branchLabel = !empty($locCheck['branch_name']) ? ' (' . $locCheck['branch_name'] . ')' : '';
+                    $allowedRadius = (float) ($locCheck['allowed_radius'] ?? 100);
+                    $distance = (float) ($locCheck['distance'] ?? 0);
                     return $this->respond([
                         'status' => 'error',
-                        'message' => 'You are outside your branch' . $branchLabel . ' check-in radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-in must be done from within branch premises.',
+                        'message' => 'You are outside your branch' . $branchLabel . ' check-in radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-in must be done from within allowed branch premises.',
                         'distance' => round($distance, 2),
                         'allowed_radius' => round($allowedRadius)
                     ], 400);
@@ -1133,32 +1121,20 @@ class AttendanceController extends ResourceController
                     ], 400);
                 }
 
-                $officeLocation = $this->getOfficeLocationForUser((int)$user->sub);
-                if (!$officeLocation) {
+                $locCheck = $this->findAllowedLocationForUser((int)$user->sub, $coLat, $coLng, 'check_out');
+                if (empty($locCheck['locations_available'])) {
                     return $this->respond([
                         'status' => 'error',
                         'message' => 'Your branch office location is not configured. Please contact admin.'
                     ], 400);
                 }
-
-                $distance = $this->calculateDistance(
-                    $coLat, 
-                    $coLng, 
-                    (float)$officeLocation['latitude'], 
-                    (float)$officeLocation['longitude']
-                );
-
-                $allowedRadius = (float)($officeLocation['radius'] ?? 100);
-                if ($allowedRadius <= 0) {
-                    $allowedRadius = 100;
-                }
-
-                // Compulsory check: distance must be within branch allowed radius
-                if ($distance > $allowedRadius) {
-                    $branchLabel = !empty($officeLocation['branch_name']) ? ' (' . $officeLocation['branch_name'] . ')' : '';
+                if (empty($locCheck['allowed'])) {
+                    $branchLabel = !empty($locCheck['branch_name']) ? ' (' . $locCheck['branch_name'] . ')' : '';
+                    $allowedRadius = (float) ($locCheck['allowed_radius'] ?? 100);
+                    $distance = (float) ($locCheck['distance'] ?? 0);
                     return $this->respond([
                         'status' => 'error',
-                        'message' => 'You are outside your branch' . $branchLabel . ' checkout radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-out must be done from within branch premises.',
+                        'message' => 'You are outside your branch' . $branchLabel . ' checkout radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-out must be done from within allowed branch premises.',
                         'distance' => round($distance, 2),
                         'allowed_radius' => round($allowedRadius)
                     ], 400);
@@ -2306,29 +2282,18 @@ class AttendanceController extends ResourceController
                     ], 400);
                 }
 
-                $locationSettings = $this->getOfficeLocationForUser((int)$user->sub);
-                if (!$locationSettings) {
+                $locCheck = $this->findAllowedLocationForUser((int)$user->sub, (float)$userLatitude, (float)$userLongitude, 'check_in');
+                if (empty($locCheck['locations_available'])) {
                     return $this->respond([
                         'status' => 'error',
                         'message' => 'Your branch office location is not configured. Please contact admin.'
                     ], 400);
                 }
-
-                $officeLat = (float) $locationSettings['latitude'];
-                $officeLng = (float) $locationSettings['longitude'];
-                $userLat   = (float) $userLatitude;
-                $userLng   = (float) $userLongitude;
-
-                $distance = $this->calculateDistance($officeLat, $officeLng, $userLat, $userLng);
-                $allowedRadius = (float) ($locationSettings['radius'] ?? 100);
-                if ($allowedRadius <= 0) {
-                    $allowedRadius = 100;
-                }
-
-                // Compulsory check: distance must be within allowed branch radius
-                if ($distance > $allowedRadius) {
-                    $branchLabel = !empty($locationSettings['branch_name']) ? ' (' . $locationSettings['branch_name'] . ')' : '';
-                    $message = 'You are outside your branch' . $branchLabel . ' check-in radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-in must be done from within branch premises.';
+                if (empty($locCheck['allowed'])) {
+                    $branchLabel = !empty($locCheck['branch_name']) ? ' (' . $locCheck['branch_name'] . ')' : '';
+                    $allowedRadius = (float) ($locCheck['allowed_radius'] ?? 100);
+                    $distance = (float) ($locCheck['distance'] ?? 0);
+                    $message = 'You are outside your branch' . $branchLabel . ' check-in radius (' . round($allowedRadius) . ' meters). Current distance: ' . round($distance, 2) . ' meters. Check-in must be done from within allowed branch premises.';
                     return $this->respond([
                         'status' => 'error',
                         'message' => $message,
@@ -3052,6 +3017,89 @@ class AttendanceController extends ResourceController
         }
         
         return null;
+    }
+
+    /**
+     * Validate GPS coordinates against the employee's Main Branch AND any extra branches
+     * permitted in `employee_branch_permissions` for the given action ('check_in' or 'check_out').
+     */
+    private function findAllowedLocationForUser(int $userId, float $userLat, float $userLng, string $action = 'check_in'): array
+    {
+        $candidates = [];
+
+        // 1. Primary / Main Branch (always permitted)
+        $mainLoc = $this->getOfficeLocationForUser($userId);
+        if ($mainLoc) {
+            $candidates[] = $mainLoc;
+        }
+
+        // 2. Additional branches configured under Multi-Branch Check-In / Check-Out Permissions
+        $db = \Config\Database::connect();
+        if ($db->tableExists('employee_branch_permissions')) {
+            $col = $action === 'check_out' ? 'can_checkout' : 'can_checkin';
+            $extraRows = $db->table('employee_branch_permissions ebp')
+                ->select('b.id AS branch_id, b.name AS branch_name, b.latitude, b.longitude, b.radius')
+                ->join('branches b', 'b.id = ebp.branch_id', 'inner')
+                ->where('ebp.user_id', $userId)
+                ->where('ebp.is_active', 1)
+                ->where("ebp.{$col}", 1)
+                ->where('b.status', 'active')
+                ->where('b.deleted_at IS NULL')
+                ->get()
+                ->getResultArray();
+
+            foreach ($extraRows as $er) {
+                if (empty($er['latitude']) || empty($er['longitude'])) {
+                    continue;
+                }
+                $candidates[] = [
+                    'latitude'    => (float) $er['latitude'],
+                    'longitude'   => (float) $er['longitude'],
+                    'radius'      => (isset($er['radius']) && (float) $er['radius'] > 0) ? (float) $er['radius'] : 100.0,
+                    'branch_name' => (string) ($er['branch_name'] ?? 'Branch'),
+                    'branch_id'   => (int) $er['branch_id'],
+                ];
+            }
+        }
+
+        if (empty($candidates)) {
+            return ['locations_available' => false, 'allowed' => false];
+        }
+
+        $closestDist   = PHP_FLOAT_MAX;
+        $closestBranch = null;
+        $closestRadius = 100.0;
+
+        foreach ($candidates as $loc) {
+            $dist   = $this->calculateDistance($userLat, $userLng, (float) $loc['latitude'], (float) $loc['longitude']);
+            $radius = (float) ($loc['radius'] ?? 100.0);
+            if ($radius <= 0) {
+                $radius = 100.0;
+            }
+            if ($dist <= $radius) {
+                return [
+                    'locations_available' => true,
+                    'allowed'             => true,
+                    'branch_name'         => $loc['branch_name'] ?? 'Branch',
+                    'branch_id'           => $loc['branch_id'] ?? null,
+                    'distance'            => $dist,
+                    'allowed_radius'      => $radius,
+                ];
+            }
+            if ($dist < $closestDist) {
+                $closestDist   = $dist;
+                $closestBranch = $loc['branch_name'] ?? 'Branch';
+                $closestRadius = $radius;
+            }
+        }
+
+        return [
+            'locations_available' => true,
+            'allowed'             => false,
+            'branch_name'         => $closestBranch,
+            'distance'            => $closestDist,
+            'allowed_radius'      => $closestRadius,
+        ];
     }
 
     /**
