@@ -519,7 +519,7 @@ $gsAdd($gsIsAdminOrHr || $gsIsBranch, 'Leave Types', 'Masters', '/leavetypeview'
       icon: 'mdi-account-outline',
       words: ['profile', 'view'],
       can: (e) => e.actions && e.actions.can_view_profile,
-      url: (e) => `${BASE_URL}/employee/profile/${encodeURIComponent(e.id)}`
+      url: (e) => `${BASE_URL}/employee/profile/view/${encodeURIComponent(e.id)}`
     }
   ];
 
@@ -550,7 +550,15 @@ $gsAdd($gsIsAdminOrHr || $gsIsBranch, 'Leave Types', 'Masters', '/leavetypeview'
   function getRecent() {
     try {
       const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-      return Array.isArray(raw) ? raw : [];
+      if (!Array.isArray(raw)) return [];
+      return raw.map(function (item) {
+        if (item && typeof item.url === 'string' && !/\/employee\/profile\/view\//.test(item.url)) {
+          return Object.assign({}, item, {
+            url: item.url.replace(/\/employee\/profile\/(\d+)([/?#]|$)/, '/employee/profile/view/$1$2')
+          });
+        }
+        return item;
+      });
     } catch (e) {
       return [];
     }
@@ -711,7 +719,7 @@ $gsAdd($gsIsAdminOrHr || $gsIsBranch, 'Leave Types', 'Masters', '/leavetypeview'
       } else if (lastEmployees.length) {
         lastEmployees.forEach(emp => {
           const act = emp.actions || {};
-          const profileUrl = `${BASE_URL}/employee/profile/${encodeURIComponent(emp.id)}`;
+          const profileUrl = `${BASE_URL}/employee/profile/view/${encodeURIComponent(emp.id)}`;
           const i = navItems.length;
           navItems.push({
             url: profileUrl,
