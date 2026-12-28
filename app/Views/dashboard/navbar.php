@@ -978,6 +978,14 @@ $branchesList = $branchModel->getActiveBranches();
                     </div>
                     <a href="/profile" class="dropdown-item"><i class="dropdown-item-icon mdi mdi-account-outline me-2"></i> My Profile</a>
                     <a href="/change_password" class="dropdown-item"><i class="dropdown-item-icon mdi mdi-lock me-2"></i> Change Password</a>
+                    <?php if (!empty($navHlActive) && !empty($navHlNumber)): ?>
+                    <a href="#" class="dropdown-item d-flex align-items-center justify-content-between" id="navbarHelplineTrigger" data-bs-toggle="modal" data-bs-target="#globalHelplineModal" style="gap: 10px;">
+                        <span class="d-inline-flex align-items-center">
+                            <i class="dropdown-item-icon mdi mdi-headset me-2"></i> Helpline Support
+                        </span>
+                        <span class="helpline-status-badge helpline-status-badge--online" style="border: 1px solid #bbf7d0; padding: 3px 10px !important; font-size: 11px !important;">Online</span>
+                    </a>
+                    <?php endif; ?>
                     <a href="/logout" class="dropdown-item logout-link" id="logoutBtn"><i class="dropdown-item-icon mdi mdi-power me-2"></i>Sign Out</a>
                 </div>
             </li>
@@ -2374,7 +2382,8 @@ $branchesList = $branchModel->getActiveBranches();
         gap: 10px !important;
         align-items: center;
     }
-    #globalHelplineModal .helpline-status-badge {
+    #globalHelplineModal .helpline-status-badge,
+    #navbarHelplineTrigger .helpline-status-badge {
         background: #ffffff !important;
         border-radius: 999px !important;
         padding: 4px 12px !important;
@@ -2387,17 +2396,20 @@ $branchesList = $branchModel->getActiveBranches();
         line-height: 1.2;
         box-shadow: none !important;
     }
-    #globalHelplineModal .helpline-status-badge::before {
+    #globalHelplineModal .helpline-status-badge::before,
+    #navbarHelplineTrigger .helpline-status-badge::before {
         content: "";
         width: 8px;
         height: 8px;
         border-radius: 50%;
         flex-shrink: 0;
     }
-    #globalHelplineModal .helpline-status-badge--online {
+    #globalHelplineModal .helpline-status-badge--online,
+    #navbarHelplineTrigger .helpline-status-badge--online {
         color: #15803d !important;
     }
-    #globalHelplineModal .helpline-status-badge--online::before {
+    #globalHelplineModal .helpline-status-badge--online::before,
+    #navbarHelplineTrigger .helpline-status-badge--online::before {
         background: #22c55e;
     }
     #globalHelplineModal .helpline-status-badge--offline {
