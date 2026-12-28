@@ -378,6 +378,7 @@ $routes->get("api/salary-structure/export", "api\SalaryStructureController::expo
 
 // Salary View Permissions (Super Admin only)
 $routes->get("/salary-permissions", "api\SalaryPermissionController::index");
+$routes->get("/multi-branch-permissions", "api\MultiBranchPermissionController::index");
 
 // Public session-safe logout routes (desktop & mobile)
 $routes->get("/logout", "api\AuthController::logout");
@@ -1317,6 +1318,12 @@ $routes->group(
         // Salary View Permissions API (Super Admin only)
         $routes->post("salary-permissions/role", "SalaryPermissionController::updateRole");
         $routes->post("salary-permissions/user", "SalaryPermissionController::updateUser");
+
+        // Multi-Branch Check-In / Check-Out Permissions
+        $routes->get("multi-branch-permissions/list", "MultiBranchPermissionController::listAll");
+        $routes->get("multi-branch-permissions/user/(:num)", "MultiBranchPermissionController::getForUser/$1");
+        $routes->post("multi-branch-permissions/save", "MultiBranchPermissionController::save");
+        $routes->delete("multi-branch-permissions/user/(:num)", "MultiBranchPermissionController::deleteForUser/$1");
 
         // B2B Employee Module API
         $routes->get("b2b/dashboard", "B2bEmployeeController::dashboardData");

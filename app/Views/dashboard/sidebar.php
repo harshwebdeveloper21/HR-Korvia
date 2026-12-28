@@ -1177,6 +1177,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             <?php if (strtolower((string) ($role ?? '')) === 'admin'): ?>
               <li class="nav-item erp-entry"><a class="nav-link" href="/salary-permissions"><i class="menu-icon mdi mdi-shield-lock-outline"></i><span class="menu-title">Salary Permissions</span></a></li>
             <?php endif; ?>
+            <li class="nav-item erp-entry"><a class="nav-link" href="/multi-branch-permissions"><i class="menu-icon mdi mdi-map-marker-multiple-outline"></i><span class="menu-title">Multi-Branch Check-In</span></a></li>
             <li class="nav-item erp-entry"><a class="nav-link" href="/theme-settings"><i class="menu-icon mdi mdi-palette-outline"></i><span class="menu-title">Theme Color</span></a></li>
             <?php endif; ?>
           </ul>
