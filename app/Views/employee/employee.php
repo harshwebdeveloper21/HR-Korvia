@@ -1131,6 +1131,18 @@
                     </div>
                     <?php endif; ?>
 
+                    <?php
+                        $loggedRole = strtolower((string)(session()->get('role') ?? ''));
+                        if ($loggedRole === 'admin') :
+                            $targetId = (int)($id ?? 0);
+                            $savedPerms = $targetId > 0 ? \App\Services\PermissionService::getUserPermissions($targetId) : [];
+                    ?>
+                        <?= view('partials/permission_table', [
+                            'userPermissions' => $savedPerms,
+                            'isEditMode'      => $targetId > 0,
+                        ]) ?>
+                    <?php endif; ?>
+
                     <div class="form-group text-end employee-form-actions mt-3">
                         <a href="<?= base_url('/empview') ?>" class="btn btn-secondary interviewsmbtn me-2">Cancel</a>
                         <button type="submit" class="btn hr-btnbg submit-form interviewsmbtn" id="submitForm">Submit</button>
