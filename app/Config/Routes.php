@@ -212,6 +212,10 @@ $routes->get("/attendance-requests/count", "api\AttendanceRequestController::pen
 $routes->post("/attendance-requests/submit", "api\AttendanceRequestController::submit");
 $routes->post("/attendance-requests/action", "api\AttendanceRequestController::action");
 $routes->delete("/attendance-requests/delete/(:num)", 'api\AttendanceRequestController::delete/$1');
+$routes->get("/additional-requests", "api\AdditionalRequestController::index");
+$routes->get("/additional-requests/count", "api\AdditionalRequestController::pendingCount");
+$routes->post("/additional-requests/submit", "api\AdditionalRequestController::submit");
+$routes->post("/additional-requests/action", "api\AdditionalRequestController::action");
 $routes->get("/add-attendance", "api\AdminController::addAttendancePage");
 $routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
 $routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");
@@ -452,7 +456,13 @@ $routes->post(
 );
 
 // Weekly Off Management
+$routes->get("/weekly-off", "api\WeeklyOffController::index");
+$routes->get("api/weekly-off/departments", "api\WeeklyOffController::getDepartments");
 $routes->get("api/weekly-off/employees", "api\WeeklyOffController::getEmployees");
+$routes->get("api/weekly-off/list", "api\WeeklyOffController::listConfigs");
+$routes->post("api/weekly-off/save", "api\WeeklyOffController::saveConfig");
+$routes->post("api/weekly-off/toggle-status", "api\WeeklyOffController::toggleStatus");
+$routes->delete("api/weekly-off/delete/(:num)", "api\WeeklyOffController::deleteConfig/$1");
 $routes->post("api/weekly-off/assign", "api\WeeklyOffController::assign");
 
 $routes->get("/performReport", "api\PerformanceReportController::create");
@@ -578,6 +588,10 @@ $routes->get("/attendance-requests/count", "api\AttendanceRequestController::pen
 $routes->post("/attendance-requests/submit", "api\AttendanceRequestController::submit");
 $routes->post("/attendance-requests/action", "api\AttendanceRequestController::action");
 $routes->delete("/attendance-requests/delete/(:num)", 'api\AttendanceRequestController::delete/$1');
+$routes->get("/additional-requests", "api\AdditionalRequestController::index");
+$routes->get("/additional-requests/count", "api\AdditionalRequestController::pendingCount");
+$routes->post("/additional-requests/submit", "api\AdditionalRequestController::submit");
+$routes->post("/additional-requests/action", "api\AdditionalRequestController::action");
 $routes->get("/add-attendance", "api\AdminController::addAttendancePage");
 $routes->get("/add-attendance/data", "api\AdminController::addAttendanceData");
 $routes->post("/add-attendance/save", "api\AdminController::saveAddAttendance");

@@ -616,6 +616,23 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                     </a>
                   </li>
                   <?php
+                    $addReqPendingCount = 0;
+                    try {
+                        $addReqDb = \Config\Database::connect();
+                        if ($addReqDb->tableExists('additional_attendance_requests')) {
+                            $addReqPendingCount = (int)($addReqDb->query("SELECT COUNT(*) AS cnt FROM additional_attendance_requests WHERE status = 'Pending'")->getRowArray()['cnt'] ?? 0);
+                        }
+                    } catch (\Throwable $e) {
+                        $addReqPendingCount = 0;
+                    }
+                  ?>
+                  <li class="nav-item">
+                    <a class="nav-link d-flex align-items-center justify-content-between" href="/additional-requests">
+                      <span>Additional Request</span>
+                      <span id="ar-add-sidebar-badge" class="badge rounded-pill" style="background: rgba(var(--hr-primary-rgb, 11, 61, 46), 0.15); color: var(--hr-primary-text, #0b3d2e); font-size: 11px; <?= $addReqPendingCount > 0 ? '' : 'display:none;' ?>"><?= $addReqPendingCount ?></span>
+                    </a>
+                  </li>
+                  <?php
                     $arPendingCount = 0;
                     try {
                         $arDb = \Config\Database::connect();
@@ -700,6 +717,12 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
               </a>
             </li>
             <li class="nav-item erp-entry">
+              <a class="nav-link" href="<?= base_url('/additional-requests') ?>">
+                <i class="menu-icon mdi mdi-clipboard-text-clock-outline"></i>
+                <span class="menu-title">Additional Request</span>
+              </a>
+            </li>
+            <li class="nav-item erp-entry">
               <a class="nav-link" href="<?= base_url('/shift-change') ?>">
                 <i class="menu-icon mdi mdi-swap-horizontal"></i>
                 <span class="menu-title">Shift Change Request</span>
@@ -720,6 +743,9 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-live-request">Employee Leave Request</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off/add">Add Comp-Off Leave</a></li>
+                  <?php if ($isAdminOrHr): ?>
+                  <li class="nav-item"> <a class="nav-link" href="/weekly-off">Weekly Off</a></li>
+                  <?php endif; ?>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/leavetypeview">Leave Types</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/employee-leave-balance">Employee Leave Balance</a></li>
@@ -740,6 +766,9 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                   <li class="nav-item"> <a class="nav-link" href="/leaveview">Review Team Leaves</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/addleave">Apply Leave</a></li>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off/add">Add Comp-Off Leave</a></li>
+                  <?php if ($isAdminOrHr): ?>
+                  <li class="nav-item"> <a class="nav-link" href="/weekly-off">Weekly Off</a></li>
+                  <?php endif; ?>
                   <li class="nav-item"> <a class="nav-link" href="/comp-off">Monthly Comp-Off</a></li>
                 </ul>
               </div>

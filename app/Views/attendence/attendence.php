@@ -833,6 +833,11 @@
                     lunchInfo = lText;
                 }
 
+                const isEmployeeRole = <?= json_encode(strtolower((string)(session()->get('role') ?? '')) === 'employee') ?>;
+                const applyLeaveBtn = (isEmployeeRole && statusClean === 'half-day')
+                    ? `<a href="<?= base_url('addleave') ?>?date=${encodeURIComponent(record.date)}&duration=half_day" class="ms-2 d-inline-flex align-items-center text-decoration-none" style="background: var(--hr-primary-text, #0b3d2e); color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; white-space: nowrap;">Apply Leave</a>`
+                    : '';
+
                 html += `<tr>
                     <td>${formatDate(record.date)}</td>
                     <td>${record.check_in_time || '-'}</td>
@@ -841,7 +846,7 @@
                     <td>${workHours}</td>
                     <td>${overtime}</td>
                     <td>${lateInfo}</td>
-                    <td><span class="status-badge ${statusClass}">${record.status}</span></td>
+                    <td><div class="d-inline-flex flex-wrap align-items-center gap-1"><span class="status-badge ${statusClass}">${record.status}</span>${applyLeaveBtn}</div></td>
                 </tr>`;
             });
 
