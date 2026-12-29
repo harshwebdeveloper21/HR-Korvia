@@ -277,7 +277,7 @@ class TimesheetController extends ResourceController
             $isToday = ($dateStr === $today);
             $isFuture = ($dateStr > $today);
 
-            $dayWeeklyOff = \App\Controllers\Api\WeeklyOffController::resolveForDate((int)$empId, $dateStr, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
+            $dayWeeklyOff = \App\Controllers\api\WeeklyOffController::resolveForDate((int)$empId, $dateStr, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
             $isWeekend = $this->isWeekOff($dateStr, $dayWeeklyOff, $rules);
             $holidayTitle = $holidayByDate[$dateStr] ?? null;
             $dayAttRows = $attByDate[$dateStr] ?? [];
