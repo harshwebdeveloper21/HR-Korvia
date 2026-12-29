@@ -66,11 +66,16 @@ class WeeklyOffController extends ResourceController
                 if ($row && !empty($row['weekly_off_day'])) {
                     return strtolower(trim((string)$row['weekly_off_day']));
                 }
+
+                $hasAnyConfig = $db->table('weekly_off_configs')->where('user_id', $userId)->countAllResults() > 0;
+                if ($hasAnyConfig) {
+                    return 'none';
+                }
             }
         } catch (\Throwable $e) {
         }
 
-        return !empty($fallbackWeeklyOff) ? strtolower(trim($fallbackWeeklyOff)) : 'sunday';
+        return !empty($fallbackWeeklyOff) ? strtolower(trim($fallbackWeeklyOff)) : 'none';
     }
 
     private function syncUserInfoWeeklyOff(int $userId): void
