@@ -277,7 +277,8 @@ class TimesheetController extends ResourceController
             $isToday = ($dateStr === $today);
             $isFuture = ($dateStr > $today);
 
-            $isWeekend = $this->isWeekOff($dateStr, $empWeeklyOff, $rules);
+            $dayWeeklyOff = \App\Controllers\Api\WeeklyOffController::resolveForDate((int)$empId, $dateStr, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
+            $isWeekend = $this->isWeekOff($dateStr, $dayWeeklyOff, $rules);
             $holidayTitle = $holidayByDate[$dateStr] ?? null;
             $dayAttRows = $attByDate[$dateStr] ?? [];
             $approvedLv = $approvedLeaveByDate[$dateStr] ?? null;
@@ -730,13 +731,9 @@ class TimesheetController extends ResourceController
         $dayName = strtolower(date('l', strtotime($dateStr)));
         if ($empWeeklyOff !== '' && $empWeeklyOff !== 'none') {
             $parts = array_map('trim', explode(',', $empWeeklyOff));
-            if (in_array($dayName, $parts, true)) {
-                return true;
-            }
+            return in_array($dayName, $parts, true);
         }
-        if ($dayName === 'sunday' && !empty($rules['sunday_off'])) {
-            return true;
-        }
+        return false;
         if ($dayName === 'saturday' && !empty($rules['saturday_off_enabled'])) {
             $pattern = strtolower(trim((string) ($rules['saturday_off_pattern'] ?? 'all')));
             $weekOfMonth = (int) ceil((int) date('j', strtotime($dateStr)) / 7);

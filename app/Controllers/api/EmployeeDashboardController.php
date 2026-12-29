@@ -174,7 +174,7 @@ class EmployeeDashboardController extends ResourceController
 
         $empWeeklyOff = !empty($emp['weekly_off'])
             ? strtolower(trim((string) $emp['weekly_off']))
-            : (!empty($rules['sunday_off']) ? 'sunday' : 'none');
+            : 'none';
 
         // Fetch monthly records
         $attRows = $db->table('attendance')
@@ -435,7 +435,8 @@ class EmployeeDashboardController extends ResourceController
             $d         = sprintf('%04d-%02d-%02d', $yearNum, $monthNum, $day);
             $dayName   = strtolower(date('l', strtotime($d)));
             $isSatOff  = $this->isSaturdayOff($d, $rules);
-            $isWeekOff = ($empWeeklyOff !== 'none' && $dayName === $empWeeklyOff) || $isSatOff;
+            $dayWeeklyOff = \App\Controllers\Api\WeeklyOffController::resolveForDate((int)$empId, $d, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
+            $isWeekOff = ($dayWeeklyOff !== 'none' && $dayName === $dayWeeklyOff) || $isSatOff;
             $holiday   = $holidayByDate[$d] ?? null;
             $hasAtt    = !empty($attByDate[$d]);
             $appLeave  = $approvedLeaveByDate[$d] ?? null;
