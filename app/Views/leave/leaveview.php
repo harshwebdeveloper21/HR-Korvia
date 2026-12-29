@@ -517,10 +517,6 @@
                 <div class="d-md-flex justify-content-between align-items-center mb-3">
                     <h4 class="card-title">Leave Calendar</h4>
                     <div class="d-md-flex gap-2 align-items-center">
-                        <!-- Weekly Off: shown only to admin, hr, branch_admin -->
-                        <button type="button" id="btnWeeklyOff" class="btn hr-btnbg text-nowrap" style="display:none;">
-                            <i class="mdi mdi-calendar-week iconfontsize"></i> Weekly Off
-                        </button>
                         <button type="button" id="btnExportLeaves" class="btn hr-btnbg attendenceall text-nowrap">
                             <i class="mdi mdi-file-excel iconfontsize"></i> Export
                         </button>

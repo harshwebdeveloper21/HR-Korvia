@@ -49,18 +49,23 @@
         <div class="mpr-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h4 class="fw-bold mb-0">Missing Punch Out Requests</h4>
-                <?php if (in_array($role, ['admin', 'hr'])) : ?>
-                    <form method="get" action="<?= base_url('missing-punch-out-requests') ?>" class="d-flex align-items-center gap-2">
-                        <select name="branch_id" class="form-select form-select-sm" style="min-width:180px;" onchange="this.form.submit()">
-                            <option value="">All Branches</option>
-                            <?php foreach ($branches as $b) : ?>
-                                <option value="<?= (int)$b['id'] ?>" <?= ((string)$filterBranchId === (string)$b['id']) ? 'selected' : '' ?>>
-                                    <?= esc($b['branch_name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </form>
-                <?php endif; ?>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="mpr-btn d-inline-flex align-items-center gap-1" style="height: 38px;" data-bs-toggle="modal" data-bs-target="#addPunchOutModal">
+                        <i class="mdi mdi-plus"></i> Add Punch Out
+                    </button>
+                    <?php if (in_array($role, ['admin', 'hr'])) : ?>
+                        <form method="get" action="<?= base_url('missing-punch-out-requests') ?>" class="d-flex align-items-center gap-2">
+                            <select name="branch_id" class="form-select form-select-sm" style="min-width:180px;" onchange="this.form.submit()">
+                                <option value="">All Branches</option>
+                                <?php foreach ($branches as $b) : ?>
+                                    <option value="<?= (int)$b['id'] ?>" <?= ((string)$filterBranchId === (string)$b['id']) ? 'selected' : '' ?>>
+                                        <?= esc($b['branch_name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </form>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <div class="table-responsive">
@@ -169,8 +174,128 @@
     <?php endif; ?>
 </div>
 
+<?php if ($isAdminView) : ?>
+<div class="modal fade" id="addPunchOutModal" tabindex="-1" aria-labelledby="addPunchOutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:14px;overflow:hidden;">
+            <div class="modal-header" style="background:var(--hr-primary-text,#0b3d2e);color:#fff;">
+                <h5 class="modal-title fw-bold mb-0" id="addPunchOutModalLabel" style="color:#fff;">Add Missing Punch Out</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addPunchOutForm">
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label for="mprAddEmployee" class="form-label fw-semibold small">Employee <span class="text-danger">*</span></label>
+                        <select id="mprAddEmployee" class="form-select" required>
+                            <option value="">Select Employee</option>
+                            <?php foreach (($employees ?? []) as $emp) : ?>
+                                <?php
+                                    $eName = trim(($emp['firstname'] ?? '') . ' ' . ($emp['lastname'] ?? ''));
+                                    if ($eName === '') $eName = $emp['username'] ?? ('Employee #' . $emp['id']);
+                                    $eCode = !empty($emp['emp_code']) ? ' (' . $emp['emp_code'] . ')' : '';
+                                ?>
+                                <option value="<?= (int)$emp['id'] ?>"><?= esc($eName . $eCode) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="mprAddDate" class="form-label fw-semibold small">Date <span class="text-danger">*</span></label>
+                            <input type="date" id="mprAddDate" class="form-control" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('-1 day')) ?>" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="mprAddStatus" class="form-label fw-semibold small">Status</label>
+                            <select id="mprAddStatus" class="form-select">
+                                <option value="Pending" selected>Pending</option>
+                                <option value="Approved">Approved</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="mprAddCheckInTime" class="form-label fw-semibold small">Punch-In Time</label>
+                            <input type="time" id="mprAddCheckInTime" class="form-control" value="09:30">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="mprAddTime" class="form-label fw-semibold small">Punch-Out Time <span class="text-danger">*</span></label>
+                            <input type="time" id="mprAddTime" class="form-control" value="18:30" required>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label for="mprAddReason" class="form-label fw-semibold small">Reason</label>
+                        <textarea id="mprAddReason" class="form-control" rows="2" placeholder="Optional reason..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="mpr-btn" id="mprAddSubmitBtn">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
 let mprCsrf = '<?= csrf_hash() ?>';
+
+document.addEventListener('DOMContentLoaded', function () {
+    var addModalEl = document.getElementById('addPunchOutModal');
+    if (addModalEl && addModalEl.parentElement !== document.body) {
+        document.body.appendChild(addModalEl);
+    }
+    if (addModalEl && window.jQuery && $.fn.select2) {
+        $('#mprAddEmployee').select2({
+            width: '100%',
+            dropdownParent: $('#addPunchOutModal')
+        });
+        $('#mprAddStatus').select2({
+            width: '100%',
+            minimumResultsForSearch: Infinity,
+            dropdownParent: $('#addPunchOutModal')
+        });
+    }
+    var addForm = document.getElementById('addPunchOutForm');
+    if (addForm) {
+        addForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var empId = document.getElementById('mprAddEmployee').value;
+            var dt = document.getElementById('mprAddDate').value;
+            var st = document.getElementById('mprAddStatus').value;
+            var cin = document.getElementById('mprAddCheckInTime').value;
+            var tm = document.getElementById('mprAddTime').value;
+            var rsn = document.getElementById('mprAddReason').value;
+            if (!empId || !dt || !tm) {
+                Swal.fire({ icon:'warning', title:'Required', text:'Please select employee, date, and punch-out time.', customClass:{confirmButton:'hr-btnbg'} });
+                return;
+            }
+            var btn = document.getElementById('mprAddSubmitBtn');
+            btn.disabled = true;
+            var fd = new FormData();
+            fd.append('<?= csrf_token() ?>', mprCsrf);
+            fd.append('employee_id', empId);
+            fd.append('date', dt);
+            fd.append('status', st);
+            if (cin) fd.append('check_in_time', cin);
+            fd.append('requested_check_out_time', tm);
+            fd.append('reason', rsn);
+            fetch('<?= base_url('missing-punch-out-requests/submit') ?>', {
+                method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}, body:fd
+            }).then(res => res.json()).then(data => {
+                btn.disabled = false;
+                if (data && data.csrf_hash) mprCsrf = data.csrf_hash;
+                if (data && data.status === 'success') {
+                    Swal.fire({ icon:'success', title:'Submitted', text:data.message, timer:1200, showConfirmButton:false }).then(() => location.reload());
+                } else {
+                    Swal.fire({ icon:'error', title:'Error', text:(data && data.message) || 'Failed.', customClass:{confirmButton:'hr-btnbg'} });
+                }
+            }).catch(() => {
+                btn.disabled = false;
+                Swal.fire({ icon:'error', title:'Error', text:'Request failed.', customClass:{confirmButton:'hr-btnbg'} });
+            });
+        });
+    }
+});
 
 function submitMpr(attendanceId) {
     const t = document.getElementById('mpr-time-' + attendanceId).value;

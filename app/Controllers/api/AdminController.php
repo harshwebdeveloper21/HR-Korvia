@@ -3103,6 +3103,19 @@ class AdminController extends ResourceController
             ", [$userId])->getResultArray();
         }
 
+        $employees = [];
+        if ($isAdminView) {
+            $empBuilder = $db->table('users u')
+                ->select('u.id, u.username, ui.firstname, ui.lastname, ui.employee_id AS emp_code')
+                ->join('user_info ui', 'ui.user_id = u.id', 'left')
+                ->where('u.is_deleted', 0)
+                ->whereIn('u.role', ['hr', 'branch_admin', 'department_manager', 'employee']);
+            if (!empty($filterBranchId)) {
+                $empBuilder->where('u.branch_id', (int)$filterBranchId);
+            }
+            $employees = $empBuilder->orderBy('ui.firstname', 'ASC')->orderBy('u.username', 'ASC')->get()->getResultArray();
+        }
+
         return view('attendance/missing_punch_out_requests', [
             'role' => $role,
             'isAdminView' => $isAdminView,
@@ -3110,6 +3123,7 @@ class AdminController extends ResourceController
             'filterBranchId' => $filterBranchId,
             'missingRecords' => $missingRecords,
             'requests' => $requests,
+            'employees' => $employees,
         ]);
     }
 
@@ -3121,21 +3135,64 @@ class AdminController extends ResourceController
         $this->ensureMissingPunchOutRequestsTable();
 
         $user = $this->authService->user();
-        $userId = (int)($user->sub ?? 0);
+        $loggedInUserId = (int)($user->sub ?? 0);
+        $role = strtolower($user->role ?? 'employee');
+        $isAdminRole = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+
+        $targetUserId = $loggedInUserId;
         $attendanceId = (int)($this->request->getPost('attendance_id') ?? 0);
+        $postedEmpId = (int)($this->request->getPost('employee_id') ?? 0);
+        $postedDate = trim((string)($this->request->getPost('date') ?? ''));
         $reqTime = trim((string)($this->request->getPost('requested_check_out_time') ?? ''));
         $reason = trim((string)($this->request->getPost('reason') ?? ''));
 
-        if ($attendanceId <= 0 || !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $reqTime)) {
+        if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $reqTime)) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Please select a valid punch-out time.'])->setStatusCode(400);
         }
         if (strlen($reqTime) === 5) $reqTime .= ':00';
 
         $db = \Config\Database::connect();
-        $att = $db->table('attendance')->where('id', $attendanceId)->where('user_id', $userId)->get()->getRowArray();
-        if (!$att) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Attendance record not found.'])->setStatusCode(404);
+        if ($attendanceId > 0) {
+            $att = $db->table('attendance')->where('id', $attendanceId)->where('user_id', $loggedInUserId)->get()->getRowArray();
+            if (!$att) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Attendance record not found.'])->setStatusCode(404);
+            }
+            $userId = $loggedInUserId;
+        } elseif ($isAdminRole && $postedEmpId > 0 && preg_match('/^\d{4}-\d{2}-\d{2}$/', $postedDate)) {
+            $att = $db->table('attendance')
+                ->where('user_id', $postedEmpId)
+                ->where('date', $postedDate)
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getRowArray();
+            if ($att) {
+                $attendanceId = (int)$att['id'];
+            } else {
+                $empBranch = $db->table('users')->select('branch_id')->where('id', $postedEmpId)->get()->getRowArray();
+                $db->table('attendance')->insert([
+                    'user_id' => $postedEmpId,
+                    'branch_id' => $empBranch['branch_id'] ?? null,
+                    'date' => $postedDate,
+                    'check_in_time' => null,
+                    'check_out_time' => null,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+                $attendanceId = (int)$db->insertID();
+                $att = ['id' => $attendanceId, 'date' => $postedDate];
+            }
+            $userId = $postedEmpId;
+        } else {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Please select employee, date, and valid punch-out time.'])->setStatusCode(400);
         }
+        $postedStatus = trim((string)($this->request->getPost('status') ?? 'Pending'));
+        $status = ($isAdminRole && in_array($postedStatus, ['Pending', 'Approved'], true)) ? $postedStatus : 'Pending';
+        $postedCheckIn = trim((string)($this->request->getPost('check_in_time') ?? ''));
+        $checkInTime = null;
+        if ($postedCheckIn !== '' && preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $postedCheckIn)) {
+            $checkInTime = strlen($postedCheckIn) === 5 ? $postedCheckIn . ':00' : $postedCheckIn;
+        }
+
         $uRow = $db->table('users')->select('branch_id')->where('id', $userId)->get()->getRowArray();
 
         $db->table('missing_punch_out_requests')->insert([
@@ -3145,10 +3202,21 @@ class AdminController extends ResourceController
             'date' => $att['date'],
             'requested_check_out_time' => $reqTime,
             'reason' => $reason,
-            'status' => 'Pending',
+            'status' => $status,
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
+
+        if ($isAdminRole && ($status === 'Approved' || $checkInTime !== null)) {
+            $attUpdate = ['updated_at' => date('Y-m-d H:i:s')];
+            if ($status === 'Approved') {
+                $attUpdate['check_out_time'] = $reqTime;
+            }
+            if ($checkInTime !== null) {
+                $attUpdate['check_in_time'] = $checkInTime;
+            }
+            $db->table('attendance')->where('id', $attendanceId)->update($attUpdate);
+        }
 
         try {
             $empRow = $db->table('user_info')->select('firstname, lastname')->where('user_id', $userId)->get()->getRowArray();

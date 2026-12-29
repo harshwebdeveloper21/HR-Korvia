@@ -445,6 +445,27 @@
 
         startDateInput.setAttribute("min", today);
 
+        (function prefillFromQuery() {
+            const params = new URLSearchParams(window.location.search);
+            const qDate = params.get('date');
+            const qDur = params.get('duration');
+            if (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) {
+                if (qDate < today) {
+                    startDateInput.setAttribute("min", qDate);
+                }
+                startDateInput.value = qDate;
+                endDateInput.value = qDate;
+            }
+            if (qDur === 'half_day') {
+                leaveDuration.value = 'half_day';
+                halfDayTypeContainer.classList.remove('d-none');
+                noOfDaysInput.value = '0.5';
+                if (window.jQuery && $.fn.select2) {
+                    $(leaveDuration).trigger('change.select2');
+                }
+            }
+        })();
+
         function calcInclusiveDays(sVal, eVal) {
             if (!sVal || !eVal) return null;
             const [sy, sm, sd] = sVal.split('-').map(Number);
