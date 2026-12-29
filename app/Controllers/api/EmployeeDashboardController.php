@@ -435,7 +435,7 @@ class EmployeeDashboardController extends ResourceController
             $d         = sprintf('%04d-%02d-%02d', $yearNum, $monthNum, $day);
             $dayName   = strtolower(date('l', strtotime($d)));
             $isSatOff  = $this->isSaturdayOff($d, $rules);
-            $dayWeeklyOff = \App\Controllers\Api\WeeklyOffController::resolveForDate((int)$empId, $d, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
+            $dayWeeklyOff = \App\Controllers\api\WeeklyOffController::resolveForDate((int)$empId, $d, $empWeeklyOff === 'none' ? null : $empWeeklyOff);
             $isWeekOff = ($dayWeeklyOff !== 'none' && $dayName === $dayWeeklyOff) || $isSatOff;
             $holiday   = $holidayByDate[$d] ?? null;
             $hasAtt    = !empty($attByDate[$d]);
