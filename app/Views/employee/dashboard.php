@@ -971,9 +971,9 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <div class="ed-card-heading">Attendance Calendar</div>
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-secondary" id="edCalPrev" title="Previous Month">&lt;</button>
-                            <button type="button" class="btn btn-outline-secondary fw-semibold px-3" id="edCalTitle" disabled>December 2026</button>
-                            <button type="button" class="btn btn-outline-secondary" id="edCalNext" title="Next Month">&gt;</button>
+                            <button type="button" class="btn" id="edCalPrev" title="Previous Month" style="color:var(--hr-primary-text,#0b3d2e);border:1px solid #cbd5e1;background:#fff;">&lt;</button>
+                            <button type="button" class="btn fw-semibold px-3" id="edCalTitle" disabled style="color:var(--hr-primary-text,#0b3d2e);border:1px solid #cbd5e1;background:#fff;opacity:1;">December 2026</button>
+                            <button type="button" class="btn" id="edCalNext" title="Next Month" style="color:var(--hr-primary-text,#0b3d2e);border:1px solid #cbd5e1;background:#fff;">&gt;</button>
                         </div>
                     </div>
 
