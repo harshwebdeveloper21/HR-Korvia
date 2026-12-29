@@ -175,7 +175,7 @@ class TimesheetController extends ResourceController
         }
         $empWeeklyOff = !empty($emp['weekly_off'])
             ? strtolower(trim((string) $emp['weekly_off']))
-            : (!empty($rules['sunday_off']) ? 'sunday' : 'none');
+            : 'none';
 
         // 1. Attendance records for selected month
         $attRows = $db->table('attendance')
