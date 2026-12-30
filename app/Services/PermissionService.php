@@ -80,11 +80,11 @@ class PermissionService
             ];
         }
 
-        if ($userId <= 0 || !$db->tableExists('user_permissions')) {
+        if ($userId <= 0 || !$db->tableExists('user_module_permissions')) {
             return $map;
         }
 
-        $rows = $db->table('user_permissions')->where('user_id', $userId)->get()->getResultArray();
+        $rows = $db->table('user_module_permissions')->where('user_id', $userId)->get()->getResultArray();
         foreach ($rows as $r) {
             $k = $r['module_key'] ?? '';
             if (isset($map[$k])) {
@@ -116,7 +116,7 @@ class PermissionService
         }
 
         $db = \Config\Database::connect();
-        if (!$db->tableExists('user_permissions')) {
+        if (!$db->tableExists('user_module_permissions')) {
             return false;
         }
 
@@ -125,7 +125,7 @@ class PermissionService
             return false;
         }
 
-        $row = $db->table('user_permissions')
+        $row = $db->table('user_module_permissions')
             ->select($col)
             ->where('user_id', $userId)
             ->where('module_key', $module)
@@ -149,8 +149,8 @@ class PermissionService
         }
 
         $db = \Config\Database::connect();
-        if (!$db->tableExists('user_permissions')) {
-            $db->query("CREATE TABLE IF NOT EXISTS user_permissions (id INT(11) UNSIGNED NOT NULL AUTO_INCREMENT, user_id INT(11) UNSIGNED NOT NULL, module_key VARCHAR(64) NOT NULL, can_view TINYINT(1) NOT NULL DEFAULT 0, can_insert TINYINT(1) NOT NULL DEFAULT 0, can_edit TINYINT(1) NOT NULL DEFAULT 0, can_delete TINYINT(1) NOT NULL DEFAULT 0, can_approve TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NULL, updated_at DATETIME NULL, PRIMARY KEY (id), UNIQUE KEY uk_user_module (user_id, module_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        if (!$db->tableExists('user_module_permissions')) {
+            $db->query("CREATE TABLE IF NOT EXISTS user_module_permissions (id INT(11) UNSIGNED NOT NULL AUTO_INCREMENT, user_id INT(11) UNSIGNED NOT NULL, module_key VARCHAR(64) NOT NULL, can_view TINYINT(1) NOT NULL DEFAULT 0, can_insert TINYINT(1) NOT NULL DEFAULT 0, can_edit TINYINT(1) NOT NULL DEFAULT 0, can_delete TINYINT(1) NOT NULL DEFAULT 0, can_approve TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NULL, updated_at DATETIME NULL, PRIMARY KEY (id), UNIQUE KEY uk_user_module (user_id, module_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
 
         $modules = self::getModules();
@@ -165,7 +165,7 @@ class PermissionService
             $approve = !empty($in['approve']) ? 1 : 0;
             $view    = (!empty($in['view']) || $insert || $edit || $delete || $approve) ? 1 : 0;
 
-            $existing = $db->table('user_permissions')
+            $existing = $db->table('user_module_permissions')
                 ->select('id')
                 ->where('user_id', $targetUserId)
                 ->where('module_key', $key)
@@ -182,12 +182,12 @@ class PermissionService
             ];
 
             if ($existing) {
-                $db->table('user_permissions')->where('id', (int)$existing['id'])->update($data);
+                $db->table('user_module_permissions')->where('id', (int)$existing['id'])->update($data);
             } else {
                 $data['user_id']    = $targetUserId;
                 $data['module_key'] = $key;
                 $data['created_at'] = $now;
-                $db->table('user_permissions')->insert($data);
+                $db->table('user_module_permissions')->insert($data);
             }
         }
 

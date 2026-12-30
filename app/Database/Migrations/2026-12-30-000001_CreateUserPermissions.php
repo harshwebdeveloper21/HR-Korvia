@@ -9,7 +9,7 @@ class CreateUserPermissions extends Migration
 {
     public function up()
     {
-        if (!$this->db->tableExists('user_permissions')) {
+        if (!$this->db->tableExists('user_module_permissions')) {
             $this->forge->addField([
                 'id'          => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
                 'user_id'     => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true],
@@ -24,7 +24,7 @@ class CreateUserPermissions extends Migration
             ]);
             $this->forge->addKey('id', true);
             $this->forge->addUniqueKey(['user_id', 'module_key'], 'uk_user_module');
-            $this->forge->createTable('user_permissions', true);
+            $this->forge->createTable('user_module_permissions', true);
         }
 
         // Seed existing non-admin users with their role defaults (safe to re-run)
@@ -40,14 +40,14 @@ class CreateUserPermissions extends Migration
             }
             $defaults = $config->roleDefaults($role);
             foreach ($defaults as $modKey => $perms) {
-                $exists = $this->db->table('user_permissions')
+                $exists = $this->db->table('user_module_permissions')
                     ->select('id')
                     ->where('user_id', $uid)
                     ->where('module_key', $modKey)
                     ->get()
                     ->getRowArray();
                 if (!$exists) {
-                    $this->db->table('user_permissions')->insert([
+                    $this->db->table('user_module_permissions')->insert([
                         'user_id'     => $uid,
                         'module_key'  => $modKey,
                         'can_view'    => $perms['can_view'],
@@ -65,6 +65,6 @@ class CreateUserPermissions extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('user_permissions', true);
+        $this->forge->dropTable('user_module_permissions', true);
     }
 }
