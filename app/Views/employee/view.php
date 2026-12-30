@@ -99,6 +99,20 @@
         font-size: 0.8125rem;
         vertical-align: middle;
     }
+    .open-perm-modal {
+        color: var(--hr-primary-text, #0b3d2e) !important;
+        border: 1px solid var(--hr-primary-text, #0b3d2e) !important;
+        background: transparent !important;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 6px;
+        transition: all .15s ease;
+    }
+    .open-perm-modal:hover {
+        background: var(--hr-primary-text, #0b3d2e) !important;
+        color: #fff !important;
+    }
     #employee-table th.action-column,
     #employee-table td.action-column {
         width: 95px !important;
@@ -396,9 +410,11 @@
                                 <th style="display:none;">ID</th>
                                 <th class="desktop-only-col" style="width: 80px;">Emp ID</th>
                                 <th>Name</th>
-                                <th class="desktop-only-col">Email</th>
                                 <th class="desktop-only-col">Department</th>
                                 <th class="desktop-only-col">Role</th>
+                                <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                <th class="desktop-only-col text-center" style="width: 110px;">Permissions</th>
+                                <?php endif; ?>
                                 <th class="desktop-only-col text-center" style="width: 85px;">Branch</th>
                                 <th class="desktop-only-col text-center" style="width: 115px;">Shift</th>
                                 <th class="desktop-only-col text-center" style="width: 90px;">Status</th>
@@ -800,6 +816,7 @@
                                                     <a href="/employee/profile/${employee.user_info.id}" class="text-decoration-none text-dark fw-semibold text-truncate d-block" title="${empName}">
                                                         ${empName}
                                                     </a>
+                                                    <small class="text-muted text-truncate d-block" style="max-width: 190px; font-size: 11.5px;" title="${empEmail}">${empEmail}</small>
                                                     <div class="d-md-none small text-muted">
                                                         <span class="badge bg-secondary py-0 px-1 me-1" style="font-size: 12px;margin-top: 2px;padding: 3px !important;">${empIdCode}</span>
                                                         <span style="font-size: 11px;">${empDept}</span>
@@ -844,19 +861,26 @@
                                                         <a href="#" data-id="${employee.user.id}" data-name="${empName}" class="btn btn-sm btn-success open-leave-history" title="Leave History"><i class="mdi mdi-calendar-clock"></i> Leave History</a>
                                                         <a href="#" data-id="${employee.user.id}" data-pass="${employee.user.password}" class="btn btn-sm btn-secondary open-password-modal" title="Password"><i class="fa fa-key"></i> Password</a>
                                                         <a href="/employee/profile/${employee.user_info.id}" class="btn btn-sm btn-primary" title="View"><i class="mdi mdi-eye text-white"></i> View</a>
-                                                        <a href="/employee/${employee.user.id}" class="btn btn-sm btn-warning" title="Edit"><i class="mdi mdi-pencil"></i> Edit</a>
+                                                        <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                            <a href="/employee/permissions/${employee.user.id}" class="btn btn-sm btn-outline-secondary" title="Permissions"><i class="mdi mdi-shield-key-outline"></i> Permissions</a>
+                                            <?php endif; ?>
+                                            <a href="/employee/${employee.user.id}" class="btn btn-sm btn-warning" title="Edit"><i class="mdi mdi-pencil"></i> Edit</a>
                                                         <a href="javascript:void(0)" onclick="deleteEmployee(${employee.user.id}, '${empName.replace(/'/g, "\\'")}')" class="btn btn-sm btn-danger delete-employee" data-id="${employee.user.id}" data-name="${empName}" title="Delete"><i class="mdi mdi-delete"></i> Delete</a>
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td class="desktop-only-col">
-                                            <span class="text-muted small d-inline-block text-truncate" style="max-width: 140px;" title="${empEmail}">${empEmail}</span>
-                                        </td>
-                                        <td class="desktop-only-col">
                                             <span class="text-truncate d-inline-block" style="max-width: 120px;" title="${empDept}">${empDept}</span>
                                         </td>
                                         <td class="desktop-only-col">${roleBadgeHtml}</td>
+                                        <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                        <td class="desktop-only-col text-center">
+                                            ${(String(employee.user.role || '').toLowerCase() === 'admin' || Number(employee.user.id) === <?= (int)(session()->get('user_id') ?? session()->get('id') ?? 0) ?>)
+                                                ? '<span class="text-muted">&mdash;</span>'
+                                                : `<button type="button" class="btn btn-sm open-perm-modal" data-id="${employee.user.id}"><i class="mdi mdi-shield-key-outline me-1"></i>Permissions</button>`}
+                                        </td>
+                                        <?php endif; ?>
                                         <td class="desktop-only-col text-center">${employee.user_info?.branch_name || 'N/A'}</td>
                                         <td class="desktop-only-col text-center">
                                             ${employee.user_info?.shift_name
@@ -984,8 +1008,14 @@
                                 ],
                                 columnDefs: [
                                     { targets: 0, visible: false, searchable: false },
+                                    <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                    { targets: 5, orderable: false, searchable: false },
                                     { targets: 9, orderable: false, searchable: false },
                                     { targets: 10, orderable: false, searchable: false }
+                                    <?php else : ?>
+                                    { targets: 8, orderable: false, searchable: false },
+                                    { targets: 9, orderable: false, searchable: false }
+                                    <?php endif; ?>
                                 ],
                                 language: {
                                     search: "",
@@ -1818,5 +1848,154 @@
         });
     }
 </script>
+
+<?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+<div class="modal fade" id="empPermissionsModal" tabindex="-1" aria-labelledby="empPermModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:14px;overflow:hidden;">
+            <div class="modal-header" style="background:var(--hr-primary-text,#0b3d2e);color:#fff;">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="empPermModalLabel" style="color:#fff;">Permissions</h5>
+                    <div class="small opacity-75" id="empPermModalSub">Loading...</div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="empPermModalForm">
+                <div class="modal-body p-3" style="max-height:70vh;overflow-y:auto;">
+                    <div id="empPermSpinner" class="text-center py-4">
+                        <div class="spinner-border text-success" role="status"></div>
+                        <div class="text-muted small mt-2">Loading permissions...</div>
+                    </div>
+                    <div id="empPermError" class="alert alert-danger d-none mb-2"></div>
+                    <div id="empPermTableWrap" class="d-none">
+                        <?= view('partials/permission_table', [
+                            'userPermissions' => [],
+                            'isEditMode'      => true,
+                        ]) ?>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn hr-btnbg btn-sm" id="empPermSaveBtn" disabled>Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var modalEl = document.getElementById('empPermissionsModal');
+    if (modalEl && modalEl.parentElement !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    var currentTargetId = null;
+    var permCsrfName = '<?= csrf_token() ?>';
+    var permCsrfVal  = '<?= csrf_hash() ?>';
+
+    function resetModalCheckboxes() {
+        modalEl.querySelectorAll('.perm-action-cb, .perm-row-all, #permSelectAllModules').forEach(function (cb) {
+            cb.checked = false;
+        });
+    }
+
+    function applyLoadedPermissions(perms) {
+        modalEl.querySelectorAll('#hrPermissionSection tbody tr').forEach(function (tr) {
+            var mod = tr.getAttribute('data-module');
+            var mPerms = (perms && perms[mod]) ? perms[mod] : {};
+            var enabled = Array.from(tr.querySelectorAll('.perm-action-cb:not(:disabled)'));
+            enabled.forEach(function (cb) {
+                var act = cb.getAttribute('data-action');
+                cb.checked = !!Number(mPerms['can_' + act] || 0);
+            });
+            var rowAll = tr.querySelector('.perm-row-all');
+            if (rowAll && enabled.length) {
+                rowAll.checked = enabled.every(function (c) { return c.checked; });
+            }
+        });
+        var allEnabled = Array.from(modalEl.querySelectorAll('.perm-action-cb:not(:disabled)'));
+        var master = modalEl.querySelector('#permSelectAllModules');
+        if (master && allEnabled.length) {
+            master.checked = allEnabled.every(function (c) { return c.checked; });
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.open-perm-modal');
+        if (!btn || !modalEl) return;
+        currentTargetId = btn.getAttribute('data-id');
+        resetModalCheckboxes();
+        document.getElementById('empPermModalSub').textContent = 'Loading...';
+        document.getElementById('empPermSpinner').classList.remove('d-none');
+        document.getElementById('empPermTableWrap').classList.add('d-none');
+        document.getElementById('empPermError').classList.add('d-none');
+        document.getElementById('empPermSaveBtn').disabled = true;
+
+        var bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        bsModal.show();
+
+        fetch('<?= base_url('employee/permissions/json') ?>/' + encodeURIComponent(currentTargetId), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+            document.getElementById('empPermSpinner').classList.add('d-none');
+            if (!res.ok || !res.data || res.data.status !== 'success') {
+                var errEl = document.getElementById('empPermError');
+                errEl.textContent = (res.data && res.data.message) || 'Failed to load permissions.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            if (res.data.csrf_hash) permCsrfVal = res.data.csrf_hash;
+            var emp = res.data.employee || {};
+            document.getElementById('empPermModalSub').textContent = (emp.name || '') + ' · ID: ' + (emp.code || '') + ' · Role: ' + String(emp.role || '').toUpperCase();
+            applyLoadedPermissions(res.data.permissions || {});
+            document.getElementById('empPermTableWrap').classList.remove('d-none');
+            document.getElementById('empPermSaveBtn').disabled = false;
+        }).catch(function () {
+            document.getElementById('empPermSpinner').classList.add('d-none');
+            var errEl = document.getElementById('empPermError');
+            errEl.textContent = 'Network error while loading permissions.';
+            errEl.classList.remove('d-none');
+        });
+    });
+
+    var formEl = document.getElementById('empPermModalForm');
+    if (formEl) {
+        formEl.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!currentTargetId) return;
+            var saveBtn = document.getElementById('empPermSaveBtn');
+            saveBtn.disabled = true;
+            var fd = new FormData(formEl);
+            fd.append(permCsrfName, permCsrfVal);
+
+            fetch('<?= base_url('employee/permissions') ?>/' + encodeURIComponent(currentTargetId), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+                saveBtn.disabled = false;
+                if (res.data && res.data.csrf_hash) permCsrfVal = res.data.csrf_hash;
+                if (res.ok && res.data && res.data.status === 'success') {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: 'Saved', text: res.data.message || 'Permissions updated.', timer: 1200, showConfirmButton: false });
+                    }
+                } else {
+                    var errEl = document.getElementById('empPermError');
+                    errEl.textContent = (res.data && res.data.message) || 'Failed to save permissions.';
+                    errEl.classList.remove('d-none');
+                }
+            }).catch(function () {
+                saveBtn.disabled = false;
+                var errEl = document.getElementById('empPermError');
+                errEl.textContent = 'Network error while saving permissions.';
+                errEl.classList.remove('d-none');
+            });
+        });
+    }
+});
+</script>
+<?php endif; ?>
 
 <?= $this->endSection(); ?>

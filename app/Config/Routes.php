@@ -262,6 +262,9 @@ $routes->get("/login", "api\AuthController::index");
 $routes->get("/employee", "api\EmployeeController::creates"); // New employee creation
 $routes->get("employee/(:num)", 'api\EmployeeController::creates/$1'); // Existing employee details
 
+$routes->get("/employee/permissions/json/(:num)", 'api\EmployeeController::permissionsJson/$1');
+$routes->get("/employee/permissions/(:num)", 'api\EmployeeController::permissionsPage/$1');
+$routes->post("/employee/permissions/(:num)", 'api\EmployeeController::savePermissions/$1');
 $routes->get("/employee/profile/(:num)", 'api\EmployeeController::profile/$1');
 $routes->get("/employee/profile/view/(:num)", 'api\EmployeeController::profileview/$1');
 $routes->get("/employee/details/(:num)", 'api\EmployeeController::details/$1');

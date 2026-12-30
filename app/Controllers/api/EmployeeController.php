@@ -1501,6 +1501,117 @@ class EmployeeController extends ResourceController
         ]);
     }
 
+    public function permissionsJson($id)
+    {
+        $actor = $this->authService->check();
+        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Forbidden']);
+        }
+
+        $targetUserId = (int)$id;
+        if ((int)($actor->sub ?? 0) === $targetUserId) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Cannot modify own permissions.']);
+        }
+
+        $db = \Config\Database::connect();
+        $row = $db->table('users u')
+            ->select('u.id, u.username, u.role, ui.firstname, ui.lastname, ui.employee_id AS emp_code')
+            ->join('user_info ui', 'ui.user_id = u.id', 'left')
+            ->where('u.id', $targetUserId)
+            ->where('u.is_deleted', 0)
+            ->get()
+            ->getRowArray();
+
+        if (!$row) {
+            return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'message' => 'Employee not found.']);
+        }
+        if (strtolower((string)($row['role'] ?? '')) === 'admin') {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Cannot modify Admin permissions.']);
+        }
+
+        $empName = trim(($row['firstname'] ?? '') . ' ' . ($row['lastname'] ?? '')) ?: ($row['username'] ?? ('Employee #' . $targetUserId));
+
+        return $this->response->setJSON([
+            'status'      => 'success',
+            'employee'    => [
+                'id'   => $targetUserId,
+                'name' => $empName,
+                'code' => $row['emp_code'] ?: ('EMP-' . $targetUserId),
+                'role' => $row['role'] ?? 'employee',
+            ],
+            'permissions' => \App\Services\PermissionService::getUserPermissions($targetUserId),
+            'csrf_hash'   => csrf_hash(),
+        ]);
+    }
+
+    public function permissionsPage($id)
+    {
+        $actor = $this->authService->check();
+        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: Only Admin can manage permissions.');
+        }
+
+        $targetUserId = (int)$id;
+        if ((int)($actor->sub ?? 0) === $targetUserId) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden: You cannot modify your own permissions.');
+        }
+
+        $db = \Config\Database::connect();
+        $row = $db->table('users u')
+            ->select('u.id, u.username, u.role, ui.firstname, ui.lastname, ui.employee_id AS emp_code')
+            ->join('user_info ui', 'ui.user_id = u.id', 'left')
+            ->where('u.id', $targetUserId)
+            ->where('u.is_deleted', 0)
+            ->get()
+            ->getRowArray();
+
+        if (!$row) {
+            return $this->failNotFound('Employee not found.');
+        }
+
+        $empName = trim(($row['firstname'] ?? '') . ' ' . ($row['lastname'] ?? '')) ?: ($row['username'] ?? ('Employee #' . $targetUserId));
+
+        return view('employee/permissions', [
+            'targetUserId'    => $targetUserId,
+            'empName'         => $empName,
+            'empCode'         => $row['emp_code'] ?: ('EMP-' . $targetUserId),
+            'empRole'         => $row['role'] ?? 'employee',
+            'userPermissions' => \App\Services\PermissionService::getUserPermissions($targetUserId),
+        ]);
+    }
+
+    public function savePermissions($id)
+    {
+        $actor = $this->authService->check();
+        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Forbidden']);
+        }
+
+        $targetUserId = (int)$id;
+        if ((int)($actor->sub ?? 0) === $targetUserId) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Cannot modify own permissions.']);
+        }
+
+        $db = \Config\Database::connect();
+        $targetRow = $db->table('users')->select('role')->where('id', $targetUserId)->get()->getRowArray();
+        if ($targetRow && strtolower((string)($targetRow['role'] ?? '')) === 'admin') {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Cannot modify Admin permissions.']);
+        }
+
+        $posted = $this->request->getPost('permissions');
+        \App\Services\PermissionService::saveUserPermissions($targetUserId, is_array($posted) ? $posted : [], $actor);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status'    => 'success',
+                'message'   => 'Permissions updated successfully.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        return redirect()->to('/empview')->with('success', 'Permissions updated successfully.');
+    }
+
     public function profile($id)
     {
         $user = $this->authService->user();
