@@ -1134,7 +1134,7 @@
                     <?php
                         $loggedRole = strtolower((string)(session()->get('role') ?? ''));
                         if ($loggedRole === 'admin') :
-                            $targetId = (int)($id ?? 0);
+                            $targetId = (int)($id ?? $user_id ?? service('uri')->getSegment(2) ?? 0);
                             $savedPerms = $targetId > 0 ? \App\Services\PermissionService::getUserPermissions($targetId) : [];
                     ?>
                         <?= view('partials/permission_table', [
