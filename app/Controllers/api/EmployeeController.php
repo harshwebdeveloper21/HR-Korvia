@@ -1094,7 +1094,7 @@ class EmployeeController extends ResourceController
             log_message('warning', 'Chat sync on employee update skipped: ' . $e->getMessage());
         }
 
-        $actorUser = $this->authService->user();
+        $actorUser = $this->authService->check();
         if (\App\Services\PermissionService::isAdmin($actorUser)) {
             $postedPerms = $this->request->getPost('permissions');
             \App\Services\PermissionService::saveUserPermissions((int)$id, is_array($postedPerms) ? $postedPerms : [], $actorUser);
