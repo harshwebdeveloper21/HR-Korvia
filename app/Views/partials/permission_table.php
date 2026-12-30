@@ -1,18 +1,9 @@
 <?php
-if (!class_exists(\Config\Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
-    require_once APPPATH . 'Config/Permissions.php';
-}
-$permConfig = config(\Config\Permissions::class);
-if (!$permConfig && class_exists(\Config\Permissions::class)) {
-    $permConfig = new \Config\Permissions();
-}
-if (!$permConfig) {
-    return;
-}
-$modules      = $permConfig->modules ?? [];
+$modules      = \App\Services\PermissionService::getModules();
+$permConfig   = class_exists(\Config\Permissions::class) ? (config(\Config\Permissions::class) ?: new \Config\Permissions()) : null;
 $roleDefaults = [];
 foreach (['hr', 'branch_admin', 'department_manager', 'employee'] as $rKey) {
-    $roleDefaults[$rKey] = $permConfig->roleDefaults($rKey);
+    $roleDefaults[$rKey] = $permConfig ? $permConfig->roleDefaults($rKey) : [];
 }
 $currentPerms = $userPermissions ?? [];
 ?>
