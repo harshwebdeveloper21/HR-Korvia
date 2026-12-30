@@ -150,16 +150,13 @@ class PermissionService
 
         $db = \Config\Database::connect();
         if (!$db->tableExists('user_permissions')) {
-            return false;
+            $db->query("CREATE TABLE IF NOT EXISTS user_permissions (id INT(11) UNSIGNED NOT NULL AUTO_INCREMENT, user_id INT(11) UNSIGNED NOT NULL, module_key VARCHAR(64) NOT NULL, can_view TINYINT(1) NOT NULL DEFAULT 0, can_insert TINYINT(1) NOT NULL DEFAULT 0, can_edit TINYINT(1) NOT NULL DEFAULT 0, can_delete TINYINT(1) NOT NULL DEFAULT 0, can_approve TINYINT(1) NOT NULL DEFAULT 0, created_at DATETIME NULL, updated_at DATETIME NULL, PRIMARY KEY (id), UNIQUE KEY uk_user_module (user_id, module_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
 
-        if (!class_exists(Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
-            require_once APPPATH . 'Config/Permissions.php';
-        }
-        $config = config(Permissions::class);
+        $modules = self::getModules();
         $now = date('Y-m-d H:i:s');
 
-        foreach ($config->modules as $key => $meta) {
+        foreach ($modules as $key => $meta) {
             $in = $postedPermissions[$key] ?? [];
 
             $insert  = !empty($in['insert']) ? 1 : 0;
