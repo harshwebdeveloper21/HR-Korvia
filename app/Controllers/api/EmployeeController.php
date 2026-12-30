@@ -459,6 +459,10 @@ class EmployeeController extends ResourceController
 
         // ── Branch ID assignment ──────────────────────────────────────────────
         $creatorUser    = $this->authService->check();
+        if (\App\Services\PermissionService::isAdmin($creatorUser)) {
+            $postedPerms = $this->request->getPost('permissions');
+            \App\Services\PermissionService::saveUserPermissions((int)$userId, is_array($postedPerms) ? $postedPerms : [], $creatorUser);
+        }
         $creatorRole    = $creatorUser ? ($creatorUser->role ?? 'employee') : 'employee';
         $assignBranchId = null;
 
@@ -1088,6 +1092,12 @@ class EmployeeController extends ResourceController
             (new \App\Services\ChatSyncService())->syncEmployee((int) $id, true);
         } catch (\Throwable $e) {
             log_message('warning', 'Chat sync on employee update skipped: ' . $e->getMessage());
+        }
+
+        $actorUser = $this->authService->user();
+        if (\App\Services\PermissionService::isAdmin($actorUser)) {
+            $postedPerms = $this->request->getPost('permissions');
+            \App\Services\PermissionService::saveUserPermissions((int)$id, is_array($postedPerms) ? $postedPerms : [], $actorUser);
         }
 
         return $this->respond(['message' => 'Employee updated successfully!']);
