@@ -1,6 +1,12 @@
 <?php
-$permConfig   = config(\Config\Permissions::class);
-$modules      = $permConfig->modules;
+$permConfig = config(\Config\Permissions::class);
+if (!$permConfig && class_exists(\Config\Permissions::class)) {
+    $permConfig = new \Config\Permissions();
+}
+if (!$permConfig) {
+    return;
+}
+$modules      = $permConfig->modules ?? [];
 $roleDefaults = [];
 foreach (['hr', 'branch_admin', 'department_manager', 'employee'] as $rKey) {
     $roleDefaults[$rKey] = $permConfig->roleDefaults($rKey);
