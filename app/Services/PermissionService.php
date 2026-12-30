@@ -6,6 +6,45 @@ use Config\Permissions;
 
 class PermissionService
 {
+    public static function getModules(): array
+    {
+        if (!class_exists(Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
+            require_once APPPATH . 'Config/Permissions.php';
+        }
+        $config = config(Permissions::class);
+        if (!$config && class_exists(Permissions::class)) {
+            $config = new Permissions();
+        }
+        if ($config && !empty($config->modules)) {
+            return $config->modules;
+        }
+        return [
+            'dashboard'         => ['label' => 'Dashboard', 'icon' => 'mdi-view-dashboard-outline', 'actions' => ['view']],
+            'employees'         => ['label' => 'Employees', 'icon' => 'mdi-account-group-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'b2b_employees'     => ['label' => 'B2B Employees', 'icon' => 'mdi-domain', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'branches'          => ['label' => 'Branches', 'icon' => 'mdi-source-branch', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'departments'       => ['label' => 'Departments', 'icon' => 'mdi-office-building-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'staff_transfer'    => ['label' => 'Staff Transfer', 'icon' => 'mdi-swap-horizontal', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'attendance'        => ['label' => 'Attendance', 'icon' => 'mdi-calendar-check-outline', 'actions' => ['view', 'insert', 'edit', 'delete', 'approve']],
+            'leaves'            => ['label' => 'Leaves', 'icon' => 'mdi-calendar-remove-outline', 'actions' => ['view', 'insert', 'edit', 'delete', 'approve']],
+            'payroll'           => ['label' => 'Payroll', 'icon' => 'mdi-cash-multiple', 'actions' => ['view', 'insert', 'edit', 'delete', 'approve']],
+            'recruitment'       => ['label' => 'Recruitment & Onboarding', 'icon' => 'mdi-account-search-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'performance'       => ['label' => 'Performance', 'icon' => 'mdi-chart-line', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'training'          => ['label' => 'Training', 'icon' => 'mdi-school-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'task'              => ['label' => 'Task', 'icon' => 'mdi-checkbox-marked-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'expense'           => ['label' => 'Expense', 'icon' => 'mdi-receipt-text-outline', 'actions' => ['view', 'insert', 'edit', 'delete', 'approve']],
+            'announcements'     => ['label' => 'Announcements', 'icon' => 'mdi-bullhorn-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'complaints'        => ['label' => 'Complaints & Feedback', 'icon' => 'mdi-message-alert-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'eom'               => ['label' => 'EOM (Employee of the Month)', 'icon' => 'mdi-star-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'experience_letter' => ['label' => 'Experience Letter', 'icon' => 'mdi-file-certificate-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+            'resignation'       => ['label' => 'Resignation & Exit', 'icon' => 'mdi-exit-run', 'actions' => ['view', 'insert', 'edit', 'delete', 'approve']],
+            'chat'              => ['label' => 'Chat', 'icon' => 'mdi-chat-outline', 'actions' => ['view', 'insert']],
+            'reports'           => ['label' => 'Reports', 'icon' => 'mdi-file-chart-outline', 'actions' => ['view']],
+            'settings'          => ['label' => 'Settings', 'icon' => 'mdi-cog-outline', 'actions' => ['view', 'edit']],
+            'masters'           => ['label' => 'Masters', 'icon' => 'mdi-database-cog-outline', 'actions' => ['view', 'insert', 'edit', 'delete']],
+        ];
+    }
+
     public static function isAdmin($user): bool
     {
         if (!$user) {
