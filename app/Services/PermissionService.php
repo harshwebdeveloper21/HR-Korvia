@@ -20,11 +20,18 @@ class PermissionService
      */
     public static function getUserPermissions(int $userId): array
     {
+        if (!class_exists(Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
+            require_once APPPATH . 'Config/Permissions.php';
+        }
         $config = config(Permissions::class);
+        if (!$config && class_exists(Permissions::class)) {
+            $config = new Permissions();
+        }
+        $modules = $config ? ($config->modules ?? []) : [];
         $db = \Config\Database::connect();
 
         $map = [];
-        foreach ($config->modules as $key => $meta) {
+        foreach ($modules as $key => $meta) {
             $map[$key] = [
                 'can_view'    => 0,
                 'can_insert'  => 0,
@@ -107,6 +114,9 @@ class PermissionService
             return false;
         }
 
+        if (!class_exists(Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
+            require_once APPPATH . 'Config/Permissions.php';
+        }
         $config = config(Permissions::class);
         $now = date('Y-m-d H:i:s');
 

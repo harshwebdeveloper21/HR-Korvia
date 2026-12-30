@@ -1,4 +1,7 @@
 <?php
+if (!class_exists(\Config\Permissions::class) && is_file(APPPATH . 'Config/Permissions.php')) {
+    require_once APPPATH . 'Config/Permissions.php';
+}
 $permConfig = config(\Config\Permissions::class);
 if (!$permConfig && class_exists(\Config\Permissions::class)) {
     $permConfig = new \Config\Permissions();
