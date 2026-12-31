@@ -85,7 +85,10 @@ class PermissionService
         }
 
         try {
-            $rows = $db->table('user_module_permissions')->where('user_id', $userId)->get()->getResultArray();
+            $rows = $db->query(
+                'SELECT module_key, can_view, can_insert, can_edit, can_delete, can_approve FROM user_module_permissions WHERE user_id = ?',
+                [$userId]
+            )->getResultArray();
             foreach ($rows as $r) {
                 $k = $r['module_key'] ?? '';
                 if (isset($map[$k])) {
