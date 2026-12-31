@@ -80,22 +80,25 @@ class PermissionService
             ];
         }
 
-        if ($userId <= 0 || !$db->tableExists('user_module_permissions')) {
+        if ($userId <= 0) {
             return $map;
         }
 
-        $rows = $db->table('user_module_permissions')->where('user_id', $userId)->get()->getResultArray();
-        foreach ($rows as $r) {
-            $k = $r['module_key'] ?? '';
-            if (isset($map[$k])) {
-                $map[$k] = [
-                    'can_view'    => (int)($r['can_view'] ?? 0),
-                    'can_insert'  => (int)($r['can_insert'] ?? 0),
-                    'can_edit'    => (int)($r['can_edit'] ?? 0),
-                    'can_delete'  => (int)($r['can_delete'] ?? 0),
-                    'can_approve' => (int)($r['can_approve'] ?? 0),
-                ];
+        try {
+            $rows = $db->table('user_module_permissions')->where('user_id', $userId)->get()->getResultArray();
+            foreach ($rows as $r) {
+                $k = $r['module_key'] ?? '';
+                if (isset($map[$k])) {
+                    $map[$k] = [
+                        'can_view'    => (int)($r['can_view'] ?? 0),
+                        'can_insert'  => (int)($r['can_insert'] ?? 0),
+                        'can_edit'    => (int)($r['can_edit'] ?? 0),
+                        'can_delete'  => (int)($r['can_delete'] ?? 0),
+                        'can_approve' => (int)($r['can_approve'] ?? 0),
+                    ];
+                }
             }
+        } catch (\Throwable $e) {
         }
 
         return $map;
