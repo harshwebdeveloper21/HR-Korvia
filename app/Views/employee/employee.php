@@ -953,7 +953,7 @@
                                                 $curRole = $currentUserRole ?? 'employee';
                                                 $editRole = isset($user) ? ($user['role'] ?? 'employee') : '';
                                             ?>
-                                            <?php if ($curRole === 'admin'): ?>
+                                            <?php if (in_array($curRole, ['admin', 'global_hr'], true)): ?>
                                                 <option value="admin" <?= $editRole === 'admin' ? 'selected' : '' ?>>Admin</option>
                                                 <option value="global_hr" <?= $editRole === 'global_hr' ? 'selected' : '' ?>>Global HR</option>
                                                 <option value="hr" <?= $editRole === 'hr' ? 'selected' : '' ?>>HR</option>

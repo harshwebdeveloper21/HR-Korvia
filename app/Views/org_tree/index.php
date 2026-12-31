@@ -159,9 +159,25 @@ $renderBranches = function () use ($branchNodes, $card) {
             <ul>
                 <li>
                     <?= $card('admin', 'mdi-shield-crown-outline', 'Super Admin', 'Top level', $admins, 'Not assigned') ?>
-                    <?php if ($hrs || $branchNodes): ?>
+                    <?php if (!empty($globalHrs) || $hrs || $branchNodes): ?>
                         <ul>
-                            <?php if ($hrs): ?>
+                            <?php if (!empty($globalHrs)): ?>
+                                <li>
+                                    <?= $card('hr', 'mdi-account-star-outline', 'Global HR', 'Global HR', $globalHrs) ?>
+                                    <?php if ($hrs || $branchNodes): ?>
+                                        <ul>
+                                            <?php if ($hrs): ?>
+                                                <li>
+                                                    <?= $card('hr', 'mdi-account-tie-outline', 'Human Resources', 'HR', $hrs) ?>
+                                                    <?php if ($branchNodes): ?><ul><?= $renderBranches() ?></ul><?php endif; ?>
+                                                </li>
+                                            <?php else: ?>
+                                                <?= $renderBranches() ?>
+                                            <?php endif; ?>
+                                        </ul>
+                                    <?php endif; ?>
+                                </li>
+                            <?php elseif ($hrs): ?>
                                 <li>
                                     <?= $card('hr', 'mdi-account-tie-outline', 'Human Resources', 'HR', $hrs) ?>
                                     <?php if ($branchNodes): ?><ul><?= $renderBranches() ?></ul><?php endif; ?>

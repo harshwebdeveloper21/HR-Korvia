@@ -2,7 +2,7 @@
 $modules      = \App\Services\PermissionService::getModules();
 $permConfig   = class_exists(\Config\Permissions::class) ? (config(\Config\Permissions::class) ?: new \Config\Permissions()) : null;
 $roleDefaults = [];
-foreach (['hr', 'branch_admin', 'department_manager', 'employee'] as $rKey) {
+foreach (['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager', 'employee'] as $rKey) {
     $roleDefaults[$rKey] = $permConfig ? $permConfig->roleDefaults($rKey) : [];
 }
 $currentPerms = $userPermissions ?? [];

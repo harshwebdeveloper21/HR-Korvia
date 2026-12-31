@@ -147,13 +147,16 @@ class Permissions extends BaseConfig
                 'can_approve' => 0,
             ];
 
-            if ($role === 'admin') {
+            if ($role === 'admin' || $role === 'global_hr') {
                 foreach ($actions as $a) {
                     $row['can_' . $a] = 1;
                 }
             } elseif ($role === 'hr') {
-                foreach ($actions as $a) {
-                    $row['can_' . $a] = 1;
+                $allowed = ['dashboard', 'employees', 'branches', 'departments', 'attendance', 'leaves', 'recruitment', 'performance', 'training', 'task', 'expense', 'announcements', 'complaints', 'eom', 'experience_letter', 'resignation', 'chat', 'reports'];
+                if (in_array($key, $allowed, true)) {
+                    foreach ($actions as $a) {
+                        $row['can_' . $a] = 1;
+                    }
                 }
             } elseif ($role === 'branch_admin') {
                 $allowed = ['dashboard', 'employees', 'attendance', 'leaves', 'recruitment', 'performance', 'training', 'task', 'expense', 'announcements', 'complaints', 'eom', 'resignation', 'chat', 'reports'];
