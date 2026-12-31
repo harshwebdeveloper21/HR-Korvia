@@ -844,7 +844,7 @@ $branchesList = $branchModel->getActiveBranches();
                 </button>
             </li>
             <!-- Branch Dropdown -->
-            <?php if (!empty($branchesList) && in_array($role, ['admin', 'hr'])): ?>
+            <?php if (!empty($branchesList) && in_array($role, ['admin', 'global_hr', 'hr'])): ?>
             <?php $activeBranch = session()->get('admin_active_branch'); ?>
             <li class="nav-item d-flex align-items-center me-2">
                 <div class="navbar-branch-wrapper position-relative d-flex align-items-center">
