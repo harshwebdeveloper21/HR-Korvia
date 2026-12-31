@@ -152,9 +152,6 @@ $currentPerms = $userPermissions ?? [];
         const roleSelect = document.getElementById('role');
         if (roleSelect) {
             const isEditMode = <?= json_encode(!empty($isEditMode)) ?>;
-            if (!isEditMode) {
-                applyRoleDefaults(roleSelect.value);
-            }
             roleSelect.addEventListener('change', function () {
                 const newRole = this.value;
                 if (!isEditMode) {

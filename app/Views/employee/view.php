@@ -412,7 +412,7 @@
                                 <th>Name</th>
                                 <th class="desktop-only-col">Department</th>
                                 <th class="desktop-only-col">Role</th>
-                                <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                <?php if (in_array(strtolower((string)(session()->get('role') ?? '')), ['admin', 'global_hr'], true)) : ?>
                                 <th class="desktop-only-col text-center" style="width: 110px;">Permissions</th>
                                 <?php endif; ?>
                                 <th class="desktop-only-col text-center" style="width: 85px;">Branch</th>
@@ -775,8 +775,10 @@
                                 let roleBadgeHtml = '<span class="badge bg-light text-dark border" style="font-size: 11px;">Employee</span>';
                                 if (rawRole === 'admin') {
                                     roleBadgeHtml = '<span class="badge bg-danger text-white" style="font-size: 11px;"><i class="mdi mdi-shield-account me-1"></i>Super Admin</span>';
-                                } else if (rawRole === 'hr') {
+                                } else if (rawRole === 'global_hr') {
                                     roleBadgeHtml = '<span class="badge bg-info text-dark" style="font-size: 11px;"><i class="mdi mdi-account-star me-1"></i>Global HR</span>';
+                                } else if (rawRole === 'hr') {
+                                    roleBadgeHtml = '<span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 11px;"><i class="mdi mdi-account-tie-outline me-1"></i>HR</span>';
                                 } else if (rawRole === 'branch_admin') {
                                     roleBadgeHtml = '<span class="badge bg-primary text-white" style="font-size: 11px;"><i class="mdi mdi-office-building me-1"></i>Branch Admin</span>';
                                 } else if (rawRole === 'department_manager') {
@@ -874,7 +876,7 @@
                                             <span class="text-truncate d-inline-block" style="max-width: 120px;" title="${empDept}">${empDept}</span>
                                         </td>
                                         <td class="desktop-only-col">${roleBadgeHtml}</td>
-                                        <?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+                                        <?php if (in_array(strtolower((string)(session()->get('role') ?? '')), ['admin', 'global_hr'], true)) : ?>
                                         <td class="desktop-only-col text-center">
                                             ${(String(employee.user.role || '').toLowerCase() === 'admin' || Number(employee.user.id) === <?= (int)(session()->get('user_id') ?? session()->get('id') ?? 0) ?>)
                                                 ? '<span class="text-muted">&mdash;</span>'
@@ -1849,7 +1851,7 @@
     }
 </script>
 
-<?php if (strtolower((string)(session()->get('role') ?? '')) === 'admin') : ?>
+<?php if (in_array(strtolower((string)(session()->get('role') ?? '')), ['admin', 'global_hr'], true)) : ?>
 <div class="modal fade" id="empPermissionsModal" tabindex="-1" aria-labelledby="empPermModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border-radius:14px;overflow:hidden;">

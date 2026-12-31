@@ -21,7 +21,7 @@ class AttendanceDashboardController extends ResourceController
             return null;
         }
         $role = strtolower((string) ($user->role ?? ''));
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager', 'employee'], true)) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager', 'employee'], true)) {
             return false;
         }
         return $user;
@@ -49,7 +49,7 @@ class AttendanceDashboardController extends ResourceController
         }
         $activeBranch = $forcedBranchId > 0
             ? $forcedBranchId
-            : (in_array($role, ['admin', 'hr'], true) ? (int) (session()->get('admin_active_branch') ?? 0) : 0);
+            : (in_array($role, ['admin', 'global_hr', 'hr'], true) ? (int) (session()->get('admin_active_branch') ?? 0) : 0);
 
         $db = \Config\Database::connect();
         $branchesQuery = $db->table('branches')
@@ -123,7 +123,7 @@ class AttendanceDashboardController extends ResourceController
         $branchParam  = $this->request->getGet('branch_id');
         $branchId     = ($branchParam !== null)
             ? (int) $branchParam
-            : (in_array($role, ['admin', 'hr'], true) ? (int) (session()->get('admin_active_branch') ?? 0) : 0);
+            : (in_array($role, ['admin', 'global_hr', 'hr'], true) ? (int) (session()->get('admin_active_branch') ?? 0) : 0);
         $departmentId = (int) ($this->request->getGet('department_id') ?? 0);
         $employeeId   = (int) ($this->request->getGet('employee_id') ?? 0);
         $month        = trim((string) ($this->request->getGet('month') ?? date('Y-m')));

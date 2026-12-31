@@ -2,6 +2,7 @@
 
 use App\Services\AdminProductPortalService;
 use App\Services\AuthService;
+use App\Services\PermissionService;
 
 $request = \Config\Services::request();
 $authService = new AuthService($request);
@@ -14,7 +15,7 @@ $sidebarHlNumber = trim((string) ($sidebarHelpline['helpline_number'] ?? '+91 79
 $sidebarHlMonFri = trim((string) ($sidebarHelpline['monday_friday_timing'] ?? '10:00 AM – 6:00 PM'));
 $sidebarHlSat    = trim((string) ($sidebarHelpline['saturday_timing'] ?? '10:00 AM – 1:00 PM'));
 $isAdmin = ($role === 'admin');
-$isHr = ($role === 'hr');
+$isHr = in_array(strtolower((string)$role), ['hr', 'global_hr'], true);
 $isAdminOrHr = ($isAdmin || $isHr);
 $isBranchAdmin = ($role === 'branch_admin');
 $isDeptManager = ($role === 'department_manager');
@@ -474,7 +475,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
       <div class="collapse show" id="erpHrMenu">
         <ul class="nav flex-column erp-group-list">
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'employees', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#ui-basic" aria-expanded="false" aria-controls="ui-basic">
                 <i class="menu-icon mdi mdi-account-multiple"></i>
@@ -518,10 +519,10 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             if (!function_exists('b2b_has_any_access') && is_file(APPPATH . 'Helpers/b2b_permission_helper.php')) {
               helper('b2b_permission');
             }
-            $hasB2bAccess = $isAdmin || (function_exists('b2b_has_any_access') && b2b_has_any_access());
-            $canB2b = static fn (string $k): bool => $isAdmin || (function_exists('b2b_can') && b2b_can($k));
+            $hasB2bAccess = ($isAdmin || $role === 'global_hr') || (function_exists('b2b_has_any_access') && b2b_has_any_access());
+            $canB2b = static fn (string $k): bool => ($isAdmin || $role === 'global_hr') || (function_exists('b2b_can') && b2b_can($k));
           ?>
-          <?php if ($hasB2bAccess): ?>
+          <?php if ($hasB2bAccess && PermissionService::can($user, 'b2b_employees', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#b2bEmployeesMenu" aria-expanded="false" aria-controls="b2bEmployeesMenu">
                 <i class="menu-icon mdi mdi-domain"></i>
@@ -547,7 +548,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr): ?>
+          <?php if ($isAdminOrHr && PermissionService::can($user, 'branches', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#branchesMenu" aria-expanded="false" aria-controls="branchesMenu">
                 <i class="menu-icon mdi mdi-office-building"></i>
@@ -561,6 +562,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                 </ul>
               </div>
             </li>
+            <?php if ($isAdminOrHr && PermissionService::can($user, 'departments', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#departmentsMenu" aria-expanded="false" aria-controls="departmentsMenu">
                 <i class="menu-icon mdi mdi-briefcase"></i>
@@ -574,15 +576,18 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                 </ul>
               </div>
             </li>
+            <?php endif; ?>
+            <?php if (PermissionService::can($user, 'staff_transfer', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" href="<?= base_url('/staff-transfer') ?>">
                 <i class="menu-icon mdi mdi-swap-horizontal"></i>
                 <span class="menu-title">Staff Transfer</span>
               </a>
             </li>
+            <?php endif; ?>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'attendance', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#form-elements" aria-expanded="false" aria-controls="form-elements">
                 <i class="menu-icon mdi mdi-card-text-outline"></i>
@@ -730,7 +735,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'leaves', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#cha-rts" aria-expanded="false" aria-controls="cha-rts">
                 <i class="menu-icon mdi mdi-calendar"></i>
@@ -782,7 +787,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr): ?>
+          <?php if ($isAdminOrHr && PermissionService::can($user, 'payroll', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#tabs" aria-expanded="false" aria-controls="tabs">
                 <i class="menu-icon mdi mdi-currency-inr"></i>
@@ -791,7 +796,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
               </a>
               <div class="collapse" id="tabs">
                 <ul class="nav flex-column sub-menu">
-                  <?php if ($isAdmin || can_view_salary()): ?>
+                  <?php if ($isAdmin || $role === 'global_hr' || can_view_salary()): ?>
                     <li class="nav-item"> <a class="nav-link" href="/financial-dashboard">Financial Dashboard</a></li>
                   <?php endif; ?>
                   <li class="nav-item"> <a class="nav-link" href="/payrollview">Manage Payroll</a></li>
@@ -835,7 +840,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'performance', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#ico-nsss" aria-expanded="false" aria-controls="ico-nsss">
                 <i class="menu-icon mdi mdi-gauge"></i>
@@ -873,7 +878,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'training', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#auth" aria-expanded="false" aria-controls="auth">
                 <i class="menu-icon mdi mdi-account-circle-outline"></i>
@@ -910,7 +915,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin || $isDeptManager): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'task', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#task" aria-expanded="false" aria-controls="task">
                 <i class="menu-icon mdi mdi-book-open"></i>
@@ -941,7 +946,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+          <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'expense', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#expense" aria-expanded="false" aria-controls="expense">
                 <i class="menu-icon mdi mdi-wallet"></i>
@@ -1011,7 +1016,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             </li>
           <?php endif; ?>
 
-          <?php if ($isAdminOrHr): ?>
+          <?php if ($isAdminOrHr && PermissionService::can($user, 'eom', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#eomletter" aria-expanded="false" aria-controls="eomletter">
                 <i class="menu-icon mdi mdi-star-circle"></i>
@@ -1026,6 +1031,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                 </ul>
               </div>
             </li>
+            <?php if ($isAdminOrHr && PermissionService::can($user, 'experience_letter', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" data-bs-toggle="collapse" href="#exp" aria-expanded="false" aria-controls="exp">
                 <i class="menu-icon mdi mdi-file-account-outline"></i>
@@ -1040,6 +1046,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                 </ul>
               </div>
             </li>
+            <?php endif; ?>
           <?php endif; ?>
 
           <?php if ($isEmployee): ?>
@@ -1082,7 +1089,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
       </div>
     </li>
 
-    <?php if (strtolower((string) ($role ?? '')) !== 'candidate'): ?>
+    <?php if (strtolower((string) ($role ?? '')) !== 'candidate' && PermissionService::can($user, 'chat', 'view')): ?>
       <li class="nav-item erp-module erp-chat-wrap">
         <a class="nav-link erp-chat-link" href="<?= base_url('/chat') ?>">
           <i class="mdi mdi-forum-outline menu-icon"></i>
@@ -1094,7 +1101,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
 
 
     
-    <?php if ($isAdminOrHr): ?>
+    <?php if ($isAdminOrHr && PermissionService::can($user, 'reports', 'view')): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-reports" data-bs-toggle="collapse" href="#erpReportsMenu" aria-expanded="false" aria-controls="erpReportsMenu">
           <i class="mdi mdi-chart-box-outline menu-icon"></i>
@@ -1119,7 +1126,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
 
     <?php endif; ?>
 
-    <?php if ($isAdminOrHr || $isBranchAdmin): ?>
+    <?php if (($isAdminOrHr || $isBranchAdmin) && PermissionService::can($user, 'settings', 'view')): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-settings" data-bs-toggle="collapse" href="#erpSettingsMenu" aria-expanded="false" aria-controls="erpSettingsMenu">
           <i class="mdi mdi-cog-outline menu-icon"></i>
@@ -1215,7 +1222,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
 
     <?php endif; ?>
 
-    <?php if ($isAdminOrHr): ?>
+    <?php if ($isAdminOrHr && PermissionService::can($user, 'masters', 'view')): ?>
       <li class="nav-item erp-module">
         <a class="nav-link erp-module-toggle erp-module-masters" data-bs-toggle="collapse" href="#erpMastersMenu" aria-expanded="false" aria-controls="erpMastersMenu">
           <i class="mdi mdi-database-outline menu-icon"></i>

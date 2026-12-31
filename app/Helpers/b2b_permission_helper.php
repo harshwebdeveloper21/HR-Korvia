@@ -55,7 +55,7 @@ if (!function_exists('b2b_role_default_allowed')) {
     function b2b_role_default_allowed(string $role, string $permissionKey): bool
     {
         $role = strtolower(trim($role));
-        if ($role === 'admin' || $role === 'hr') {
+        if ($role === 'admin' || $role === 'global_hr' || $role === 'hr') {
             return true;
         }
         if ($role === 'department_manager' && in_array($permissionKey, ['b2b.view', 'b2b.companies'], true)) {
@@ -89,7 +89,7 @@ if (!function_exists('b2b_can')) {
         $userId = (int) ($user->sub ?? $user->id ?? 0);
         $role   = strtolower(trim((string) ($user->role ?? '')));
 
-        if ($role === 'admin') {
+        if ($role === 'admin' || $role === 'global_hr') {
             return true;
         }
 

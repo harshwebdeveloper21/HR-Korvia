@@ -121,7 +121,7 @@ class AdminController extends ResourceController
             'username' => $users['username'], // Store username directly
         ]);
 
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $candidateQuery = $this->candidateModel
                 ->select('candidate.id,candidate.candidate_name, candidate.email, candidate.phone_number, candidate.status,jobs.job_title')
                 ->join('jobs', 'jobs.id = candidate.job_id', 'left')
@@ -134,7 +134,7 @@ class AdminController extends ResourceController
         // Fetch latest 5 employees with designation and department
         $currentMonth = date('m');
         $currentYear = date('Y');
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $empQuery = $this->userInfoModel
                 ->select('user_info.*, designation.designation_name, department.department_name')
                 ->join('designation', 'designation.id = user_info.designation_id', 'left')
@@ -152,11 +152,11 @@ class AdminController extends ResourceController
                     $empQuery->where('user_info.department_id', (int)$filterDepartmentId);
                 }
                 $empQuery->where('users.role', 'employee');
-            } elseif (in_array($role, ['admin', 'hr'])) {
+            } elseif (in_array($role, ['admin', 'global_hr', 'hr'])) {
                 if (!empty($filterBranchId)) {
                     $empQuery->where('users.branch_id', (int)$filterBranchId);
                 }
-                $empQuery->whereIn('users.role', ['employee', 'hr', 'branch_admin', 'department_manager']);
+                $empQuery->whereIn('users.role', ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager']);
             }
             $employees = $empQuery->orderBy('user_info.joining_date', 'DESC')
                 ->limit(5)
@@ -184,7 +184,7 @@ class AdminController extends ResourceController
 
         // Calculate today's hours worked and remaining hours for all check-in staff roles (including HR & managers)
         $todayHoursData = null;
-        if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager'], true)) {
+        if (in_array($role, ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager'], true)) {
             $todayHoursData = $this->calculateTodayHours($user->sub);
         }
 
@@ -301,7 +301,7 @@ class AdminController extends ResourceController
     //     $startOfYear = date('Y-01-01'); // 1st Jan this year
     //     $endOfYear = date('Y-m-d'); // today
     //     // Only admin and HR can see new employees this week
-    //     if (in_array($role, ['admin', 'hr'])) {
+    //     if (in_array($role, ['admin', 'global_hr', 'hr'])) {
     //         $totalThisWeekEmployees = $this->userModel
     //             ->where('role', 'employee')
     //             ->where('DATE(created_at) >=', $startOfWeek)
@@ -342,7 +342,7 @@ class AdminController extends ResourceController
     //         ->orderBy('attendance.check_in_time', 'ASC')
     //         ->findAll();
     //     // Leave count for all roles
-    //     if (in_array($role, ['admin', 'hr'])) {
+    //     if (in_array($role, ['admin', 'global_hr', 'hr'])) {
     //         $totalLeavesThisWeek = $this->leaveModel
     //             ->where('start_date >=', $startOfWeek)
     //             ->where('start_date <=', $endOfWeek)
@@ -649,8 +649,8 @@ class AdminController extends ResourceController
             $staffRoles = ['employee', 'department_manager', 'branch_admin'];
         } elseif ($role === 'department_manager') {
             $staffRoles = ['employee', 'department_manager'];
-        } elseif (in_array($role, ['admin', 'hr'])) {
-            $staffRoles = ['employee', 'hr', 'branch_admin', 'department_manager'];
+        } elseif (in_array($role, ['admin', 'global_hr', 'hr'])) {
+            $staffRoles = ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager'];
         } else {
             $staffRoles = ['employee'];
         }
@@ -659,7 +659,7 @@ class AdminController extends ResourceController
         $db = \Config\Database::connect();
         $todayDate = date('Y-m-d');
 
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             // Count only active (non-inactive, non-resigned) staff
             $activeEmpSQL = "SELECT COUNT(users.id) as cnt
                              FROM users
@@ -686,7 +686,7 @@ class AdminController extends ResourceController
         }
 
         // 1. Fetch active employees (excluding admins, deleted, inactive, or resigned past last working day)
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $activeEmpSql = "SELECT users.id, users.username, user_info.profile_image
                              FROM users
                              LEFT JOIN user_info ON user_info.user_id = users.id
@@ -743,7 +743,7 @@ class AdminController extends ResourceController
                 $attendanceQuery->where('users.branch_id', (int)$filterBranchId);
             }
             $attendanceQuery->whereIn('users.role', ['employee', 'department_manager']);
-        } elseif (in_array($role, ['admin', 'hr'])) {
+        } elseif (in_array($role, ['admin', 'global_hr', 'hr'])) {
             if (!empty($filterBranchId)) {
                 $attendanceQuery->where('users.branch_id', (int)$filterBranchId);
             }
@@ -845,7 +845,7 @@ class AdminController extends ResourceController
         // ────────────────────────────────────────────────────────────────────
 
         // KPI counts for Management vs Employee
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             // Leaves This Week
             $leaveQWeek = $this->leaveModel
                 ->join('users', 'users.id = leaves.user_id')
@@ -1083,7 +1083,7 @@ class AdminController extends ResourceController
                 ->countAllResults();
         }
 
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $deptQuery = $this->userInfoModel
                 ->select("department.department_name, COUNT(user_info.id) as employee_count")
                 ->join('department', 'department.id = user_info.department_id', 'left')
@@ -1158,7 +1158,7 @@ class AdminController extends ResourceController
 
         $currentMonth = date('m');
         $currentYear = date('Y');
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $empQ = $this->userInfoModel
                 ->select('user_info.*, designation.designation_name, department.department_name')
                 ->join('designation', 'designation.id = user_info.designation_id', 'left')
@@ -1176,7 +1176,7 @@ class AdminController extends ResourceController
                     $empQ->where('user_info.department_id', (int)$filterDepartmentId);
                 }
                 $empQ->where('users.role', 'employee');
-            } elseif (in_array($role, ['admin', 'hr'])) {
+            } elseif (in_array($role, ['admin', 'global_hr', 'hr'])) {
                 if (!empty($filterBranchId)) {
                     $empQ->where('users.branch_id', (int)$filterBranchId);
                 }
@@ -1201,7 +1201,7 @@ class AdminController extends ResourceController
         }
 
         // Fetch the count of completed and scheduled interviews
-        if (in_array($role, ['admin', 'hr', 'branch_admin'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin'])) {
             $completedInterviews = $this->interviewModel->where('status', 'completed')->countAllResults();
             $scheduledInterviews = $this->interviewModel->where('status', 'scheduled')->countAllResults();
             $totalInterviews = $completedInterviews + $scheduledInterviews;
@@ -1211,7 +1211,7 @@ class AdminController extends ResourceController
             $totalInterviews = 0;
         }
 
-        if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             $candidates = $this->candidateModel
                 ->select('candidate.candidate_name, candidate.email, candidate.phone_number, candidate.status,jobs.job_title')
                 ->join('jobs', 'jobs.id = candidate.job_id', 'left')
@@ -1424,7 +1424,7 @@ class AdminController extends ResourceController
         $currentUser = $userModel->find($currentUserId);
 
         // 🔄 Determine created_by ID
-        if ($currentUser && in_array($currentUser['role'], ['admin', 'hr'])) {
+        if ($currentUser && in_array($currentUser['role'], ['admin', 'global_hr', 'hr'])) {
             $createdBy = $currentUser['id'];
         } else {
             $admin = $userModel->where('role', 'admin')->first();
@@ -1784,7 +1784,7 @@ class AdminController extends ResourceController
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
         $userId = (int)($user->sub ?? 0);
-        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+        $isAdminView = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager']);
 
         $today = date('Y-m-d');
         $currentMonth = (int)date('m');
@@ -2022,7 +2022,7 @@ class AdminController extends ResourceController
                 $branchId = $uRow['branch_id'] ?? null;
             }
             $staffRoles = ['employee', 'department_manager'];
-        } elseif (in_array($role, ['admin', 'hr'], true)) {
+        } elseif (in_array($role, ['admin', 'global_hr', 'hr'], true)) {
             $staffRoles = ['employee', 'hr', 'branch_admin', 'department_manager'];
         } else {
             $uRow = $this->userModel->find($userId);
@@ -2044,7 +2044,7 @@ class AdminController extends ResourceController
     {
         \App\Models\ShiftModel::ensureTablesExist();
         $db = \Config\Database::connect();
-        $isManagement = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true);
+        $isManagement = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'], true);
 
         $shiftBuilder = $db->table('shifts s')
             ->select("s.id, s.branch_id, s.shift_name, s.start_time, s.end_time, s.lunch_start_time, s.lunch_end_time, s.grace_minutes, s.is_night_shift, COALESCE(b.name, '-') AS branch_name", false)
@@ -2168,7 +2168,7 @@ class AdminController extends ResourceController
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
         $userId = (int)($user->sub ?? 0);
-        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+        $isAdminView = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager']);
 
         $yesterday = date('Y-m-d', strtotime('-1 day'));
         $today = date('Y-m-d');
@@ -2220,7 +2220,7 @@ class AdminController extends ResourceController
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
         $userId = (int) ($user->sub ?? 0);
-        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true);
+        $isAdminView = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'], true);
         $scope = $this->resolveDashboardScope($user, $role, $userId);
 
         $istTz = new \DateTimeZone('Asia/Kolkata');
@@ -2448,7 +2448,7 @@ class AdminController extends ResourceController
 
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
         }
 
@@ -2482,7 +2482,7 @@ class AdminController extends ResourceController
         }
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             return redirect()->to('/dashboard');
         }
 
@@ -2648,7 +2648,7 @@ class AdminController extends ResourceController
 
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
         }
 
@@ -3042,7 +3042,7 @@ class AdminController extends ResourceController
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
         $userId = (int)($user->sub ?? 0);
-        $isAdminView = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+        $isAdminView = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager']);
 
         $db = \Config\Database::connect();
         $userRow = $db->table('users')->select('branch_id')->where('id', $userId)->get()->getRowArray();
@@ -3137,7 +3137,7 @@ class AdminController extends ResourceController
         $user = $this->authService->user();
         $loggedInUserId = (int)($user->sub ?? 0);
         $role = strtolower($user->role ?? 'employee');
-        $isAdminRole = in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager']);
+        $isAdminRole = in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager']);
 
         $targetUserId = $loggedInUserId;
         $attendanceId = (int)($this->request->getPost('attendance_id') ?? 0);
@@ -3221,7 +3221,7 @@ class AdminController extends ResourceController
         try {
             $empRow = $db->table('user_info')->select('firstname, lastname')->where('user_id', $userId)->get()->getRowArray();
             $empName = trim(($empRow['firstname'] ?? '') . ' ' . ($empRow['lastname'] ?? '')) ?: ('Employee #' . $userId);
-            $admins = $db->table('users')->select('id')->where('is_deleted', 0)->whereIn('role', ['admin', 'hr'])->get()->getResultArray();
+            $admins = $db->table('users')->select('id')->where('is_deleted', 0)->whereIn('role', ['admin', 'global_hr', 'hr'])->get()->getResultArray();
             $notifData = json_encode([
                 'title' => 'Missing Punch Out Request',
                 'message' => $empName . ' requested punch-out for ' . date('d M Y', strtotime($att['date'])) . ' at ' . date('h:i A', strtotime($reqTime)) . '.',
@@ -3255,7 +3255,7 @@ class AdminController extends ResourceController
 
         $user = $this->authService->user();
         $role = strtolower($user->role ?? 'employee');
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Forbidden'])->setStatusCode(403);
         }
 
@@ -3491,7 +3491,7 @@ class AdminController extends ResourceController
         if (!$user) {
             return redirect()->to('/login');
         }
-        if (!in_array($user->role, ['admin', 'hr', 'branch_admin'], true)) {
+        if (!in_array($user->role, ['admin', 'global_hr', 'hr', 'branch_admin'], true)) {
             return $this->response->setStatusCode(403)->setBody('Access denied.');
         }
 

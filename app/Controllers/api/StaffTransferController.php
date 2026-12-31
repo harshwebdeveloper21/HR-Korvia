@@ -3,6 +3,7 @@ namespace App\Controllers\Api;
 
 use CodeIgniter\RESTful\ResourceController;
 use App\Services\AuthService;
+use App\Services\PermissionService;
 use App\Models\StaffTransferModel;
 use App\Models\UserModel;
 use App\Models\BranchModel;
@@ -40,17 +41,9 @@ class StaffTransferController extends ResourceController
         return $this->authService->check() ?: null;
     }
 
-    private function canTransfer(object $user): bool
+    private function canTransfer(object $user, string $action = 'view'): bool
     {
-        // Admin always can transfer
-        if ($user->role === 'admin') {
-            return true;
-        }
-        // All HR can access staff transfer
-        if ($user->role === 'hr') {
-            return true;
-        }
-        return false;
+        return PermissionService::can($user, 'staff_transfer', $action);
     }
 
     // -- Page Views ------------------------------------------------------------

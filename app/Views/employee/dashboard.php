@@ -541,10 +541,10 @@
 
         <div class="ed-tabs-bar" role="tablist">
             <button type="button" class="ed-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
-            <?php if (in_array($role, ['admin', 'hr', 'branch_admin'], true) && ($role === 'admin' || can_view_salary())): ?>
+            <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin'], true) && (in_array($role, ['admin', 'global_hr'], true) || can_view_salary())): ?>
                 <button type="button" class="ed-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
             <?php endif; ?>
-            <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'], true)): ?>
+            <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'], true)): ?>
                 <button type="button" class="ed-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
             <?php endif; ?>
             <button type="button" class="ed-tab-btn active">Employee Dashboard</button>
@@ -552,7 +552,9 @@
                 if (!function_exists('b2b_has_any_access') && is_file(APPPATH . 'Helpers/b2b_permission_helper.php')) {
                     helper('b2b_permission');
                 }
-                if (strtolower((string) ($role ?? session()->get('role') ?? '')) === 'admin' || (function_exists('b2b_has_any_access') && b2b_has_any_access())):
+                $edRole = strtolower((string) ($role ?? session()->get('role') ?? ''));
+                $edPermUser = ['id' => (int)(session()->get('user_id') ?? session()->get('id') ?? 0), 'role' => $edRole];
+                if ((in_array($edRole, ['admin', 'global_hr'], true) || (function_exists('b2b_has_any_access') && b2b_has_any_access())) && \App\Services\PermissionService::can($edPermUser, 'b2b_employees', 'view')):
             ?>
                 <button type="button" class="ed-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
             <?php endif; ?>
