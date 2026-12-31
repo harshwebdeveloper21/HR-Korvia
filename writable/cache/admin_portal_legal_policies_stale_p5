@@ -1,0 +1,55 @@
+a:3:{s:4:"time";i:1798704321;s:3:"ttl";i:86400;s:4:"data";a:3:{s:7:"success";b:1;s:10:"product_id";i:5;s:4:"data";a:3:{s:20:"terms_and_conditions";s:1921:"<h2>Terms &amp; Conditions — Fablead HRMS</h2>
+<p>Welcome to <strong>Fablead Developers Technolab</strong>. By accessing or using our <strong>Human Resource Management System (HRMS)</strong>, payroll tools, and attendance modules, you agree to comply with and be bound by the following Terms &amp; Conditions.</p>
+
+<h3>1. License &amp; Subscription Scope</h3>
+<p>Upon an active subscription, Fablead Developers Technolab grants your organization a non-exclusive, non-transferable license to use the HRMS modules assigned to your plan (such as Employee Directory, Attendance, Leave Management, Payroll, Expense Management, and Performance Tracking) during the active billing period.</p>
+
+<h3>2. Employer &amp; Account Responsibility</h3>
+<ul>
+  <li>Organizations are solely responsible for the accuracy of employee profiles, attendance logs, salary structures, tax deductions, and statutory compliance records entered into the HRMS.</li>
+  <li>Clients must safeguard HR admin credentials, employee self-service logins, and API keys.</li>
+  <li>Your organization is responsible for obtaining any required employee consents for processing HR and attendance data.</li>
+</ul>
+
+<h3>3. Service Availability &amp; Renewals</h3>
+<p>Subscriptions renew according to the selected billing cycle. Failure to renew by the expiration date may result in temporary suspension of HRMS workspace access until payment is completed.</p>
+
+<h3>4. Acceptable Use &amp; Restrictions</h3>
+<p>Unauthorized access, reverse engineering, reselling, or misuse of employee or payroll records is strictly prohibited and may result in immediate account termination.</p>
+
+<h3>5. Updates &amp; Limitation of Liability</h3>
+<p>Fablead Developers Technolab reserves the right to update or enhance HRMS features for security and compliance. We are not liable for payroll miscalculations resulting from incorrect inputs or unauthorized credential sharing.</p>";s:14:"privacy_policy";s:1660:"<h2>Privacy Policy — Fablead HRMS</h2>
+<p><strong>Fablead Developers Technolab</strong> respects your privacy and is committed to protecting the organization and employee data managed through our <strong>HRMS Software</strong>.</p>
+
+<h3>1. Information We Collect</h3>
+<ul>
+  <li><strong>Organization &amp; Billing Details:</strong> Company name, HR administrator contact details, email address, phone number, GSTIN, and billing address.</li>
+  <li><strong>Employee &amp; Payroll Records:</strong> Employee names, contact details, attendance logs, leave requests, salary/payroll details, and expense claims entered by your organization.</li>
+  <li><strong>Technical &amp; Access Logs:</strong> IP addresses, login timestamps, device metadata, and audit logs for security and troubleshooting.</li>
+</ul>
+
+<h3>2. How We Use Information</h3>
+<p>Your data is used strictly to operate your HRMS workspace, process payroll and attendance workflows, manage subscription billing, provide technical support, and maintain system security.</p>
+
+<h3>3. Tenant Isolation &amp; Data Security</h3>
+<p>Each organization operates with dedicated database isolation, encrypted HTTPS/TLS connections, and role-based access controls to protect sensitive employee and salary data.</p>
+
+<h3>4. Data Confidentiality &amp; Retention</h3>
+<p>We never sell, rent, or disclose employee or company HR data to third parties. Data is retained during your active subscription and handled in accordance with applicable labor and data-protection laws.</p>
+
+<h3>5. Contact Us</h3>
+<p>For privacy-related questions or data requests, contact us at <strong>info@fableadtechnolabs.com</strong>.</p>";s:26:"refund_cancellation_policy";s:1186:"<h2>No Refund &amp; Cancellation Policy — Fablead HRMS</h2>
+<p>Please read this <strong>No Refund &amp; Cancellation Policy</strong> carefully before purchasing or renewing any <strong>Fablead HRMS</strong> subscription plan.</p>
+
+<h3>1. No Refund Policy</h3>
+<p>All HRMS subscription fees, onboarding/setup charges, custom module fees, and renewal payments are <strong>strictly non-refundable</strong> once the HRMS workspace, license key, or tenant database has been provisioned and activated.</p>
+
+<h3>2. Subscription Cancellation</h3>
+<ul>
+  <li>You may request cancellation of future renewals prior to your next scheduled billing or expiration date.</li>
+  <li>Upon cancellation, your HRMS workspace remains accessible until the end of the current paid billing period, after which no further renewal charges will apply.</li>
+  <li>No partial or pro-rata refunds are provided for unused days or unused employee/branch seats within an active billing cycle.</li>
+</ul>
+
+<h3>3. Billing &amp; Support</h3>
+<p>For duplicate payment issues or billing support, please contact our team at <strong>info@fableadtechnolabs.com</strong> within 48 hours with your transaction reference ID.</p>";}}}

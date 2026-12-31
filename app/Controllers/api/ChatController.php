@@ -13,6 +13,7 @@ use App\Models\UserModel;
 use App\Services\AuthService;
 use App\Services\ChatRealtimeService;
 use App\Services\ChatSyncService;
+use App\Services\PermissionService;
 use CodeIgniter\RESTful\ResourceController;
 
 class ChatController extends ResourceController
@@ -42,6 +43,10 @@ class ChatController extends ResourceController
         $authUser = $this->authService->check();
         if (!$authUser) {
             return ['ok' => false, 'code' => 401, 'message' => 'Unauthorized access.'];
+        }
+
+        if (!PermissionService::can($authUser, 'chat', 'view')) {
+            return ['ok' => false, 'code' => 403, 'message' => 'You do not have permission to access Chat.'];
         }
 
         $userId = (int) ($authUser->sub ?? $authUser->id ?? 0);

@@ -432,12 +432,7 @@ class EmployeeController extends ResourceController
             }
         }
 
-        if ($targetRole === 'hr') {
-            $hierarchyService = new HierarchyService();
-            if (!$hierarchyService->canCreateHr()) {
-                return $this->failValidationErrors(['Only one HR account is allowed across all branches in the entire system.']);
-            }
-        }
+
 
         $departmentId = !empty($data['department_id']) ? (int)$data['department_id'] : null;
 
@@ -459,7 +454,7 @@ class EmployeeController extends ResourceController
 
         // ── Branch ID assignment ──────────────────────────────────────────────
         $creatorUser    = $this->authService->check();
-        if (\App\Services\PermissionService::isAdmin($creatorUser)) {
+        if (\App\Services\PermissionService::canManagePermissions($creatorUser)) {
             $postedPerms = $this->request->getPost('permissions');
             \App\Services\PermissionService::saveUserPermissions((int)$userId, is_array($postedPerms) ? $postedPerms : [], $creatorUser);
         }
@@ -945,12 +940,7 @@ class EmployeeController extends ResourceController
             $employee_id = $userInfo['employee_id'] ?? null;
         }
 
-        if ($role === 'hr') {
-            $hierarchyService = new HierarchyService();
-            if (!$hierarchyService->canCreateHr($id)) {
-                return $this->failValidationErrors(['Only one HR account is allowed across all branches in the entire system.']);
-            }
-        }
+
 
         $creatorUser = $this->authService->check();
         $creatorRole = $creatorUser ? ($creatorUser->role ?? 'employee') : 'employee';
@@ -1095,7 +1085,7 @@ class EmployeeController extends ResourceController
         }
 
         $actorUser = $this->authService->check();
-        if (\App\Services\PermissionService::isAdmin($actorUser)) {
+        if (\App\Services\PermissionService::canManagePermissions($actorUser)) {
             $postedPerms = $this->request->getPost('permissions');
             \App\Services\PermissionService::saveUserPermissions((int)$id, is_array($postedPerms) ? $postedPerms : [], $actorUser);
         }
@@ -1131,8 +1121,8 @@ class EmployeeController extends ResourceController
             ->join('branches', 'branches.id = users.branch_id', 'left');
 
         // Role-based filtering
-        if ($role === 'admin') {
-            $builder->whereIn('users.role', ['employee', 'hr', 'branch_admin', 'department_manager', 'admin']);
+        if (in_array($role, ['admin', 'global_hr'], true)) {
+            $builder->whereIn('users.role', ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager', 'admin']);
             
             // Apply global branch filter if set in session
             $filterBranchId = $this->authService->getBranchId();
@@ -1430,7 +1420,7 @@ class EmployeeController extends ResourceController
         }
 
         // Only Admin or HR can delete employees
-        if (!in_array($user->role, ['admin', 'hr'])) {
+        if (!in_array($user->role, ['admin', 'global_hr', 'hr'])) {
             return $this->failForbidden('Forbidden: Only Admin or HR can delete employee records');
         }
 
@@ -1514,7 +1504,7 @@ class EmployeeController extends ResourceController
     public function permissionsJson($id)
     {
         $actor = $this->authService->check();
-        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+        if (!$actor || !\App\Services\PermissionService::canManagePermissions($actor)) {
             return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Forbidden']);
         }
 
@@ -1557,7 +1547,7 @@ class EmployeeController extends ResourceController
     public function permissionsPage($id)
     {
         $actor = $this->authService->check();
-        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+        if (!$actor || !\App\Services\PermissionService::canManagePermissions($actor)) {
             return $this->response->setStatusCode(403)->setBody('Forbidden: Only Admin can manage permissions.');
         }
 
@@ -1593,7 +1583,7 @@ class EmployeeController extends ResourceController
     public function savePermissions($id)
     {
         $actor = $this->authService->check();
-        if (!$actor || !\App\Services\PermissionService::isAdmin($actor)) {
+        if (!$actor || !\App\Services\PermissionService::canManagePermissions($actor)) {
             return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Forbidden']);
         }
 
@@ -2678,7 +2668,7 @@ class EmployeeController extends ResourceController
             ->join('account_detail', 'account_detail.user_id = users.id', 'left');
 
         if ($role === 'admin') {
-            $builder->whereIn('users.role', ['employee', 'hr', 'branch_admin', 'department_manager']);
+            $builder->whereIn('users.role', ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager']);
             $filterBranchId = $this->authService->getBranchId();
             if (!empty($filterBranchId)) {
                 $builder->where('users.branch_id', (int)$filterBranchId);

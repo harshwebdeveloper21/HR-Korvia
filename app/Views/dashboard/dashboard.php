@@ -1318,7 +1318,7 @@
                 </div>
                 <?php endif; ?>
 
-                <?php if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                <?php if (in_array($role, ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager'])) : ?>
                 <?php
                     $isCheckedIn = !empty($todayHoursData['is_checked_in']);
                     $isOnLunch   = !empty($todayHoursData['is_on_lunch']);
@@ -1417,17 +1417,25 @@
                     </div>
                     <div class="exec-tabs-bar" role="tablist">
                         <button type="button" class="exec-tab-btn active" data-exec-tab="main-overview">Main Overview</button>
-                        <?php $execRole = strtolower((string) ($role ?? '')); if (in_array($execRole, ['admin', 'hr', 'branch_admin'], true) && ($execRole === 'admin' || can_view_salary())): ?>
+                        <?php
+                            $execRole = strtolower((string) ($role ?? session()->get('role') ?? ''));
+                            $execPermUser = ['id' => (int)(session()->get('user_id') ?? session()->get('id') ?? 0), 'role' => $execRole];
+                        ?>
+                        <?php if (in_array($execRole, ['admin', 'global_hr', 'hr', 'branch_admin'], true) && (in_array($execRole, ['admin', 'global_hr'], true) || can_view_salary()) && \App\Services\PermissionService::can($execPermUser, 'payroll', 'view')): ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
                         <?php endif; ?>
+                        <?php if (\App\Services\PermissionService::can($execPermUser, 'attendance', 'view')): ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/attendance-dashboard'">Attendance Dashboard</button>
+                        <?php endif; ?>
+                        <?php if (\App\Services\PermissionService::can($execPermUser, 'employees', 'view')): ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='/employee-dashboard'">Employee Dashboard</button>
+                        <?php endif; ?>
                         <?php
                             if (!function_exists('b2b_has_any_access') && is_file(APPPATH . 'Helpers/b2b_permission_helper.php')) {
                                 helper('b2b_permission');
                             }
                             $execRole = strtolower((string) ($role ?? session()->get('role') ?? ''));
-                            if ($execRole === 'admin' || (function_exists('b2b_has_any_access') && b2b_has_any_access())):
+                            if ((in_array($execRole, ['admin', 'global_hr'], true) || (function_exists('b2b_has_any_access') && b2b_has_any_access())) && \App\Services\PermissionService::can($execPermUser, 'b2b_employees', 'view')):
                         ?>
                         <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
                         <?php endif; ?>
@@ -1441,7 +1449,7 @@
                         <span class="exec-queue-refresh" id="exec-last-refresh">Auto-refreshed just now</span>
                     </div> -->
                     <div class="row g-2">
-                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>empview'">
                                 <div class="exec-mini-top">
@@ -1643,7 +1651,7 @@
                                 </div>
                             </div>
                         </div>
-                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
                         <div class="col-6 col-sm-4 col-md-3 col-lg-2">
                             <div class="exec-mini-card" onclick="window.location.href='<?= base_url() ?>view-calendar'">
                                 <div class="exec-mini-top">
@@ -1891,7 +1899,7 @@
 
                                     <div class="row g-3">
 
-                                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
 
 
@@ -2002,7 +2010,7 @@
 
                                     <div class="row g-3">
 
-                                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
 
 
@@ -2108,7 +2116,7 @@
 
                                     <div class="row g-3">
 
-                                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
 
 
@@ -2211,7 +2219,7 @@
 
 
 
-                        <?php if (in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager'])) : ?>
+                        <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager'])) : ?>
 
                             <div class="col-xl-4 col-lg-6 d-flex flex-column grid-margin sm-grid-margin stretch-card">
 
@@ -3999,7 +4007,7 @@
     });
 </script>
 
-<?php if (in_array($role, ['employee', 'hr', 'branch_admin', 'department_manager']) && isset($todayHoursData) && $todayHoursData && $todayHoursData['is_checked_in']) : ?>
+<?php if (in_array($role, ['employee', 'hr', 'global_hr', 'branch_admin', 'department_manager']) && isset($todayHoursData) && $todayHoursData && $todayHoursData['is_checked_in']) : ?>
     <script>
         // - CLEAN Real-time hours counter - server-anchored, no timezone math
         (function() {
@@ -4352,7 +4360,7 @@
             </div>
             <div class="modal-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex flex-wrap gap-2">
-                    <?php if (in_array($role, ['admin', 'hr', 'branch_admin'])) : ?>
+                    <?php if (in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin'])) : ?>
                         <a href="<?= base_url('shifts') ?>" class="btn btn-sm btn-light border fw-semibold">
                             <i class="mdi mdi-clock-outline me-1"></i> Manage Shifts
                         </a>

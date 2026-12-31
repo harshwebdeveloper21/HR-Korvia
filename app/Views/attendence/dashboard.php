@@ -183,7 +183,7 @@
 
         <div class="exec-tabs-bar" role="tablist">
             <button type="button" class="exec-tab-btn" onclick="window.location.href='/dashboard'">Main Overview</button>
-            <?php $adRole = strtolower((string) ($role ?? session()->get('role') ?? '')); if (in_array($adRole, ['admin', 'hr', 'branch_admin'], true) && ($adRole === 'admin' || can_view_salary())): ?>
+            <?php $adRole = strtolower((string) ($role ?? session()->get('role') ?? '')); if (in_array($adRole, ['admin', 'global_hr', 'hr', 'branch_admin'], true) && (in_array($adRole, ['admin', 'global_hr'], true) || can_view_salary())): ?>
                 <button type="button" class="exec-tab-btn" onclick="window.location.href='/financial-dashboard'">Financial Dashboard</button>
             <?php endif; ?>
             <button type="button" class="exec-tab-btn active">Attendance Dashboard</button>
@@ -192,7 +192,8 @@
                 if (!function_exists('b2b_has_any_access') && is_file(APPPATH . 'Helpers/b2b_permission_helper.php')) {
                     helper('b2b_permission');
                 }
-                if ($adRole === 'admin' || (function_exists('b2b_has_any_access') && b2b_has_any_access())):
+                $adPermUser = ['id' => (int)(session()->get('user_id') ?? session()->get('id') ?? 0), 'role' => $adRole];
+                if ((in_array($adRole, ['admin', 'global_hr'], true) || (function_exists('b2b_has_any_access') && b2b_has_any_access())) && \App\Services\PermissionService::can($adPermUser, 'b2b_employees', 'view')):
             ?>
                 <button type="button" class="exec-tab-btn" onclick="window.location.href='<?= base_url('/b2b/dashboard') ?>'">B2B Employee Dashboard</button>
             <?php endif; ?>

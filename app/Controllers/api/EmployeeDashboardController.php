@@ -22,7 +22,7 @@ class EmployeeDashboardController extends ResourceController
             return null;
         }
         $role = strtolower((string) ($user->role ?? ''));
-        if (!in_array($role, ['admin', 'hr', 'branch_admin', 'department_manager', 'employee'], true)) {
+        if (!in_array($role, ['admin', 'global_hr', 'hr', 'branch_admin', 'department_manager', 'employee'], true)) {
             return false;
         }
         return $user;
@@ -1073,7 +1073,7 @@ class EmployeeDashboardController extends ResourceController
             if (!empty($bId)) {
                 $builder->where('u.branch_id', (int) $bId);
             }
-        } elseif (in_array($role, ['admin', 'hr'], true)) {
+        } elseif (in_array($role, ['admin', 'global_hr', 'hr'], true)) {
             $activeBranch = session()->get('admin_active_branch');
             if (!empty($activeBranch)) {
                 $builder->where('u.branch_id', (int) $activeBranch);

@@ -955,6 +955,7 @@
                                             ?>
                                             <?php if ($curRole === 'admin'): ?>
                                                 <option value="admin" <?= $editRole === 'admin' ? 'selected' : '' ?>>Admin</option>
+                                                <option value="global_hr" <?= $editRole === 'global_hr' ? 'selected' : '' ?>>Global HR</option>
                                                 <option value="hr" <?= $editRole === 'hr' ? 'selected' : '' ?>>HR</option>
                                                 <option value="branch_admin" <?= $editRole === 'branch_admin' ? 'selected' : '' ?>>Branch Manager</option>
                                                 <option value="department_manager" <?= $editRole === 'department_manager' ? 'selected' : '' ?>>Department Manager</option>
@@ -1133,7 +1134,7 @@
 
                     <?php
                         $loggedRole = strtolower((string)(session()->get('role') ?? ''));
-                        if ($loggedRole === 'admin') :
+                        if (in_array($loggedRole, ['admin', 'global_hr'], true)) :
                             $targetId = (int)($id ?? $user_id ?? service('uri')->getSegment(2) ?? 0);
                             $savedPerms = $targetId > 0 ? \App\Services\PermissionService::getUserPermissions($targetId) : [];
                     ?>

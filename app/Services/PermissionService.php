@@ -54,6 +54,15 @@ class PermissionService
         return strtolower(trim((string)$role)) === 'admin';
     }
 
+    public static function canManagePermissions($user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        $role = is_array($user) ? ($user['role'] ?? '') : ($user->role ?? '');
+        return in_array(strtolower(trim((string)$role)), ['admin', 'global_hr'], true);
+    }
+
     /**
      * Read permissions from DB on each request (never from session or JWT).
      */
@@ -146,7 +155,7 @@ class PermissionService
      */
     public static function saveUserPermissions(int $targetUserId, array $postedPermissions, $actor): bool
     {
-        if (!self::isAdmin($actor) || $targetUserId <= 0) {
+        if (!self::canManagePermissions($actor) || $targetUserId <= 0) {
             return false;
         }
         $actorId = is_array($actor) ? (int)($actor['sub'] ?? $actor['id'] ?? 0) : (int)($actor->sub ?? $actor->id ?? 0);
