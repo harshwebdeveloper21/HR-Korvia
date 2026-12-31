@@ -8,6 +8,7 @@ class OrgTreeController extends BaseController
 {
     private const ROLE_LABELS = [
         'admin'              => 'Super Admin',
+        'global_hr'          => 'Global HR',
         'hr'                 => 'HR',
         'branch_admin'       => 'Branch Manager',
         'department_manager' => 'Department Manager',
@@ -56,6 +57,7 @@ class OrgTreeController extends BaseController
         $me = $people[$meId] ?? null;
 
         $branches = $db->table('branches')->select('id, name, city')
+            ->where('status', 'active')
             ->where('deleted_at', null)->orderBy('name', 'ASC')
             ->get()->getResultArray();
         $branchNames = [];
@@ -73,7 +75,7 @@ class OrgTreeController extends BaseController
         // Which slice of the organisation this user may see.
         $scopeBranch = null;
         $scopeDept   = null;
-        if (!in_array($meRole, ['admin', 'hr'], true)) {
+        if (!in_array($meRole, ['admin', 'global_hr', 'hr'], true)) {
             $scopeBranch = $me['branch_id'] ?? -1;
             if (in_array($meRole, ['department_manager', 'employee'], true)) {
                 $scopeDept = $me['department_id'] ?? -1;
@@ -81,13 +83,7 @@ class OrgTreeController extends BaseController
         }
 
         $branchNodes = [];
-        $branchIds   = array_keys($branchNames);
-        foreach ($people as $p) {
-            if ($p['branch_id'] && !isset($branchNames[$p['branch_id']]) && in_array($p['role'], ['branch_admin', 'department_manager', 'employee'], true)) {
-                $branchIds[] = $p['branch_id'];
-            }
-        }
-        $branchIds = array_unique($branchIds);
+        $branchIds   = array_unique(array_keys($branchNames));
         $branchIds[] = 0;
 
         foreach ($branchIds as $bid) {
@@ -142,6 +138,7 @@ class OrgTreeController extends BaseController
 
         return view('org_tree/index', [
             'admins'      => $byRole('admin'),
+            'globalHrs'   => $byRole('global_hr'),
             'hrs'         => $byRole('hr'),
             'branchNodes' => $branchNodes,
             'totals'      => $totals,
