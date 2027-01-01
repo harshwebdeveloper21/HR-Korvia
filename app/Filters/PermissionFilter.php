@@ -19,7 +19,7 @@ class PermissionFilter implements FilterInterface
         'empview'                    => 'employees',
         'employee'                   => 'employees',
         'add-employee'               => 'employees',
-        'organization-tree'          => 'employees',
+        'organization-tree'          => 'organization_tree',
         'gadget-management'          => 'employees',
         'gadget-assign'              => 'employees',
         'b2b'                        => 'b2b_employees',

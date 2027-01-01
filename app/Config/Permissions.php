@@ -21,6 +21,11 @@ class Permissions extends BaseConfig
             'icon'    => 'mdi-account-group-outline',
             'actions' => ['view', 'insert', 'edit', 'delete'],
         ],
+        'organization_tree' => [
+            'label'   => 'Organization Tree',
+            'icon'    => 'mdi-sitemap',
+            'actions' => ['view'],
+        ],
         'b2b_employees' => [
             'label'   => 'B2B Employees',
             'icon'    => 'mdi-domain',
@@ -174,13 +179,12 @@ class Permissions extends BaseConfig
                     $row['can_approve'] = in_array('approve', $actions, true) ? 1 : 0;
                 }
             } else {
-                // employee: own data always works; management modules default to view-only for dashboard/chat/announcements/task
-                $empBasic = ['dashboard', 'chat', 'announcements', 'task'];
-                if (in_array($key, $empBasic, true)) {
-                    $row['can_view'] = 1;
-                    if ($key === 'chat') {
-                        $row['can_insert'] = 1;
-                    }
+                // employee: 16 default self-service modules (View, Insert, Edit enabled; Delete & Approve disabled; Chat & Settings disabled)
+                $empDefaults = ['dashboard', 'employees', 'attendance', 'leaves', 'performance', 'training', 'task', 'expense', 'announcements', 'complaints', 'resignation'];
+                if (in_array($key, $empDefaults, true)) {
+                    $row['can_view']   = in_array('view', $actions, true) ? 1 : 0;
+                    $row['can_insert'] = in_array('insert', $actions, true) ? 1 : 0;
+                    $row['can_edit']   = in_array('edit', $actions, true) ? 1 : 0;
                 }
             }
 
