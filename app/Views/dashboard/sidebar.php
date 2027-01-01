@@ -507,12 +507,14 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
                 <span class="menu-title">Timesheet</span>
               </a>
             </li>
+            <?php if (PermissionService::can($user, 'organization_tree', 'view')): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" href="<?= base_url('/organization-tree') ?>">
                 <i class="menu-icon mdi mdi-sitemap-outline"></i>
                 <span class="menu-title">Organization Tree</span>
               </a>
             </li>
+            <?php endif; ?>
           <?php endif; ?>
 
           <?php
@@ -1049,7 +1051,7 @@ body.sidebar-icon-only #sidebar.erp-sidebar .erp-helpline-wrap {
             <?php endif; ?>
           <?php endif; ?>
 
-          <?php if ($isEmployee): ?>
+          <?php if ($isEmployee || $role === 'hr'): ?>
             <li class="nav-item erp-entry">
               <a class="nav-link" href="<?= base_url('/company-rules') ?>">
                 <i class="menu-icon mdi mdi-file-document"></i>

@@ -456,7 +456,29 @@ class EmployeeController extends ResourceController
         $creatorUser    = $this->authService->check();
         if (\App\Services\PermissionService::canManagePermissions($creatorUser)) {
             $postedPerms = $this->request->getPost('permissions');
-            \App\Services\PermissionService::saveUserPermissions((int)$userId, is_array($postedPerms) ? $postedPerms : [], $creatorUser);
+            if (is_array($postedPerms) && !empty($postedPerms)) {
+                \App\Services\PermissionService::saveUserPermissions((int)$userId, $postedPerms, $creatorUser);
+            } elseif ($targetRole === 'employee') {
+                $defaults = (new \Config\Permissions())->roleDefaults('employee');
+                \App\Services\PermissionService::saveUserPermissions((int)$userId, $defaults, $creatorUser);
+            }
+        } elseif ($targetRole === 'employee') {
+            $defaults = (new \Config\Permissions())->roleDefaults('employee');
+            $db = \Config\Database::connect();
+            $now = date('Y-m-d H:i:s');
+            foreach ($defaults as $modKey => $acts) {
+                $db->table('user_module_permissions')->insert([
+                    'user_id'     => (int)$userId,
+                    'module_key'  => $modKey,
+                    'can_view'    => (int)($acts['can_view'] ?? 0),
+                    'can_insert'  => (int)($acts['can_insert'] ?? 0),
+                    'can_edit'    => (int)($acts['can_edit'] ?? 0),
+                    'can_delete'  => (int)($acts['can_delete'] ?? 0),
+                    'can_approve' => (int)($acts['can_approve'] ?? 0),
+                    'created_at'  => $now,
+                    'updated_at'  => $now,
+                ]);
+            }
         }
         $creatorRole    = $creatorUser ? ($creatorUser->role ?? 'employee') : 'employee';
         $assignBranchId = null;
